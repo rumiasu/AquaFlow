@@ -144,14 +144,13 @@ class AuditPaymentAgreementIntegrationTest extends AbstractIntegrationTest {
     }
     /**
      * B-03 第 4 项：真实水票批次消费（8+12=20）+ 手工报价 37.50 + 抢单池认领。
-     * 用非桶装（category=2、deposit=0）的可购票商品，避免改动「押金/桶权益单不得入池」这条规则。
+     * 按实收档位购票，再重建一次性商品停发新票后的历史批次场景，验证老票仍可消费和跨站结算。
      */
     @Test void realTicketConsumptionBacksAManualPoolQuoteAndTheViewedTokenFreezesIt() {
-        seed(false);
-        long bottle=createProduct("审计瓶装水",2,"20.00","0.00",1,"20.00");
-        createInventoryFull(a,bottle,50,1,"20.00");createInventoryFull(b,bottle,50,1,"20.00");
-        product=bottle;
+        seed(true);
         buyTicketsAt(1,"8.00","pool-batch-8");buyTicketsAt(1,"12.00","pool-batch-12");
+        jdbc.update("update product set category=2, deposit=0,ticket_enabled=0 where id=?",product);
+        jdbc.update("update inventory set ticket_enabled=0 where product_id=?",product);
         long id=order(3,2,false);assertEquals(0,pay(id,3).code());
         String consumption="select coalesce(sum(unit_price*decrease_qty),0) from ticket_record where order_id=? and source='消费'";
         assertEquals(0,new BigDecimal("20.00").compareTo(decimalOf(consumption,id)),"两批 8+12 都真实扣票");

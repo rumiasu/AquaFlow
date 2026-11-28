@@ -1,5 +1,6 @@
 const { showBusinessModal } = require('../../utils/business-dialog')
 const { customerNotePreview } = require('../../utils/customer-note')
+const { deadlineParts, canReorder } = require('../../pages/order/visual')
 const { formatTime } = require('../../utils/format')
 const { withItemUnits } = require('../../utils/order-item-view')
 const { cancelView, cancelResultText } = require('../../utils/customer-cancel-view')
@@ -18,7 +19,10 @@ function cancelErrorText(error) {
 
 Component({
   properties: {
-    order: { type: Object, value: {} }
+    order: { type: Object, value: {} },
+    appearance: { type: String, value: 'light' },
+    trackDetail: { type: Boolean, value: false },
+    actionsSuspended: { type: Boolean, value: false }
   },
 
   data: {
@@ -26,12 +30,15 @@ Component({
     amountKnown: false,
     amountText: '',
     createTimeText: '',
+    addressText: '',
+    thumbnail: '',
     customerNotePreview: '',
     statusText: '',
     statusClass: '',
     payStatusText: '',
     payStatusClass: '',
     canRepay: false,
+    canReorder: false,
     canCancel: false,
     cancelLabel: '',
     repayLabel: '去支付'
@@ -44,8 +51,8 @@ Component({
   observers: {
     'order': function (order) {
       if (!order) {
-        this.setData({ canCancel: false, cancelLabel: '', canRepay: false, displayItems: [], customerNotePreview: '',
-          statusText: '', statusClass: '', payStatusText: '', payStatusClass: '', amountKnown: false, amountText: '', createTimeText: '' })
+        this.setData({ canCancel: false, cancelLabel: '', canRepay: false, canReorder: false, displayItems: [], customerNotePreview: '',
+          statusText: '', statusClass: '', payStatusText: '', payStatusClass: '', amountKnown: false, amountText: '', createTimeText: '', addressText: '', thumbnail: '' })
         return
       }
       // 订单状态与支付态文案、支付入口均由后端计算下发（Orders 派生字段 statusText /
@@ -69,8 +76,13 @@ Component({
       const numeric = typeof amount === 'number' || (typeof amount === 'string' && /^-?\d+(?:\.\d+)?$/.test(amount.trim()))
       const amountKnown = numeric && Number.isFinite(Number(amount)) && Math.abs(Number(amount)) < 1e21
       const date = order.createTime ? new Date(order.createTime) : null
+      const address = String(order.addressSnapshot || order.addressDetail || '').trim()
+      const photo = order.firstProductImageUrl || ''
       this.setData({
         displayItems: withItemUnits(order.items),
+        deadline: deadlineParts(order.deliveryDeadlineText),
+        addressText: address,
+        thumbnail: photo === '/assets/product/barrel-neutral-template.webp' ? '' : photo,
         amountKnown, amountText: amountKnown ? Number(amount).toFixed(2) : '',
         amountLabel: isTicket ? '其他费用合计' : '',
         createTimeText: date && Number.isFinite(date.getTime()) ? formatTime(order.createTime) : '',
@@ -80,6 +92,7 @@ Component({
         payStatusText: order.payStateText || '',
         payStatusClass: payClassMap[order.payState] || 'other',
         canRepay: !!order.canRepay,
+        canReorder: canReorder(order),
         canCancel: cancel.canCancel,
         cancelLabel: cancel.label,
         repayLabel: order.repayLabel || '去支付'
@@ -88,22 +101,34 @@ Component({
   },
 
   methods: {
+    onThumbnailError(e) {
+      const { id, src } = e.currentTarget.dataset
+      if (this.data.order && String(this.data.order.id) === String(id) && this.data.thumbnail === src) {
+        this.setData({ thumbnail: '' })
+      }
+    },
     onOrderTap() {
+      if (this.data.trackDetail) {
+        this.triggerEvent('detailopen', { orderId: this.data.order.id })
+        return
+      }
       wx.navigateTo({ url: `/pages/order/detail?id=${this.data.order.id}` })
     },
     onReorder() {
+      if (this.data.actionsSuspended) return
       this.triggerEvent('reorder', { order: this.data.order })
     },
     onPayNow() {
+      if (this.data.actionsSuspended) return
       this.triggerEvent('pay', { order: this.data.order })
     },
     onCancel() {
       const order = this.data.order && { ...this.data.order }, view = cancelView(order)
-      if (!order || !order.id || !view.canCancel || this._cancelFlight || this._detached) return
+      if (!order || !order.id || !view.canCancel || this.data.actionsSuspended || this._cancelFlight || this._detached) return
       const session = captureSession(), flight = {}
       if (!session.loggedIn || !session.customerId) return
       this._cancelFlight = flight
-      const current = () => this._cancelFlight === flight && !this._detached && isCurrentSession(session)
+      const current = () => this._cancelFlight === flight && !this._detached && !this.data.actionsSuspended && isCurrentSession(session)
         && this.data.order && String(this.data.order.id) === String(order.id)
         && this.data.order.status === order.status && this.data.order.canCancel === true
       const release = () => { if (this._cancelFlight === flight) this._cancelFlight = null }

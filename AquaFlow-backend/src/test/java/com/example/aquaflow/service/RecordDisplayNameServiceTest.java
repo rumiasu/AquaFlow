@@ -180,7 +180,7 @@ class RecordDisplayNameServiceTest {
         var service = new BusinessWaitingService(); var waiting = mock(BusinessWaitingMapper.class); var policy = mock(BarrelBusinessPolicy.class);
         when(policy.hasSchema()).thenReturn(true);
         when(waiting.countWaitingStock(11L)).thenReturn(1);
-        when(waiting.countWaitingReturns(11L)).thenReturn(Map.of("returnsTotal", 1, "returnRefund", 0));
+        when(waiting.countWaitingReturns(11L)).thenReturn(Map.of("returnsTotal", 1, "barrelReturn", 1, "returnHandover", 0, "returnRefund", 0));
         when(waiting.countWaitingRecoveries(11L)).thenReturn(Map.of("recoverySend", 1, "recoveryReceive", 0));
         when(waiting.countWaitingBarrels(11L)).thenReturn(Map.of("barrelHandover", 0, "barrelDispute", 0));
         var since = java.time.LocalDateTime.of(2026, 10, 24, 8, 0);

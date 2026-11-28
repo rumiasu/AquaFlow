@@ -58,7 +58,12 @@ class BarrelExceptionRecoveryIntegrationTest extends AbstractIntegrationTest {
     }
     @Test void partialReturnDoesNotAllocateAcrossOrdersAndAllClearedClosesBoth() {
         seed();long first=deliver(1),second=deliver(2);
+        String url="/api/manager/exceptions/"+second+"/resolution";
+        assertEquals(3,get(url,token).data().path("currentOwed").asLong(-1));
         assertEquals(0,giveBack(1,"partial-return").code());assertEquals("STAFF_RECORDED",status(first));assertEquals("STAFF_RECORDED",status(second));
+        var view=get(url,token).data();
+        assertEquals(2,view.path("currentOwed").asLong(-1));
+        assertEquals(2,view.path("barrelDifference").asInt(-1));
         assertEquals(0,giveBack(2,"remaining-return").code());assertEquals("RETURNED",status(first));assertEquals("RETURNED",status(second));
     }
     @Test void historicalReturnCanBeVerifiedOnceEvenAfterNewDebtWithoutChangingAccounts() {

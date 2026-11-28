@@ -17,7 +17,7 @@ const tree = () => parseWxml(source('wxml'))
 
 test('editor and inventory sheets keep native scrollers free of touch blockers and footers outside bodies', () => {
   const root = tree(), sheets = nodes(root, n => hasClass(n, 'product-edit-modal'))
-  assert.equal(root.children.find(n => n.tag === 'page-meta').attrs['page-style'], "{{promotionVisible || showEdit || showSetting || showInventory || showRecords ? 'overflow: hidden;' : ''}}")
+  assert.equal(root.children.find(n => n.tag === 'page-meta').attrs['page-style'], "{{showEdit || showSetting || showInventory || showRecords || quickPrice || archivePhoto || cardMenuId ? 'overflow: hidden;' : ''}}")
   assert.equal(sheets.length, 2)
   for (const { node, ancestors } of sheets) {
     assert(![...ancestors, node].some(n => n.attrs && 'catchtouchmove' in n.attrs))
@@ -35,7 +35,7 @@ test('editor and inventory sheets keep native scrollers free of touch blockers a
       for (const inactive of [false, true]) {
         const shown = renderElements({children:[footer]}, {productInactive:inactive,saving:false,inboundBusy:false,productCreationPending:false,productImageBusy:false,editForm:{},isAdd:false}, {includeText:true}).filter(n=>n.tag==='button')
         assert.equal(shown.length, inactive ? 1 : 2)
-        if(inactive)assert(!shown.some(n=>n.attrs.bindtap==='onSaveEdit'))
+        if(inactive)assert(!shown.some(n=>n.attrs.bindtap==='onProductEditorSubmit'))
       }
     }
     assert.equal(nodes(body, n => hasClass(n, 'product-edit-footer')).length, 0)
@@ -54,7 +54,7 @@ test('product photos have no recovery list or human confirmation controls', () =
   const f = pageFixture('product'); assert.equal(f.p.onUploadRecover, undefined)
 })
 test('empty image state shows one upload action and no contradictory change-image caption', () => {
-  const f = pageFixture('product'); f.p.openAdd()
+  const f = pageFixture('product'); f.p.openAdd(); f.p.onToggleAddDetails()
   const view = renderElements(tree(), { ...f.p.data, loading: false, showEdit: true }, { includeText: true })
   const buttons = view.filter(n => n.tag === 'button' && n.attrs.bindtap === 'uploadImage')
   assert.equal(buttons.length, 1); assert(view.some(n => n.attrs.class === 'af-action__face' && n.text.includes('上传商品图片')))
@@ -64,7 +64,7 @@ test('five photo states expose upload actions without human verification', () =>
   const f = pageFixture('product'); f.p.openAdd()
   for (const state of ['empty', 'ready', 'selecting', 'uploading', 'failed']) {
     const busy = state === 'selecting' || state === 'uploading'
-    const view = renderElements(tree(), { ...f.p.data, loading: false, productImageState: state, productImageBusy: busy, productImageCaseId: 'synthetic-case', productImageHint: '合成状态提示' }, { includeText: true })
+    const view = renderElements(tree(), { ...f.p.data, loading: false, showAddDetails: true, productImageState: state, productImageBusy: busy, productImageCaseId: 'synthetic-case', productImageHint: '合成状态提示' }, { includeText: true })
     const actions = view.filter(n => n.tag === 'button' && ['uploadImage', 'openPresetPicker', 'onRetryProductImage', 'onRestorePlatformImage'].includes(n.attrs.bindtap))
     assert.equal(actions.length, busy ? 0 : 2, state)
     assert(view.some(n => n.className.split(' ').includes('product-image-status') && n.text === '合成状态提示'))

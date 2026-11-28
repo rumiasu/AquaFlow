@@ -1,37 +1,38 @@
-<view class="container">
+<view class="approved-ui container customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-ledger">
   <view class="page-intro">
-    <text class="page-intro-title">{{from === 'home' || from === 'order' ? '选择送水地址' : '收货地址'}}</text>
+    <text class="page-intro-title customer-title">{{from === 'home' || from === 'order' ? '选择送水地址' : '收货地址'}}</text>
     
   </view>
-  <view class="state-card" wx:if="{{loading && !loaded}}">
+  <view class="state-card customer-panel" wx:if="{{loading && !loaded}}">
     <text class="state-title">正在读取地址</text>
   </view>
-  <view class="state-banner" wx:if="{{loading && loaded}}">正在更新地址，暂显示上次加载的地址，不可选择。</view>
-  <view class="state-card state-error" wx:if="{{loadError}}">
+  <view class="state-banner" wx:if="{{loading && loaded}}">正在更新地址，查到后即可选择。</view>
+  <view class="state-card customer-panel state-error" wx:if="{{loadError}}">
     <text class="state-title">{{accessDenied ? '暂时无法访问地址' : '地址读取失败'}}</text>
     <text class="state-note">{{loadError}}</text>
-    <text class="state-note" wx:if="{{loaded && !accessDenied}}">以下为上次读取的内容，可能已变化；刷新成功后才能选择或操作。</text>
+    <text class="state-note" wx:if="{{loaded && !accessDenied}}">暂时显示上次的地址，重新读取后可选择或编辑。</text>
     <view class="state-actions"><button class="af-action af-action--quiet" bindtap="onRetry" loading="{{loading}}" disabled="{{loading || mutationPending}}"><text class="af-action__face">重新读取</text></button><button wx:if="{{accessDenied}}" class="af-action af-action--secondary" bindtap="onLogin">去登录</button></view>
   </view>
-  <view class="state-card" wx:if="{{actionMessage}}">
+  <view class="state-card customer-panel" wx:if="{{actionMessage}}" aria-role="status">
     <text class="state-note">{{actionMessage}}</text>
   </view>
   <view class="address-list" wx:if="{{!accessDenied}}">
-    <view class="address-item {{from === 'home' || from === 'order' ? 'selectable' : ''}}" wx:for="{{addresses}}" wx:key="id" bindtap="onSelectAddress" data-item="{{item}}">
+    <view class="address-item customer-panel {{item.isDefault ? 'approved-address-default' : ''}}" wx:for="{{addresses}}" wx:key="id">
       <view class="address-info">
-        <view class="address-header"><text class="address-name">{{item.name}}</text><text class="address-phone">{{item.phone}}</text><text class="default-tag" wx:if="{{item.isDefault}}">默认地址</text><button class="address-edit af-action af-action--quiet" catchtap="onEditAddress" data-id="{{item.id}}" disabled="{{mutationPending || actionUnknown || loading || !!loadError}}"><text class="af-action__face">编辑</text></button></view>
+        <view class="address-header"><text class="address-name">{{item.name}}</text><text class="address-phone customer-metric">{{item.phone}}</text><text class="default-tag" wx:if="{{item.isDefault}}">默认地址</text></view>
         <view class="address-detail"><text>{{item.addressText || item.detail || '详细地址待核实'}}</text></view>
         <text class="address-label" wx:if="{{item.label}}">{{item.label}}</text>
       </view>
       <view class="address-actions">
+        <button class="address-edit af-action af-action--quiet" catchtap="onEditAddress" data-id="{{item.id}}" disabled="{{mutationPending || actionUnknown || loading || !!loadError}}"><text class="af-action__face">编辑</text></button>
         <button class="af-action af-action--quiet" catchtap="onMoreAddress" data-id="{{item.id}}" disabled="{{mutationPending || actionUnknown || loading || !!loadError}}"><text class="af-action__face">更多</text></button>
+        <button class="address-select af-action af-action--secondary" wx:if="{{from === 'home' || from === 'order'}}" bindtap="onSelectAddress" data-item="{{item}}" disabled="{{mutationPending || actionUnknown || loading || !!loadError}}">选用此地址</button>
       </view>
-      <text class="select-hint" wx:if="{{from === 'home' || from === 'order'}}">{{loading || loadError ? '更新后可选择' : '›'}}</text>
     </view>
   </view>
-  <view class="state-card" wx:if="{{loaded && !loading && !loadError && !accessDenied && addresses.length === 0}}">
+  <view class="state-card customer-panel" wx:if="{{loaded && !loading && !loadError && !accessDenied && addresses.length === 0}}">
     <text class="state-title">还没有收货地址</text>
   </view>
-  <button class="address-add af-action af-action--secondary af-action--block" bindtap="onAddAddress" disabled="{{mutationPending || accessDenied}}">新增收货地址</button>
+  <button class="address-add af-action af-action--secondary af-action--block" bindtap="onAddAddress" disabled="{{mutationPending || actionUnknown || accessDenied}}">新增收货地址</button>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

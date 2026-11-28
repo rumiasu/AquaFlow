@@ -330,10 +330,11 @@ public class InventoryReservationServiceImpl implements InventoryReservationServ
             }
             int reserved = nz(r.getReservedQty());
             if (reserved != need) {
-                // 说清"谁该做这件事"：点完成的是配送员，而入库入口只有站长有
-                //（InventoryController 限 STATION_MANAGER）—— 只说"请先入库"等于把球踢给没有权限的人。
+                String name = it.getProductNameSnapshot();
+                if (name == null || name.isBlank()) name = "商品";
+                // 原订单明细有商品名快照，库存校验不读取现行商品分类。
                 throw new BusinessException(businessMessage(orderId,
-                        "本站的货还没备齐（还缺 " + (need - reserved) + " 桶），请让站长先入库补足后再完成配送。"));
+                        name + " 还缺 " + (need - reserved) + " 件，请联系站长补货后再完成配送。"));
             }
         }
         // ⑥ 出库：库存行已在②持锁，按 product_id 升序逐条出

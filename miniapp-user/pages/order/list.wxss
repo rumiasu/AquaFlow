@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 .page-container {
   background-color: var(--bg-color);
   min-height: 100vh;
@@ -6,7 +7,7 @@
 /* 标签栏 */
 .tab-bar {
   display: flex;
-  background-color: #fff;
+  background-color: var(--spring-card,#fff);
   padding: 0 16rpx;
   border-bottom: 1rpx solid var(--border-light);
   position: sticky;
@@ -53,15 +54,15 @@
 .tab-bar { flex-wrap: wrap; }
 .tab-item { min-height: 88rpx; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 28rpx; padding: 12rpx 8rpx; }
 .page-container { padding-bottom: calc(28rpx + env(safe-area-inset-bottom)); }
-.orders-retry { min-height: 88rpx; margin: 16rpx 24rpx; padding: 18rpx; font-size: 28rpx; line-height: 1.6; color: var(--primary-color); background: #fff; border: 1rpx solid var(--border-color); border-radius: 12rpx; }
+.orders-retry { min-height: 88rpx; margin: 16rpx 24rpx; padding: 18rpx; font-size: 28rpx; line-height: 1.6; color: var(--primary-color); background: var(--spring-card,#fff); border: 1rpx solid var(--border-color); border-radius: 12rpx; }
 .list-progress { padding: 24rpx; text-align: center; color: var(--text-regular); font-size: 26rpx; }
 
-.local-empty { padding: 40rpx 24rpx; margin: 20rpx 0; color: var(--text-regular); background: #fff; border-radius: 12rpx; font-size: 28rpx; line-height: 1.7; text-align: center; overflow-wrap: anywhere; }
+.local-empty { padding: 40rpx 24rpx; margin: 20rpx 0; color: var(--text-regular); background: var(--spring-card,#fff); border-radius: 12rpx; font-size: 28rpx; line-height: 1.7; text-align: center; overflow-wrap: anywhere; }
 .empty-next-note { display:block; margin-top:12rpx; font-size:26rpx; }
 .empty-order-action { margin:24rpx 0 0; min-height:88rpx; padding:20rpx; background:var(--primary-color); color:#fff; font-size:28rpx; line-height:1.6; border-radius:12rpx; }
 .tab-pressed { background:var(--primary-bg); }
 
-.tab-scroll { width:100%; white-space:nowrap; background:#fff; }
+.tab-scroll { width:100%; white-space:nowrap; background:var(--spring-card,#fff); }
 .tab-bar { display:inline-flex; flex-wrap:nowrap; width:auto; min-width:100%; position:static; }
 .tab-item { flex:0 0 auto; min-width:80px; min-height:44px; height:auto; padding:12px; box-sizing:border-box; font-size:16px; white-space:nowrap; }
 .orders-retry,.empty-order-action { min-height:44px; }
@@ -90,3 +91,33 @@
 .local-empty { margin:24rpx 32rpx; padding:40rpx 24rpx; }
 .list-progress { line-height:1.6; }
 .load-error { margin-left:32rpx; margin-right:32rpx; overflow-wrap:anywhere; }
+
+/* 2026-11-17: the six statuses previously overflowed the horizontal strip on phones. */
+.page-container.customer-layout { background:var(--customer-canvas); }
+.order-filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin:0 16px 4px; padding:4px; border-radius:12px; background:#ebece3; }
+.order-filters .tab-item { width:100%; min-width:0; height:auto; min-height:44px; padding:0 2px; }
+.order-filters .af-choice__face { padding:4px; background:transparent; white-space:normal; font-size:13px; }
+.order-filters .af-choice--selected .af-choice__face { background:#fffcf5; border-color:#6a90bd; color:var(--spring-jade,#105bbd); }
+@media (min-width:385px) {
+  .order-filters { grid-template-columns:repeat(6,minmax(0,1fr)); }
+}
+.customer-orders .orders-heading { padding:16px 16px 8px; border-bottom:0; margin-bottom:0; }
+.customer-orders .order-filters { gap:2px; margin:0 12px; padding:0 0 4px; border-bottom:1px solid var(--spring-line); border-radius:0; background:transparent; }
+.customer-orders .order-filters .af-choice__face { border:0; border-radius:0; background:transparent; }
+.customer-orders .order-filters .af-choice--selected .af-choice__face { box-shadow:inset 0 -2px 0 currentColor; }
+.customer-orders .order-list { padding:8px 16px; }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .orders-heading { background: var(--spring-soft); border: 0; box-shadow: none; border-radius: 8px; }
+.approved-ui .order-filters { gap: 5px; background: var(--spring-card); padding: 4px; border-radius: 8px; }
+.approved-ui .order-filters .af-choice { min-width: 0; }
+.approved-ui .approved-orders-upcoming { display: grid; grid-template-columns: 25px 1fr auto; align-items: center; gap: 12px; padding: 12px; }
+.approved-ui .approved-orders-upcoming .orders-title { font-size: 23px; color: var(--spring-link); }
+.approved-ui .approved-orders-caption { display: block; color: var(--spring-muted); font-size: 12px; }
+
+.orders-loading { padding:8px 12px 0; }
+.orders-loading-card { min-height:112px; box-sizing:border-box; padding:14px; margin:0 0 10px; border:1px solid var(--spring-line); border-radius:8px; background:var(--spring-card); }
+.orders-loading-line { height:12px; margin-bottom:11px; border-radius:4px; background:var(--spring-soft); }
+.orders-loading-line--title { width:30%; height:15px; }
+.orders-loading-line--item { width:72%; }
+.orders-loading-line--detail { width:48%; margin-bottom:0; }

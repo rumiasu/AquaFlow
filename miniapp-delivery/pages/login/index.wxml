@@ -1,39 +1,43 @@
-<view class="login-page b2-page b2-d01 af2-page lv2-page lv2-login">
+<view class="approved-ui login-page b2-page b2-d01 af2-page lv2-page lv2-login spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
   <view class="logo-area">
-    <view class="lv2-login-mark"><image class="aiquan-login-mark" src="/assets/logo/aiquan-delivery-mark.png" mode="aspectFit" /></view>
-    <view class="af-brand-wordmark">
+    <text class="staff-login-title">艾泉<text class="af-brand-function">工作台</text></text>
+    <text class="tip-text">首次登录可选择站长或配送员</text>
+    <view class="staff-login-art">
+      <image wx:if="{{!staffLoginArtFailed}}" class="staff-login-team" src="/assets/ui/commercial/employee-login-team.webp" mode="aspectFit" aria-hidden="true" binderror="onStaffLoginArtError" />
+      <view wx:else class="af-brand-wordmark">
         <image wx:if="{{!brandWordmarkFailed}}" class="af-brand-wordmark-image" src="/assets/logo/aiquan-wordmark.png" mode="aspectFit" aria-label="艾泉 AquaFlow" binderror="onBrandWordmarkError" />
         <view wx:else class="af-brand-wordmark-fallback"><text class="af-brand-name">艾泉</text><text class="af-brand-english">AquaFlow</text></view>
       </view>
-      <text class="af-brand-function">工作台</text>
-
+    </view>
   </view>
 
   <view class="btn-area">
     <!-- 微信一键登录：仅 wx.login 静默换 openid，不弹任何授权框 -->
     <button bindtap="onWxLogin" loading="{{loading}}" disabled="{{loading}}" class="af-action af-action--primary af-action--block">
-      <text wx:if="{{loading}}">登录中...</text>
-      <text wx:else>微信登录</text>
+      <icon wx:if="{{!loading}}" name="chat" size="23px" color="#FFFFFF" aria-hidden="true" />
+      <text>{{loading ? '正在登录…' : '微信登录'}}</text>
     </button>
+    <button class="af-action af-action--quiet af-action--block" bindtap="onWxLogin" disabled="{{loading}}">首次使用 · 微信注册</button>
 
     <!-- 当前草稿如实告知未启用；仍不新增强制复选框或把登录视为全部隐私处理授权。 -->
     <view class="agreement">
       <text class="agreement-text">{{agreementNotice}}</text>
       <text data-type="user" bindtap="onOpenAgreement" class="af-action af-action--quiet b2-inline-tool"><text class="af-action__face">《用户协议》</text></text>
-      <text class="agreement-text">和</text>
       <text data-type="privacy" bindtap="onOpenAgreement" class="af-action af-action--quiet b2-inline-tool"><text class="af-action__face">《隐私政策》</text></text>
     </view>
 
     <view class="test-login" wx:if="{{showTestLogin}}">
-      <text class="test-login-title">测试账号登录</text>
+      <text class="test-login-title">{{showTestRegistration ? '注册站长测试账号' : '测试账号登录'}}</text>
       <input class="test-login-input" value="{{testAccount}}" placeholder="测试账号" maxlength="48" bindinput="onTestAccountInput" disabled="{{loading}}" />
       <input class="test-login-input" value="{{testPassword}}" placeholder="密码" password="{{true}}" maxlength="72" bindinput="onTestPasswordInput" disabled="{{loading}}" />
-      <button class="af-action af-action--quiet af-action--block" bindtap="onTestLogin" loading="{{loading}}" disabled="{{loading}}">登录测试账号</button>
+      <block wx:if="{{showTestRegistration}}">
+        <!-- 正式上线前记得删除：独立测试版使用的两字段注册。 -->
+        <button class="af-action af-action--primary af-action--block" bindtap="onTestRegister" loading="{{loading}}" disabled="{{loading}}">注册并进入工作台</button>
+      </block>
+      <button wx:else class="af-action af-action--quiet af-action--block" bindtap="onTestLogin" loading="{{loading}}" disabled="{{loading}}">登录测试账号</button>
+      <button class="af-action af-action--quiet af-action--block" bindtap="onToggleTestRegistration" disabled="{{loading}}">{{showTestRegistration ? '返回测试登录' : '注册测试账号'}}</button>
     </view>
   </view>
 
-  <view class="tips">
-    <text class="tip-text">首次登录后选择身份</text>
-  </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

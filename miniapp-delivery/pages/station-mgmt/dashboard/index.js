@@ -8,6 +8,12 @@ const RANGES = [
   { key: '30d', label: '近30天' }
 ]
 
+// 原生 Canvas 不继承 WXSS 颜色；轴线、文字和图例必须和当前页面一起换色。
+const PLOT_COLORS = {
+  light: { grid: '#dbe4f2', label: '#465971', ink: '#142641', accent: '#0753ca', segments: ['#0753ca', '#008879', '#526989', '#7d5396', '#67675e'] },
+  dark: { grid: '#405e53', label: '#c1d5c9', ink: '#f0f6ef', accent: '#a2e6ce', segments: ['#a2e6ce', '#e1be89', '#8aafcf', '#c9a9bf', '#babab0'] }
+}
+
 // 2026-11-10: 历史快照缺失是未知，不得转成零或差评；其余报表仍可阅读。
 function bucketNumber(value) {
   if (typeof value !== 'number' && typeof value !== 'string') return null
@@ -35,6 +41,8 @@ function validBucketComparison(d, summary) {
     && (d.known === undefined || d.known === true)
 }
 
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   data: {
     loading: true,
@@ -42,10 +50,12 @@ Page({
     ranges: RANGES,
     range: '7d',
     report: null,
+    dashboardArtFailed: false,
     // ===== 图表数据（JS 预计算，模板只取字段） =====
     trendChart: null,          // {labels, values, max}
-    trendMetric: 'orders',     // orders 单量 / amount 金额
-    trendTitle: '订单趋势',
+    trendMetric: 'buckets',
+    trendTitle: '下单桶数',
+    trendUnit: '桶',
     metricSwitchable: true,
     payChart: null,            // 环形图数据
     hourChart: null,           // {bars:[{label,height,orders}]}
@@ -53,11 +63,16 @@ Page({
     recordsPreviewCount: 3
   },
 
+  onDashboardArtError() {
+    this.setData({ dashboardArtFailed: true })
+  },
+
   onLoad(options) {
     if (options && options.range === 'today') this.setData({ range: 'today' })
   },
 
   onShow() {
+    appearance.show(this)
     const app = getApp()
     if (!app.canAccessStationBusiness()) {
       app.routeByRole(true)
@@ -69,17 +84,23 @@ Page({
   },
 
   onHide() {
+    appearance.hide(this)
     navigation.hide(this)
     this._reportSeq = (this._reportSeq || 0) + 1
   },
 
   onUnload() {
+    appearance.hide(this)
     this.onHide()
     navigation.dispose(this)
   },
 
   onPullDownRefresh() {
     this.loadData().then(() => wx.stopPullDownRefresh())
+  },
+
+  onSpringAppearanceChange() {
+    if (this.data.report && !this.data.loading) this.prepareCharts(this.data.report)
   },
 
   onRangeChange(e) {
@@ -92,7 +113,7 @@ Page({
   onMetricChange(e) {
     const key = e.currentTarget.dataset.key
     const report = this.data.report
-    if (!['orders', 'amount'].includes(key) || key === this.data.trendMetric
+    if (!['buckets', 'orders', 'amount'].includes(key) || key === this.data.trendMetric
         || this.data.loading || !report || !this.data.metricSwitchable) return
     // 2026-10-23：只重画曾把单量按金额曲线显示；同一份报表须同时重算值和标题。
     this.setData({ trendMetric: key }, () => {
@@ -160,11 +181,15 @@ Page({
       const bucketMetric = key === 'deliveryBucketQty'
       const d = (bucketMetric ? bucketComparison : c[key]) || {}
       const unknownBucket = bucketMetric && (!bucketComparison || d.known === false)
+      const hasPrevious = (typeof d.previous === 'number' || typeof d.previous === 'string' && d.previous.trim() !== '')
+        && Number.isFinite(Number(d.previous))
+      const deltaText = typeof d.deltaText === 'string' ? d.deltaText.trim() : ''
+      const showComparison = hasPrevious || !!deltaText
       return {
         key, label, valueText,
-        showComparison: !bucketMetric || !!bucketComparison,
-        comparisonPending: bucketMetric && bucketQty !== null && !bucketComparison,
-        deltaText: d.deltaText || '对比待核实',
+        showComparison, hasPrevious,
+        comparisonPending: !showComparison && (!bucketMetric || bucketQty !== null),
+        deltaText,
         deltaDir: unknownBucket ? 'flat' : (d.deltaDir || 'flat'),
         good: unknownBucket ? null : d.good,
         previousText: this.fmtValue(d.previous, d.unit)
@@ -184,6 +209,10 @@ Page({
       mk('newCustomers', '新客户', String(Number(s.newCustomers) || 0)),
       mk('cancelledOrders', '取消单', String(Number(s.cancelledOrders) || 0))
     ]
+    r.paymentMetric = r.metricCards.find(card => card.key === 'paidAmount')
+    r.primaryMetrics = ['orderCount', 'grossAmount', 'deliveryBucketQty']
+      .map(key => r.metricCards.find(card => card.key === key))
+    r.secondaryMetrics = r.metricCards.filter(card => ['newCustomers', 'cancelledOrders'].includes(card.key))
 
     r.statusDistribution = (r.statusDistribution || []).map((x, i) => ({
       ...x, idx: i, width: Math.max(4, Number(x.share) || 0)
@@ -217,6 +246,7 @@ Page({
     // 前端不再读它 —— 别为了"看起来没浪费"又把它们渲染出来。
     r.hasData = Number(s.orderCount) > 0
     r.comparisonNote = r.comparisonNote || '对比上一周期'
+    r.allComparisonsPending = r.metricCards.every(card => !card.showComparison)
     r.emptyTitle = r.range === 'today' ? '截至当前暂无订单' : '所选周期内暂无订单'
     r.emptyCare = r.range === 'today' ? '可切换时间范围查看。' : '可切换时间范围查看。'
     return r
@@ -234,31 +264,26 @@ Page({
     this.setData({ analysisExpanded: !this.data.analysisExpanded }, () => { if (this.data.analysisExpanded && this.data.report) this.prepareCharts(this.data.report) })
   },
   prepareCharts(report) {
-    // 1) 趋势图：今日看 24 小时分布（按天只有 1 个点没意义），7d/30d 看按天趋势
-    if (report.range === 'today') {
-      const hours = report.hourDistribution || []
-      const max = Math.max(1, ...hours.map(h => Number(h.orders) || 0))
-      this.setData({
-        trendTitle: '今日下单时段分布',
-        trendChart: { labels: hours.map(h => h.label), values: hours.map(h => Number(h.orders) || 0), max },
-        trendMetric: 'orders',
-        metricSwitchable: false
-      }, () => this.drawTrend())
-    } else {
-      const trend = report.trend || []
-      const metric = this.data.trendMetric
-      const values = trend.map(t => metric === 'amount' ? Number(t.amount) || 0 : Number(t.orders) || 0)
-      const max = Math.max(1, ...values)
-      this.setData({
-        trendTitle: report.label + (metric === 'amount' ? '订单金额趋势' : '订单量趋势'),
-        trendChart: { labels: trend.map(t => t.label), values, max },
-        metricSwitchable: true
-      }, () => this.drawTrend())
-    }
+    const today = report.range === 'today'
+    const metric = today ? 'buckets' : this.data.trendMetric
+    const rows = (today ? report.hourDistribution : report.trend) || []
+    const buckets = metric === 'buckets'
+    const values = rows.map(row => buckets ? (validBucket(row) ? bucketNumber(row.deliveryBucketQty) : null) : Number(row[metric]))
+    const hasUnknown = values.includes(null)
+    const hasValues = values.some(value => value !== null)
+    const max = Math.max(4, Math.ceil(Math.max(0, ...values) / 4) * 4)
+    const title = { buckets: '下单桶数趋势', amount: '订单金额趋势', orders: '订单量趋势' }
+    const unit = { buckets: '桶', amount: '元', orders: '单' }
+    this.setData({
+      trendTitle: today ? '今日下单桶数 · 按小时' : report.label + title[metric],
+      trendUnit: unit[metric],
+      trendChart: { labels: rows.map(row => row.label), values, max, hasUnknown, hasValues, line: !today && metric !== 'orders' },
+      metricSwitchable: !today
+    }, () => this.drawTrend())
 
     // 2) 支付方式环形图
     const pay = report.payMethodDistribution || []
-    const palette = ['#2E4A68', '#e6a23c', '#67c23a', '#909399', '#f56c6c']
+    const palette = (PLOT_COLORS[this.data.appearance] || PLOT_COLORS.light).segments
     const total = pay.reduce((sum, x) => sum + (Number(x.cnt) || 0), 0)
     let acc = 0
     const segs = pay.map((x, i) => {
@@ -313,8 +338,10 @@ Page({
 
   drawTrend() {
     const chart = this.data.trendChart
-    if (!chart || !chart.values || !chart.values.length) return
+    if (!chart || !chart.hasValues) return
     this.getCanvas('#trendCanvas', (ctx, w, h) => {
+      if (chart !== this.data.trendChart) return
+      const colors = PLOT_COLORS[this.data.appearance] || PLOT_COLORS.light
       ctx.clearRect(0, 0, w, h)
       const padL = 34, padR = 12, padT = 16, padB = 26
       const cw = w - padL - padR
@@ -323,8 +350,8 @@ Page({
       const max = Math.max(1, chart.max)
 
       // 网格 + 纵轴刻度
-      ctx.strokeStyle = '#F1ECE1'
-      ctx.fillStyle = '#A39E92'
+      ctx.strokeStyle = colors.grid
+      ctx.fillStyle = colors.label
       ctx.lineWidth = 1
       ctx.font = '12px sans-serif'
       ctx.textAlign = 'right'
@@ -335,50 +362,46 @@ Page({
         ctx.fillText(String(Math.round(max * (4 - i) / 4)), padL - 6, y)
       }
 
-      const asLine = this.data.trendMetric === 'amount' && n > 1
-      if (!asLine) {
+      const slot = cw / n
+      if (!chart.line) {
         // 柱状
-        const slot = cw / n
         const barW = Math.max(2, Math.min(26, slot * 0.6))
         chart.values.forEach((v, i) => {
+          if (v === null) return
           const bh = max > 0 ? (v / max) * ch : 0
           const x = padL + slot * i + (slot - barW) / 2
           const y = padT + ch - bh
-          ctx.fillStyle = v > 0 ? '#2E4A68' : '#F1ECE1'
+          ctx.fillStyle = v > 0 ? colors.accent : colors.grid
           this.roundRect(ctx, x, y, barW, Math.max(bh, 1), Math.min(3, barW / 2))
           ctx.fill()
         })
       } else {
-        // 金额：折线 + 渐变填充
-        const step = n > 1 ? cw / (n - 1) : cw
-        const pts = chart.values.map((v, i) => ({
-          x: padL + step * i,
-          y: padT + ch - (max > 0 ? (v / max) * ch : 0)
-        }))
-        ctx.beginPath()
-        pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y))
-        ctx.strokeStyle = '#2E4A68'
+        ctx.strokeStyle = colors.accent
         ctx.lineWidth = 2
-        ctx.lineJoin = 'round'
-        ctx.stroke()
-        ctx.lineTo(pts[pts.length - 1].x, padT + ch)
-        ctx.lineTo(pts[0].x, padT + ch)
-        ctx.closePath()
-        const g = ctx.createLinearGradient(0, padT, 0, padT + ch)
-        g.addColorStop(0, 'rgba(79,142,247,0.25)')
-        g.addColorStop(1, 'rgba(79,142,247,0)')
-        ctx.fillStyle = g
-        ctx.fill()
-        ctx.fillStyle = '#2E4A68'
-        pts.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); ctx.fill() })
+        ctx.fillStyle = colors.accent
+        let previous = null
+        chart.values.forEach((value, i) => {
+          const point = value === null ? null : { x: padL + slot * (i + 0.5), y: padT + ch * (1 - value / max) }
+          if (point) {
+            if (previous) {
+              ctx.beginPath()
+              ctx.moveTo(previous.x, previous.y)
+              ctx.lineTo(point.x, point.y)
+              ctx.stroke()
+            }
+            ctx.beginPath()
+            ctx.arc(point.x, point.y, 2.5, 0, Math.PI * 2)
+            ctx.fill()
+          }
+          previous = point
+        })
       }
 
       // 横轴标签（点太多时隔一个显示）
-      ctx.fillStyle = '#A39E92'
+      ctx.fillStyle = colors.label
       ctx.textAlign = 'center'
       ctx.textBaseline = 'top'
       const skip = n > 16 ? 3 : (n > 8 ? 2 : 1)
-      const slot = cw / n
       chart.labels.forEach((lb, i) => {
         if (i % skip !== 0 && i !== n - 1) return
         ctx.fillText(lb, padL + slot * i + slot / 2, padT + ch + 6)
@@ -390,6 +413,7 @@ Page({
     const chart = this.data.payChart
     if (!chart || !chart.hasData) return
     this.getCanvas('#payCanvas', (ctx, w, h) => {
+      const colors = PLOT_COLORS[this.data.appearance] || PLOT_COLORS.light
       ctx.clearRect(0, 0, w, h)
       const cx = w / 2, cy = h / 2
       const r = Math.min(w, h) / 2 - 6
@@ -402,12 +426,12 @@ Page({
         ctx.arc(cx, cy, rad, s.start - Math.PI / 2, s.start + s.sweep - Math.PI / 2)
         ctx.stroke()
       })
-      ctx.fillStyle = '#2B2A26'
+      ctx.fillStyle = colors.ink
       ctx.font = 'bold 16px sans-serif'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.fillText(String(chart.total), cx, cy - 8)
-      ctx.fillStyle = '#A39E92'
+      ctx.fillStyle = colors.label
       ctx.font = '12px sans-serif'
       ctx.fillText('总单数', cx, cy + 10)
     })

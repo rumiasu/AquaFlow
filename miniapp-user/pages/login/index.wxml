@@ -1,7 +1,8 @@
-<view class="page">
+<view class="approved-ui page customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-brand">
   <view class="login-bg"></view>
   <view class="login-content">
     <view class="logo-section">
+      <image class="login-art" src="/assets/ui/commercial/customer-login-water.webp" mode="aspectFit" aria-hidden="true" />
       <view class="logo-wrap">
         <image class="logo" src="/assets/logo/aiquan-mark.png" mode="aspectFit"></image>
       </view>
@@ -15,9 +16,10 @@
     <view class="login-section">
       <!-- 微信一键登录：仅 wx.login 静默换 openid，不弹任何授权框 -->
       <button class="af-action af-action--primary af-action--block" bindtap="onWxLogin" disabled="{{loading}}">
-        <text wx:if="{{loading}}">登录中...</text>
-        <text wx:else>微信一键登录</text>
+        <text wx:if="{{loading}}">正在登录…</text>
+        <text wx:else>微信登录</text>
       </button>
+      <button class="af-action af-action--quiet af-action--block" bindtap="onWxLogin" disabled="{{loading}}">首次使用 · 微信注册</button>
       <view class="login-error" wx:if="{{loginError}}">{{loginError}}</view>
 
       <!-- 当前草稿如实告知未启用；仍不新增强制复选框或把登录视为全部隐私处理授权。 -->
@@ -29,12 +31,17 @@
       </view>
 
     <view class="test-login" wx:if="{{showTestLogin}}">
-      <text class="test-login-title">测试账号登录</text>
+      <text class="test-login-title">{{showTestRegistration ? '注册顾客测试账号' : '测试账号登录'}}</text>
       <input class="test-login-input" value="{{testAccount}}" placeholder="测试账号" maxlength="48" bindinput="onTestAccountInput" disabled="{{loading}}" />
       <input class="test-login-input" value="{{testPassword}}" placeholder="密码" password="{{true}}" maxlength="72" bindinput="onTestPasswordInput" disabled="{{loading}}" />
-      <button class="af-action af-action--quiet af-action--block" bindtap="onTestLogin" loading="{{loading}}" disabled="{{loading}}">登录测试账号</button>
+      <block wx:if="{{showTestRegistration}}">
+        <!-- 正式上线前记得删除：独立测试版使用的两字段注册。 -->
+        <button class="af-action af-action--primary af-action--block" bindtap="onTestRegister" loading="{{loading}}" disabled="{{loading}}">注册并登录</button>
+      </block>
+      <button wx:else class="af-action af-action--quiet af-action--block" bindtap="onTestLogin" loading="{{loading}}" disabled="{{loading}}">登录测试账号</button>
+      <button class="af-action af-action--quiet af-action--block" bindtap="onToggleTestRegistration" disabled="{{loading}}">{{showTestRegistration ? '返回测试登录' : '注册测试账号'}}</button>
     </view>
     </view>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

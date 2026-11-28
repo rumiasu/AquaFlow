@@ -24,6 +24,14 @@ import java.util.List;
 public interface ProductMapper {
     String STATION_DETAILS = "coalesce(i.station_product_name,p.name) as name, p.category, p.brand, "
             + "coalesce(i.station_product_spec,p.spec) as spec, ";
+    // Same custom-before-unified choice as TicketTierService.customerTiers. A single retail ticket is not a bundle.
+    String HAS_TICKET_PACKAGES = "case when p.category=1 and p.status=1 and i.enabled=1 then case "
+            + "when i.ticket_enabled=1 and (i.ticket_price>0 or exists(select 1 from ticket_package k "
+            + "where k.station_id=i.station_id and k.product_id=p.id)) then exists(select 1 from ticket_package k "
+            + "where k.station_id=i.station_id and k.product_id=p.id and k.status=1 and k.qty>=2) "
+            + "else coalesce(nullif(i.ticket_price,0),nullif(p.ticket_price,0),nullif(i.sale_price,0),p.price)>0 "
+            + "and exists(select 1 from station_ticket_discount d where d.station_id=i.station_id and d.status=1 and d.qty>=2) "
+            + "end else false end as has_ticket_packages";
     String AVAILABLE_AT_STATION = "(i.quantity - coalesce((select sum(r.reserved_qty) from inventory_reservation r "
             + "where r.station_id=i.station_id and r.product_id=i.product_id and r.status=1), 0)) as available_qty";
 
@@ -124,8 +132,8 @@ public interface ProductMapper {
      */
     @Select("select p.id, " + STATION_DETAILS + "coalesce(nullif(i.image_object_name_override, ''), p.image_object_name) as image_object_name, p.description, " +
             "p.price, p.deposit, p.max_per_order, p.ticket_price as reference_ticket_price, " +
-            "i.sale_price, i.promotion_price, i.deposit_price, i.ticket_enabled, i.ticket_price, i.priority_display, " +
-            AVAILABLE_AT_STATION + " " +
+            "i.sale_price, i.promotion_price, i.promotion_tiers_json, i.promotion_group_id, i.promotion_group_name, i.group_promotion_tiers_json, i.deposit_price, i.ticket_enabled, i.ticket_price, i.priority_display, " +
+            AVAILABLE_AT_STATION + ", " + HAS_TICKET_PACKAGES + " " +
             "from product p " +
             "join inventory i on i.product_id = p.id " +
             "where i.station_id = #{stationId} and i.enabled = 1 and p.status = 1 " +
@@ -141,8 +149,8 @@ public interface ProductMapper {
      */
     @Select("select p.id, p.owner_station_id, " + STATION_DETAILS + "coalesce(nullif(i.image_object_name_override, ''), p.image_object_name) as image_object_name, p.description, " +
             "p.price, p.deposit, p.max_per_order, p.status, p.ticket_price as reference_ticket_price, " +
-            "i.sale_price, i.promotion_price, i.deposit_price, i.ticket_enabled, i.ticket_price, i.priority_display, " +
-            AVAILABLE_AT_STATION + " " +
+            "i.sale_price, i.promotion_price, i.promotion_tiers_json, i.promotion_group_id, i.promotion_group_name, i.group_promotion_tiers_json, i.deposit_price, i.ticket_enabled, i.ticket_price, i.priority_display, " +
+            AVAILABLE_AT_STATION + ", " + HAS_TICKET_PACKAGES + " " +
             "from product p " +
             "left join inventory i on i.product_id = p.id and i.station_id = #{stationId} " +
             "where p.id = #{id} and (p.owner_station_id is null or p.owner_station_id=#{stationId})")
@@ -163,9 +171,9 @@ public interface ProductMapper {
 
     @Select("select p.id, p.owner_station_id, " + STATION_DETAILS + "coalesce(nullif(i.image_object_name_override, ''), p.image_object_name) as image_object_name, p.description, " +
             "p.price, p.deposit, p.max_per_order, p.status, p.sort, p.create_time, p.update_time, " +
-            "p.name as platform_name, p.spec as platform_spec, i.station_product_name, i.station_product_spec, " +
+            "p.ticket_price as reference_ticket_price, p.name as platform_name, p.spec as platform_spec, i.station_product_name, i.station_product_spec, " +
             "p.image_object_name as platform_image_object_name, i.image_object_name_override as station_image_object_name, " +
-            "i.id as inventory_id, i.quantity, i.enabled, i.sale_price, i.promotion_price, i.deposit_price, i.pricing_confirmed, " +
+            "i.id as inventory_id, i.quantity, i.enabled, i.sale_price, i.promotion_price, i.promotion_tiers_json, i.promotion_group_id, i.promotion_group_name, i.group_promotion_tiers_json, i.deposit_price, i.pricing_confirmed, " +
             AVAILABLE_AT_STATION + ", i.ticket_enabled, i.ticket_price, i.priority_display " +
             "from product p " +
             "left join inventory i on i.product_id = p.id and i.station_id = #{stationId} " +
@@ -175,9 +183,9 @@ public interface ProductMapper {
 
     @Select("select p.id, p.owner_station_id, " + STATION_DETAILS + "coalesce(nullif(i.image_object_name_override, ''), p.image_object_name) as image_object_name, p.description, " +
             "p.price, p.deposit, p.max_per_order, p.status, p.sort, p.create_time, p.update_time, " +
-            "p.name as platform_name, p.spec as platform_spec, i.station_product_name, i.station_product_spec, " +
+            "p.ticket_price as reference_ticket_price, p.name as platform_name, p.spec as platform_spec, i.station_product_name, i.station_product_spec, " +
             "p.image_object_name as platform_image_object_name, i.image_object_name_override as station_image_object_name, " +
-            "i.id as inventory_id, i.quantity, i.enabled, i.sale_price, i.promotion_price, i.deposit_price, i.pricing_confirmed, " +
+            "i.id as inventory_id, i.quantity, i.enabled, i.sale_price, i.promotion_price, i.promotion_tiers_json, i.promotion_group_id, i.promotion_group_name, i.group_promotion_tiers_json, i.deposit_price, i.pricing_confirmed, " +
             AVAILABLE_AT_STATION + ", i.ticket_enabled, i.ticket_price, i.priority_display " +
             "from product p " +
             "left join inventory i on i.product_id = p.id and i.station_id = #{stationId} " +

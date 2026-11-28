@@ -227,6 +227,16 @@ public class DashboardServiceImpl implements DashboardService {
         target.put("deliveryBucketUnknownOrders", num(source.get("deliveryBucketUnknownOrders")));
     }
 
+    private void fillBucketPoint(Map<String, Object> source, Map<String, Object> target) {
+        if (source == null) {
+            target.put("deliveryBucketQty", 0L);
+            target.put("deliveryBucketQtyKnown", true);
+            target.put("deliveryBucketUnknownOrders", 0L);
+        } else {
+            copyBucketMetric(source, target);
+        }
+    }
+
     private boolean bucketKnown(Map<String, Object> row) {
         return row.get("deliveryBucketQty") instanceof Number
                 && num(row.get("deliveryBucketUnknownOrders")) == 0;
@@ -330,6 +340,7 @@ public class DashboardServiceImpl implements DashboardService {
             m.put("label", d.format(DAY));
             m.put("orders", row != null ? num(row.get("cnt")) : 0);
             m.put("amount", row != null ? dec(row.get("amount")) : BigDecimal.ZERO);
+            fillBucketPoint(row, m);
             out.add(m);
         }
         return out;
@@ -337,18 +348,20 @@ public class DashboardServiceImpl implements DashboardService {
 
     /** 时段分布补齐 0-23 点 */
     private List<Map<String, Object>> fillHours(List<Map<String, Object>> rows) {
-        Map<Integer, Long> byHour = new LinkedHashMap<>();
+        Map<Integer, Map<String, Object>> byHour = new LinkedHashMap<>();
         if (rows != null) {
             for (Map<String, Object> r : rows) {
-                byHour.put(((Number) r.get("hr")).intValue(), num(r.get("cnt")));
+                byHour.put(((Number) r.get("hr")).intValue(), r);
             }
         }
         List<Map<String, Object>> out = new ArrayList<>();
         for (int h = 0; h < 24; h++) {
+            Map<String, Object> row = byHour.get(h);
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("hour", h);
             m.put("label", String.format("%02d", h));
-            m.put("orders", byHour.getOrDefault(h, 0L));
+            m.put("orders", row != null ? num(row.get("cnt")) : 0L);
+            fillBucketPoint(row, m);
             out.add(m);
         }
         return out;

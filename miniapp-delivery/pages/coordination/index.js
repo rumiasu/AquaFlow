@@ -1,9 +1,13 @@
+const { colleaguePicker, colleagueLabels } = require('../../utils/colleague-picker')
 const { showBusinessModal } = require('../../utils/business-dialog')
 const { employeeCustomerNotePreview } = require('../../utils/customer-note')
 const { get, post } = require('../../utils/request')
 const { API } = require('../../config/api')
 const navigation = require('../../utils/navigation')
+const { guideSteps, guideStorageKey } = require('../../utils/manager-guide')
 const { orderSummary } = require('../../utils/order-item-view')
+const { isProductPhoto } = require('../../utils/product-photo-presets')
+const { getEnterpriseApplies } = require('../../api/station-mgmt')
 // 自绘底栏（tabBar.custom=true）：本页是 tab 页，onShow 必须同步一次 —— 各页组件实例独立，
 // 不调就会出现"切过来了高亮还在别的页签"，而且角色是登录后才确定的（见 utils/tabbar.js）
 const { syncTabBar } = require('../../utils/tabbar')
@@ -19,6 +23,21 @@ const stationNavbar = require('../../behaviors/stationNavbar')
 const DIRECTED_MARK = '[指定退回待确认]'
 const STAFF_MARKS = ['[退回站长]', '[转让]', '[重分配]']
 
+function pendingOrderAgeText(createTime, now) {
+  if (typeof createTime !== 'string' || !createTime) return ''
+  // 订单创建时间是北京时间的 ISO LocalDateTime。带时区的值直接采用其时区。
+  const createdAt = Date.parse(/(?:Z|[+-]\d{2}:\d{2})$/i.test(createTime) ? createTime : `${createTime}+08:00`)
+  if (!Number.isFinite(createdAt) || createdAt > now) return ''
+  const minutes = Math.floor((now - createdAt) / 60000)
+  if (minutes === 0) return '已下单不足 1 分钟'
+  const hours = Math.floor(minutes / 60)
+  const remainder = minutes % 60
+  const parts = []
+  if (hours) parts.push(`${hours} 小时`)
+  if (remainder) parts.push(`${remainder} 分钟`)
+  return `已下单 ${parts.join(' ')}`
+}
+
 // 待办汇总：路径常量已并入 config/api.js（MANAGER_PENDING_SUMMARY）—— [2026-09-19]
 // 原来说"config/api.js 被另一个工作流（商品图片库）占着"才写在这里，那个工作流早已合并，
 // 现在「我的」页也要调同一个端点，再留一份副本就是同一条路径的两个定义。
@@ -26,7 +45,7 @@ const STAFF_MARKS = ['[退回站长]', '[转让]', '[重分配]']
 // "别人递过来的申请"（待分配/转单/取消/退桶/绑定申请…）。todo-summary 仍被保留在后端
 // （它的 4 项与本站点部分重叠，桶异常那一项两边刻意用同一个服务方法保证一致）。
 const PENDING_SUMMARY = API.MANAGER_PENDING_SUMMARY
-const { BUSINESS_PENDING_ROUTES, isPendingSummaryComplete } = require('../../utils/pending-reminder')
+const { BUSINESS_PENDING_ROUTES, isPendingSummaryComplete, isReminderEnabled } = require('../../utils/pending-reminder')
 
 /** 待办缓存绑定登录周期与本站身份；普通令牌续期不改变责任范围。 */
 function todoScope() {
@@ -156,10 +175,17 @@ function riskView(o) {
   }
 }
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
+  ...colleaguePicker,
   behaviors: [stationNavbar],
 
   data: {
+    colleaguePickerOpen: false,
+    colleagueNames: [],
+    colleaguePickerTitle: '',
+    pendingPhotoErrors: {},
     v2SceneFailed: false, v2EmptyImageFailed: false, v2TodoExpanded: false,
     isManager: false,
     canOpenWorkbench: false,
@@ -180,6 +206,9 @@ Page({
     dispatchTab: 'pool',
     acceptTab: 'pool',
     showGuide: false,
+    guideContinue: false,
+    guideStep: 0,
+    guideSteps,
     modalBottomInset: 0,
     lists: {
       pending: [],
@@ -199,6 +228,7 @@ Page({
     staffList: [],
     showAssignModal: false,
     currentOrderId: null,
+    assignAddress: '',
     // ===== 失败标记（[2026-09-20 真机联调]）=====
     // loadError：本页**部分**数据没加载出来时的页面提示（空串 = 全部正常）。
     // staffListError：配送员名单没加载出来的原因（空串 = 加载成功）。
@@ -207,44 +237,28 @@ Page({
     // 站长会真的去建员工，而问题在网络（AGENTS §8.22 / §8.17）。
     loadError: '', sectionRead: {}, queuesLoading: false,
     staffListError: '',
+    staffListLoading: false,
     // 「其他待处理」视图模型（只含不在本页页签里的项），由 loadTodo() 组装
     todo: null,
     todoLoading: false,
-    todoError: ''
+    todoError: '',
+    enterpriseApprovalCount: null,
+    enterpriseApprovalError: false,
+    assetClaimApprovalCount: null,
+    workbenchPendingDot: false,
+    returnStagesAvailable: false
   },
 
   /**
    * 「其他待处理」**收录哪些 key** —— 这是首页顶部唯一需要维护的清单。
    *
-   * [2026-09-19 收敛，当天两次修订] 判据只有一条：**本页 tab 覆盖不到、且没有立刻可见的计数**。
-   * ⚠️ 修订前先**把整张卡删光了**，产品随即质疑"都是那种重复的吗" —— 不是：15 项里只有 7 项
-   * 真重复。别再删整卡（wxml 里那段注释记着同一件事）：
-   *   · **剔除**（本页页签已有角标 / 宫格已有卡）：pendingAssign · pendingTransfer · customerCancel ·
-   *     stationCancel · poolClaimable · directedIncoming · barrelReturn；
-   *   · **保留**（只活在「水站管理」里，首页不报就没人知道）：下面的经营与业务责任项。
-   * ⚠️ [2026-09-27 走查 M02] 本清单与 `decorateTodo` 的**显示口径已改**：
-   * 原来"零计数也显示"（依据 docs/design/24 §:86/:90/:293），走查判定它占了首页上半屏、
-   * 把真正要办的「待分配」挤下去，验收标准是"所有次要事项为零时没有八个零"。
-   * 现在 = **零计数不进卡**；`docs/design/29 §9 待拍板第 1 条`里的"只把 count==0 的条目移出提醒区、
-   * 卡本身仍在"这一档已落地，另一档（零待办时整张卡不出现 + 完整功能目录另设常驻入口）
-   * **两半都已成立**：卡在全零时不渲染，而「水站管理」本来就是常驻入口（见 wxml）。
-   * 若产品要回到"零也显示"，改 `decorateTodo` 一处即可（别动 TODO_ROUTES 与红点）。
-   *
-   * ⚠️ 被剔除的 7 项里 **6 项是 P0**（待分配/转单/客户取消/站内取消/指定外派待确认/退桶审批，
-   * 只有「抢单池」是 P2）—— 按级别它们"应该"在首页。之所以仍剔除：它们各自的页签/页面上一眼
-   * 就能看到数，在这里再报一遍正是本次要消除的那种重复。**P0 并没有丢**：tab 红点算的是完整
-   * payload 的 p0Total（这 6 项全在内），只是换成"一个红点"而不是"6 个数字"。
-   * [2026-09-26] 「指定外派待确认」（key 仍是 directedIncoming，后端标签已改）现在落在
-   * 「接单 → 指定给本站」子页签的角标里 —— 待接受任务单独计数，P0 照样一眼能看到。
-   * 若产品认为 P0 必须逐项上门，**加回一项要动两处**：本清单添 key **且** TODO_ROUTES 补路由 ——
-   * 其中 4 项（待分配/转单/客户取消/站内取消）本身就是本页页签，得走 switchTab 而非 navigateTo。
+   * 订单类队列由各自页签报数；这里展示有待办的管理事项，并补充企业身份、
+   * 退桶申请和历史资产认领的直达提醒。新增事项时同时登记办理路由。
    */
   TODO_KEYS: [
-    'overdueReceivable', 'pendingPayment', 'staffBinding', 'enterpriseApply',
-    'refundDispute', 'draftPayroll', 'costNotFilled', 'barrelException', 'operationAlert',
+    'barrelReturn', 'returnHandover', 'assetClaim', 'overdueReceivable', 'pendingPayment', 'staffBinding', 'enterpriseApply',
+    'refundDispute', 'draftPayroll', 'costNotFilled', 'barrelException',
     // [2026-09-28] 站间未结清（v67）：落点是「水站管理 → 收款与工资 → 站间结算」。
-    // ⚠️ 它与上面被剔除的那 7 项**不是一回事**：那些各自有页签角标，在这里再报一遍是重复；
-    //    这一笔**别处看不到**（站间结算页没有角标），不在这里报，站长就不知道有笔钱挂在那儿。
     'interStationUnsettled',
     ...Object.keys(BUSINESS_PENDING_ROUTES)
   ],
@@ -263,10 +277,13 @@ Page({
     // 站长点"有 N 条绑定申请"却看不到那 N 条，还得自己找页签切过去。
     // ⚠️ 页签参数名/取值由 staff 页 onLoad 解析（见其注释），改一处必须改两处。
     staffBinding: '/pages/station-mgmt/staff/index?tab=apply',
-    enterpriseApply: '/pages/station-mgmt/customers/index',
-    draftPayroll: '/pages/station-mgmt/payroll/index',
+    enterpriseApply: '/pages/station-mgmt/customers/index?tab=enterprise-review',
+    barrelReturn: '/pages/station-mgmt/barrel-return/index',
+    returnHandover: '/pages/station-mgmt/barrel-return/index?scope=HANDOVER',
+    assetClaim: '/pages/station-mgmt/asset-claims/index',
+    draftPayroll: '/pages/station-mgmt/payroll/index?drafts=1',
     costNotFilled: '/pages/station-mgmt/gross-profit/index',
-    barrelException: '/pages/station-mgmt/exceptions/index',
+    barrelException: '/pages/station-mgmt/exceptions/index?pending=1',
     // 处理留痕（原「运营告警」页，2026-09-19 并入「异常订单」页的页签 2）
     operationAlert: '/pages/station-mgmt/exceptions/index?tab=alerts',
     // [2026-09-28] 站间结算是**非 tabBar 页**，`navigateTo` 跳得到（这正是它能做成待办项的
@@ -289,6 +306,7 @@ Page({
       return seq === this._todoSeq && !this._todoHidden && active.app === scope.app && active.key === scope.key
     }
     this.setData({ todoLoading: true })
+    if (this.data.workbenchPendingDot && !isReminderEnabled()) this.setData({ workbenchPendingDot: false })
     try {
       const res = await get(PENDING_SUMMARY)
       if (!current()) return
@@ -297,7 +315,26 @@ Page({
       }
       const d = res.data
       if (!this.isTodoSummaryComplete(d)) throw new Error('待办未能核对，请重试')
-      this.setData({ todo: this.decorateTodo(d), todoError: '' })
+      const enterprise = d.items.find(item => item.key === 'enterpriseApply')
+      const assetClaim = d.items.find(item => item.key === 'assetClaim')
+      const assetClaimApprovalCount = assetClaim ? assetClaim.count : null
+      const workbenchPendingDot = isReminderEnabled() && d.items.some(item =>
+        (item.key === 'barrelReturn' || item.key === 'returnHandover' || item.key === 'assetClaim') && item.count > 0)
+      // 已部署的旧汇总可能在功能关闭后仍数到历史申请。正数用实际审核清单核对。
+      let enterpriseCount = 0
+      this.setData({ todo: this.decorateTodo(d, 0), todoError: '', enterpriseApprovalError: false,
+        assetClaimApprovalCount, workbenchPendingDot, returnStagesAvailable: d.items.some(item => item.key === 'returnHandover'),
+        enterpriseApprovalCount: enterprise && enterprise.count > 0 ? null : 0 })
+      if (enterprise && enterprise.count > 0) {
+        try {
+          const pending = await getEnterpriseApplies()
+          if (!pending || pending.code !== 0 || !Array.isArray(pending.data)) throw new Error('待审申请未能核对')
+          enterpriseCount = pending.data.length
+        } catch (err) { enterpriseCount = null }
+      }
+      if (!current()) return
+      this.setData({ todo: this.decorateTodo(d, enterpriseCount), enterpriseApprovalCount: enterpriseCount,
+        enterpriseApprovalError: enterpriseCount === null })
       // 红点判据（P0 且非零）由 utils/pending-reminder 统一持有，页面不自己判断。
       // ⚠️ 红点看的是全部 P0（含被本卡剔除的项），不能只用 todo.items 推。
       require('../../utils/pending-reminder').applyRedDot(d)
@@ -317,7 +354,9 @@ Page({
       this._todoSeq = (this._todoSeq || 0) + 1
       this._todoOwner = scope.app
       this._todoScope = scope.key
-      this.setData({ todo: null, todoError: '', todoLoading: false })
+      this.setData({ todo: null, todoError: '', todoLoading: false,
+        enterpriseApprovalCount: null, enterpriseApprovalError: false,
+        assetClaimApprovalCount: null, workbenchPendingDot: false, returnStagesAvailable: false })
     }
     return scope
   },
@@ -325,7 +364,9 @@ Page({
   stopTodoRead(clear) {
     this._todoHidden = true
     this._todoSeq = (this._todoSeq || 0) + 1
-    this.setData(clear ? { todo: null, todoError: '', todoLoading: false } : { todoLoading: false })
+    this.setData(clear ? { todo: null, todoError: '', todoLoading: false,
+      enterpriseApprovalCount: null, enterpriseApprovalError: false,
+      assetClaimApprovalCount: null, workbenchPendingDot: false, returnStagesAvailable: false } : { todoLoading: false })
   },
   onRetryTodo() { return this.loadTodo() },
   onToggleV2Todo() { this.setData({ v2TodoExpanded: !this.data.v2TodoExpanded }) },
@@ -359,36 +400,52 @@ Page({
    *      零值时照样进得去每一项；本卡只是"提醒区"，不是"功能清单"；
    *   ③ 失败/未就绪的计数不能当零；loadTodo 显示未核对提示，只保留同一身份/水站的上次卡。
    *
-   * 排序：`order` 是后端给的固定顺序（钱 → 人 → 质量），这里只做**稳定**的"非零在前"，
-   * 不重新发明优先级 —— 后端要调顺序就调 payload 里的 order。
+   * 按服务端实际下发的级别展示，同级沿用返回顺序。
    */
-  decorateTodo(d) {
-    const byKey = {}
-    ;(d.items || []).forEach(it => { byKey[it.key] = it })
+  decorateTodo(d, enterpriseCount) {
+    const priority = { P0: 0, P1: 1, P2: 2 }
+    const rank = level => Object.prototype.hasOwnProperty.call(priority, level) ? priority[level] : 3
     const items = []
-    this.TODO_KEYS.forEach(key => {
-      const it = byKey[key]
-      if (!it || it.available === false || it.count == null) return
-      const count = Number(it.count) || 0
+    ;(d.items || []).forEach(it => {
+      if (!it || !this.TODO_KEYS.includes(it.key) || it.available === false || it.count == null) return
+      const count = it.key === 'enterpriseApply' && enterpriseCount !== undefined ? enterpriseCount : Number(it.count) || 0
       // [M02] 零值不展示：它除了一格"0"没有任何可处理事项
       if (count <= 0) return
       items.push(Object.assign({}, it, {
+        count,
         amountText: (it.amount === null || it.amount === undefined) ? '' : Number(it.amount).toFixed(2),
         hasCount: count > 0
       }))
     })
-    return { items }
+    return { items: items.sort((a, b) => rank(a.level) - rank(b.level)) }
   },
 
   onTodoTap(e) {
     const key = e.currentTarget.dataset.key
+    if (key === 'enterpriseApply') return this.onOpenEnterpriseReview()
+    if (key === 'assetClaim') return this.onOpenAssetClaimReview()
     const url = this.TODO_ROUTES[key]
     if (!url) {
       // 服务端加了新的待办项而这里还没接页面：出声，不要静默无反应
       wx.showToast({ title: '该待办暂时无法打开', icon: 'none' })
       return
     }
-    wx.navigateTo({ url })
+    wx.navigateTo({ url: key === 'barrelReturn' && this.data.returnStagesAvailable ? url + '?scope=REVIEW' : url })
+  },
+
+  onOpenEnterpriseReview() {
+    const scope = todoScope()
+    if (scope.allowed && !this._todoHidden && scope.app === this._todoOwner
+      && scope.key === this._todoScope && this.data.enterpriseApprovalCount > 0) {
+      wx.navigateTo({ url: this.TODO_ROUTES.enterpriseApply })
+    }
+  },
+
+  onOpenAssetClaimReview() {
+    const scope = todoScope()
+    if (scope.allowed && !this._todoHidden && scope.app === this._todoOwner && scope.key === this._todoScope) {
+      navigation.open(this.TODO_ROUTES.assetClaim, { owner: this })
+    }
   },
 
   checkRole() {
@@ -478,20 +535,39 @@ Page({
   },
 
   onShow() {
+    this._dispatchPageActive = true
+    appearance.show(this, { darkNavColor: '#17202e' })
     navigation.show(this)
     this._todoHidden = false
     const scope = this.syncTodoScope()
     const app = getApp()
     const user = app.globalData.userInfo || {}
+    if (this._guideOwner && this._guideOwner !== guideStorageKey(user)) {
+      this._guideOwner = this._guideOpened = ''
+      this._guideFromStatus = ''
+      this.setData({ showGuide: false, guideContinue: false, guideStep: 0, stationPanelShow: false })
+    }
     const intent = app.globalData.orderDispatchIntent
     delete app.globalData.orderDispatchIntent
+    if (this._staffReturn) {
+      if (scope.allowed && this._staffReturn.scope === scope.key && !intent) this._staffReturn.returned = true
+      else this._staffReturn = null
+    }
     // 2026-11-10：tab 跳转不能带查询参数。只接收同一登录、同一水站的一次定位请求。
     this._dispatchFocus = scope.allowed && intent && intent.expiresAt >= Date.now()
       && intent.generation === (app._loginGeneration || 0)
       && intent.staffId === user.staffId && intent.stationId === user.stationId
       && ['pending', 'dispatch'].includes(intent.queue)
       ? { id: intent.id, queue: intent.queue, scopeKey: scope.key, scrollPending: true, located: false } : null
-    this.setData({ dispatchFocusId: '', dispatchFocusMessage: '',
+    if (this._dispatchFocus) {
+      // 从原单带着订单号进首页时，优先露出本单，保留未看完的教程。
+      const guideActive = !!(this.data.showGuide || this._guideFromStatus)
+      if (guideActive) this.saveGuideProgress()
+      this._guideFromStatus = ''
+      this.setModalState({ showGuide: false, guideContinue: guideActive || this.data.guideContinue,
+        stationPanelShow: false, showAssignModal: false, currentOrderId: null })
+    } else if (this._guideFromStatus && !this.data.stationPanelShow) this.onStationPanelClosed()
+    this.setData({ dispatchFocusId: '', dispatchFocusMessage: '', workbenchStationName: scope.allowed ? user.stationName || '' : '',
       // 缓存里的待分配状态可能已变化，定位时等新清单再显示操作。
       ...(this._dispatchFocus ? { activeTab: intent.queue,
         lists: { ...this.data.lists, pending: [], dispatchPool: [], dispatchDirected: [] } } : {}) })
@@ -512,13 +588,24 @@ Page({
       this.loadStationPending()
       this.loadTodo()
       const queues = this.loadAllData()
-      if (!wx.getStorageSync('delivery-coordination-guide-v2')) this.setModalState({ showGuide: true })
+      const guideKey = guideStorageKey(user)
+      if (scope.allowed && guideKey && this._guideOpened !== guideKey && !this._dispatchFocus && !this._staffReturn) {
+        try {
+          const saved = wx.getStorageSync(guideKey)
+          if (!saved) this.onOpenGuide()
+          else {
+            this._guideOwner = this._guideOpened = guideKey
+            const step = guideSteps.findIndex(item => item.target === saved.target)
+            this.setData({ guideContinue: step >= 0, guideStep: Math.max(0, step) })
+          }
+        } catch (_) { /* The guide remains available on the home page. */ }
+      }
       return queues
     }
   },
 
-  onHide() { this._dispatchFocus = null; this.stopTodoRead(false); navigation.hide(this); this.syncModalTabBar(false) },
-  onUnload() { this._dispatchFocus = null; this.stopTodoRead(true); navigation.dispose(this); this.syncModalTabBar(false) },
+  onHide() { this._dispatchPageActive = false; this.closeColleaguePicker(); appearance.hide(this); this.stopStationStatusRefresh(); this.stopPendingOrderAgeRefresh(); this._dispatchFocus = null; this.stopTodoRead(false); navigation.hide(this); this.syncModalTabBar(false) },
+  onUnload() { this._dispatchPageActive = false; this.closeColleaguePicker(); appearance.hide(this); this.stopStationStatusRefresh(); this.stopPendingOrderAgeRefresh(); this._dispatchFocus = null; this.stopTodoRead(true); navigation.dispose(this); this.syncModalTabBar(false) },
   onResize() { this.updateModalViewport() },
 
   updateModalViewport() {
@@ -536,7 +623,7 @@ Page({
     const bar = typeof this.getTabBar === 'function' && this.getTabBar()
     if (bar && typeof bar.setModalBlocked === 'function') {
       bar.setModalBlocked(blocked === undefined
-        ? !!(this.data.showGuide || this.data.showAssignModal) : blocked)
+        ? !!(this.data.showGuide || this.data.showAssignModal || this.data.stationPanelShow || this.data.colleaguePickerOpen) : blocked)
     }
   },
 
@@ -551,7 +638,8 @@ Page({
   onPullDownRefresh() {
     if (this.checkRole()) {
       this.loadTodo()
-      this.loadAllData().then(() => { wx.stopPullDownRefresh() })
+      Promise.all([this.loadAllData(), this.loadStationStatus((getApp().globalData.userInfo || {}).stationId)])
+        .finally(() => wx.stopPullDownRefresh())
     } else {
       wx.stopPullDownRefresh()
     }
@@ -559,103 +647,177 @@ Page({
 
   onRetryVisibleData() { return this.loadAllData() },
 
+  refreshPendingOrderAges() {
+    if (this._todoHidden || this.data.activeTab !== 'pending') return
+    const now = Date.now()
+    const patch = {}
+    this.data.lists.pending.forEach((order, index) => {
+      const age = pendingOrderAgeText(order.createTime, now)
+      if (age !== order.pendingAgeText) patch[`lists.pending[${index}].pendingAgeText`] = age
+    })
+    if (Object.keys(patch).length) this.setData(patch)
+  },
+
+  stopPendingOrderAgeRefresh() {
+    clearInterval(this._pendingOrderAgeTimer)
+    this._pendingOrderAgeTimer = null
+  },
+
+  pendingOrdersView(pendingRes, transferRes) {
+    const now = Date.now()
+    // 待分配：合并未分配 + 转单请求（含「转单中」订单）
+    // 状态检测：special_note 带 [指定退回待确认] => 转单中，前端渲染「同意/拒绝」而非「分配/外派」
+    // 信用标（riskView）只加在这里：抢单池 / 指定外派是**跨站可见面**，
+    // "这个客户欠多少钱"是归属站的经营信息，后端也不下发（见 DeliveryConsoleServiceImpl）。
+    return [
+      ...(pendingRes.data || []),
+      ...(transferRes.data || [])
+    ].filter(o => !['TRANSFER', 'CANCEL_REQUEST'].includes(o.transferPendingSubKind)).map(o => {
+      const note = o.specialNote || o.special_note || ''
+      // [2026-09-29 清单2] 结构化字段优先：两个列表 SQL（listTransferredOrders /
+      // listStationPendingUnassigned）都带 transferPendingKind 子查询。文本标记判据
+      // 里的 '[转让]' 与实际写入的 '[转让待确认]' 对不上 —— 转让中的行会被判成"无转单"，
+      // 于是既没有同意/拒绝，也没有撤回。老后端没下发该字段时再回退文本判据。
+      const kindRaw = String(o.transferPendingKind || '').toUpperCase()
+      const subRaw = String(o.transferPendingSubKind || '').toUpperCase()
+      let transferKind = ''
+      // kind='STAFF' 底下分三种请求、动作各不同（2026-09-29 清单2）：
+      // · TRANSFER（转让）→ 'staff-transfer'：接收方在自己列表里决策，这里只给站长「撤回」
+      //   （同意/拒绝那对按钮走的是 return 决策端点，对转让行会错解成退回语义）；
+      // · RETURN_STATION（退回站长）→ 'staff'：站长「同意/拒绝」（沿用原样）；
+      // · CANCEL_REQUEST（取消申请）→ 留空：归「审批」页签管，本栏维持普通行外观（分配/外派），
+      //   与老文本判据的行为一致（'[取消申请]' 本来就不在 STAFF_MARKS 里）。
+      if (kindRaw === 'DIRECTED' || (!kindRaw && note.indexOf(DIRECTED_MARK) >= 0)) transferKind = 'directed'
+      else if (kindRaw === 'STAFF') {
+        if (subRaw === 'TRANSFER') transferKind = 'staff-transfer'
+        else if (subRaw === 'CANCEL_REQUEST') transferKind = ''
+        else if (subRaw) transferKind = 'staff'
+        // 老后端没下发 subKind 时回退文本判据（原行为）
+        else if (STAFF_MARKS.some(m => note.indexOf(m) >= 0)) transferKind = 'staff'
+      } else if (STAFF_MARKS.some(m => note.indexOf(m) >= 0)) transferKind = 'staff'
+      // goodsView：本页签是两个端点合并的 —— station-pending 有 itemSummary，转单那份没有，
+      // 所以逐行判空（见 goodsView 注释，别在这里假设一定有摘要）
+      const items = Array.isArray(o.items) ? o.items : []
+      const productPhotos = [...new Set(items.filter(Boolean).map(item => item.imageUrl).filter(url => isProductPhoto(url)))].slice(0, 2)
+      return goodsView(riskView({ ...o, productPhotos, transferPending: transferKind !== '', transferKind,
+        pendingAgeText: pendingOrderAgeText(o.createTime, now) }))
+    })
+  },
+
+  onPendingPhotoError(event) {
+    const url = event.currentTarget.dataset.src
+    if (url) this.setData({ pendingPhotoErrors: { ...this.data.pendingPhotoErrors, [url]: true } })
+  },
+
+  queueFocus(lists, sectionRead, focus) {
+    const focusPatch = { dispatchFocusId: '', dispatchFocusMessage: '' }
+    let focusTab = focus?.queue
+    if (focus && focus.id) {
+      const outgoing = focus.queue === 'dispatch'
+      // 退回待确认会离开外派列表，改用待分配清单里已有的退回处理行。
+      const candidates = outgoing ? [
+        { rows: lists.dispatchPool, subtab: 'pool' },
+        { rows: lists.dispatchDirected, subtab: 'directed' },
+        { rows: lists.pending, directedReturn: true }
+      ] : [{ rows: lists.pending }]
+      for (const { rows, subtab, directedReturn } of candidates) {
+        const index = rows.findIndex(row => String(row.id) === focus.id && (!directedReturn || row.transferKind === 'directed'))
+        if (index < 0) continue
+        rows.unshift(...rows.splice(index, 1))
+        focusPatch.dispatchFocusId = focus.id
+        focusTab = subtab ? 'dispatch' : 'pending'
+        if (!focus.located && this.data.activeTab === focus.queue) {
+          focusPatch.activeTab = focusTab
+          if (subtab) focusPatch.dispatchTab = subtab
+        }
+        focus.located = true
+        break
+      }
+      if (!focusPatch.dispatchFocusId) {
+        const verified = sectionRead.pending && (!outgoing || sectionRead.dispatchPool)
+        focusPatch.dispatchFocusMessage = verified
+          ? '订单 #' + focus.id + (outgoing ? ' 当前不在外派清单' : ' 当前不在待分配清单')
+          : '暂未查到订单 #' + focus.id + '，请重新加载'
+      }
+    }
+    return { focusPatch, focusTab }
+  },
+
   async loadAllData() {
     const seq = this._queueSeq = (this._queueSeq || 0) + 1
+    const scope = todoScope()
     const focus = this._dispatchFocus
-    const currentFocus = () => focus && focus === this._dispatchFocus && focus.scopeKey === todoScope().key
-    this.setData({ queuesLoading: true, sectionRead: {} })
-    wx.showLoading({ title: '加载中...' })
+    const current = () => {
+      const active = todoScope()
+      return seq === this._queueSeq && !this._todoHidden && active.app === scope.app && active.key === scope.key
+    }
+    const currentFocus = () => focus && focus === this._dispatchFocus && focus.scopeKey === scope.key
+    const { stationId } = scope.app.globalData.userInfo || {}
+    this.setData({ queuesLoading: true, sectionRead: {}, loadError: '', lists: { ...this.data.lists, pending: [] },
+      staffList: [], staffListError: '', staffListLoading: !!stationId })
+    const scrollFocus = focusTab => {
+      if (!current() || !currentFocus() || !focus.scrollPending || this.data.activeTab !== focusTab) return
+      focus.scrollPending = false
+      if (typeof wx.pageScrollTo === 'function') wx.pageScrollTo({
+        selector: focusTab === 'dispatch' ? '#outgoing-dispatch-queue' : '#pending-dispatch-queue',
+        // 2026-11-10：队列贴顶时，常驻微信胶囊会遮住右侧「查全部订单」。
+        offsetTop: -(this.data.statusBarHeight + this.data.navBarHeight + 8),
+        duration: 0
+      })
+    }
     try {
-      const app = getApp()
-      const userInfo = app.globalData.userInfo || {}
-      const stationId = userInfo.stationId
-
-      // [2026-09-20 真机联调] 原来这里是 Promise.all：**任何一个**请求失败都会让整页数据
-      // 一个都不落地，而页面上四个页签照旧渲染成「暂无待分配 / 暂无抢单池…」—— 与"确实没有单"
-      // 完全无法区分（AGENTS §8.22）。而且 HTTP 200 + code!=0 的业务失败原来被直接忽略
-      // （`res.data || []` 拿到 undefined → 空数组），等于把失败当成功（AGENTS §8.1）。
-      // 现在改成 allSettled + 逐个判 code：成功的那几项照常展示，失败项汇总到 loadError 提示条。
       const failed = []
       const unwrap = (r, tag) => {
-        if (r.status === 'fulfilled' && r.value && r.value.code === 0 && (tag === '待审批' ? r.value.data && Array.isArray(r.value.data.customer) && Array.isArray(r.value.data.station) : Array.isArray(r.value.data))) return r.value
+        const data = r.status === 'fulfilled' && r.value && r.value.code === 0 ? r.value.data : null
+        const rows = value => Array.isArray(value) && value.every(row => row && row.id != null)
+        const valid = tag === '待审批' ? data && rows(data.customer) && rows(data.station) : rows(data)
+        if (valid) return r.value
         failed.push(tag)
-        const why = r.status === 'rejected'
-          ? ((r.reason && r.reason.message) || '网络异常')
-          : ((r.value && r.value.message) || '服务端返回异常')
-        console.warn('[coordination] ' + tag + ' 加载失败:', why)
         return { data: null }
       }
-      const settled = await Promise.allSettled([
-        get(API.DELIVERY_ORDERS + '/station-pending'),
-        get(API.DELIVERY_ORDERS + '/station-transfer'),
-        getPoolOrders(),
-        getDispatchTracking(),
-        getDirectedIncoming(),
-        getPendingApprovals()
+      const read = async request => request()
+      const restRead = Promise.allSettled([
+        read(getPoolOrders), read(getDispatchTracking), read(getDirectedIncoming), read(getPendingApprovals)
       ])
-      if (seq !== this._queueSeq) return
-      const pendingRes = unwrap(settled[0], '待分配')
-      const transferRes = unwrap(settled[1], '转单请求')
-      const poolRes = unwrap(settled[2], '抢单池')
-      const dispatchRes = unwrap(settled[3], '外派')
-      const incomingRes = unwrap(settled[4], '指定外派（别站指定本店）')
-      const approvalsRes = unwrap(settled[5], '待审批')
-
-      let staffList = []
-      let staffListError = ''
-      if (stationId) {
-        // 拉不到配送员名单时必须留下标记 —— onClaimPool 与分配弹窗都靠它区分
-        //「本站没有配送员」与「名单没查到」（见 data.staffListError 的注释）
-        try {
-          const staffRes = await getStaffList(stationId)
-          if (staffRes && staffRes.code === 0 && Array.isArray(staffRes.data)) {
-            staffList = staffRes.data
-          } else {
-            staffListError = (staffRes && staffRes.message) || '服务端返回异常'
-            failed.push('配送员名单')
-          }
-        } catch (e) {
-          staffListError = (e && e.message) || '网络异常'
-          failed.push('配送员名单')
-        }
-        if (staffListError) console.error('[coordination] 加载配送员名单失败:', staffListError)
+      const staffRead = Promise.allSettled([stationId ? read(() => getStaffList(stationId)) : Promise.resolve({ code: 0, data: [] })])
+        .then(([result]) => {
+          if (!current()) return
+          const response = result.status === 'fulfilled' ? result.value : null
+          const staffList = response && response.code === 0 && Array.isArray(response.data)
+            && response.data.every(person => person && person.id != null) ? response.data : null
+          const staffListError = staffList === null ? '配送员名单尚未读取' : ''
+          if (staffListError) failed.push('配送员名单')
+          const staffRows = (staffList || []).map(person => ({
+            ...person,
+            workloadKnown: Number.isInteger(person.assignedOrderCount) && person.assignedOrderCount >= 0
+              && Number.isInteger(person.deliveringOrderCount) && person.deliveringOrderCount >= 0
+          }))
+          this.setData({ staffList: staffRows, staffListError, staffListLoading: false })
+        })
+      const [pending, transfers] = await Promise.allSettled([
+        read(() => get(API.DELIVERY_ORDERS + '/station-pending')),
+        read(() => get(API.DELIVERY_ORDERS + '/station-transfer'))
+      ])
+      if (!current()) return
+      const pendingRes = unwrap(pending, '待分配')
+      const transferRes = unwrap(transfers, '转单请求')
+      const pendingList = this.pendingOrdersView(pendingRes, transferRes)
+      const pendingReady = !!(pendingRes.data && transferRes.data)
+      const early = currentFocus() && focus.queue === 'pending'
+        ? this.queueFocus({ pending: pendingList }, { pending: pendingReady }, focus) : null
+      this.setData({ lists: { ...this.data.lists, pending: pendingList }, sectionRead: { pending: pendingReady },
+        tabs: this.data.tabs.map(tab => tab.key === 'pending' ? { ...tab, count: pendingList.length } : tab),
+        ...(early ? early.focusPatch : {}) }, () => { if (early) scrollFocus(early.focusTab) })
+      if (this._todoHidden === false && pendingList.some(order => order.createTime) && this._pendingOrderAgeTimer == null) {
+        this._pendingOrderAgeTimer = setInterval(() => this.refreshPendingOrderAges(), 15000)
       }
 
-      // 待分配：合并未分配 + 转单请求（含「转单中」订单）
-      // 状态检测：special_note 带 [指定退回待确认] => 转单中，前端渲染「同意/拒绝」而非「分配/外派」
-      // 信用标（riskView）只加在这里：抢单池 / 指定外派是**跨站可见面**，
-      // "这个客户欠多少钱"是归属站的经营信息，后端也不下发（见 DeliveryConsoleServiceImpl）。
-      const pendingList = [
-        ...(pendingRes.data || []),
-        ...(transferRes.data || [])
-      ].filter(o => !['TRANSFER', 'CANCEL_REQUEST'].includes(o.transferPendingSubKind)).map(o => {
-        const note = o.specialNote || o.special_note || ''
-        // [2026-09-29 清单2] 结构化字段优先：两个列表 SQL（listTransferredOrders /
-        // listStationPendingUnassigned）都带 transferPendingKind 子查询。文本标记判据
-        // 里的 '[转让]' 与实际写入的 '[转让待确认]' 对不上 —— 转让中的行会被判成"无转单"，
-        // 于是既没有同意/拒绝，也没有撤回。老后端没下发该字段时再回退文本判据。
-        const kindRaw = String(o.transferPendingKind || '').toUpperCase()
-        const subRaw = String(o.transferPendingSubKind || '').toUpperCase()
-        let transferKind = ''
-        // kind='STAFF' 底下分三种请求、动作各不同（2026-09-29 清单2）：
-        // · TRANSFER（转让）→ 'staff-transfer'：接收方在自己列表里决策，这里只给站长「撤回」
-        //   （同意/拒绝那对按钮走的是 return 决策端点，对转让行会错解成退回语义）；
-        // · RETURN_STATION（退回站长）→ 'staff'：站长「同意/拒绝」（沿用原样）；
-        // · CANCEL_REQUEST（取消申请）→ 留空：归「审批」页签管，本栏维持普通行外观（分配/外派），
-        //   与老文本判据的行为一致（'[取消申请]' 本来就不在 STAFF_MARKS 里）。
-        if (kindRaw === 'DIRECTED' || (!kindRaw && note.indexOf(DIRECTED_MARK) >= 0)) transferKind = 'directed'
-        else if (kindRaw === 'STAFF') {
-          if (subRaw === 'TRANSFER') transferKind = 'staff-transfer'
-          else if (subRaw === 'CANCEL_REQUEST') transferKind = ''
-          else if (subRaw) transferKind = 'staff'
-          // 老后端没下发 subKind 时回退文本判据（原行为）
-          else if (STAFF_MARKS.some(m => note.indexOf(m) >= 0)) transferKind = 'staff'
-        } else if (STAFF_MARKS.some(m => note.indexOf(m) >= 0)) transferKind = 'staff'
-        // goodsView：本页签是两个端点合并的 —— station-pending 有 itemSummary，转单那份没有，
-        // 所以逐行判空（见 goodsView 注释，别在这里假设一定有摘要）
-        return goodsView(riskView({ ...o, transferPending: transferKind !== '', transferKind }))
-      })
-
+      const settled = await restRead
+      if (!current()) return
+      const poolRes = unwrap(settled[0], '抢单池')
+      const dispatchRes = unwrap(settled[1], '外派')
+      const incomingRes = unwrap(settled[2], '指定外派（别站指定本店）')
+      const approvalsRes = unwrap(settled[3], '待审批')
       // ===== 外派：一键外派 / 指定外派 =====
       // 形态由**后端**下发（`dispatchKind`：POOL / DIRECTED，判据是备注，见 constant/DispatchKind）——
       // 前端**不解析 specialNote**：同一段自由文本两端各判一次，迟早分叉（本仓"计价双轨"的同形问题）。
@@ -684,7 +846,7 @@ Page({
 
       const approvalData = approvalsRes.data || {}
       const lists = {
-        pending: pendingList,
+        pending: this.data.lists.pending,
         // 「抢单池」与「指定外派」是同一件事的两个入口（放池谁都能抢 / 指定派给某个站），
         // 两个页签都必须在动手前看到"这单值多少钱、价是谁定的、钱归谁" —— 同一份映射，不各写一遍。
         // goodsView 同理：商品行全页签同一份文案（这几个端点都没有 itemSummary，见其注释）
@@ -702,38 +864,9 @@ Page({
         }))
       }
 
-      if (seq !== this._queueSeq) return
+      if (!current()) return
       const sectionRead = { pending: !failed.includes('待分配') && !failed.includes('转单请求'), approvalCustomer: !failed.includes('待审批'), approvalStation: !failed.includes('待审批'), pool: !failed.includes('抢单池'), directedIncoming: !failed.includes('指定外派（别站指定本店）'), dispatchPool: !failed.includes('外派'), dispatchDirected: !failed.includes('外派') }
-      const focusPatch = { dispatchFocusId: '', dispatchFocusMessage: '' }
-      let focusTab = focus?.queue
-      if (currentFocus() && focus.id) {
-        const outgoing = focus.queue === 'dispatch'
-        // 退回待确认会离开外派列表，改用待分配清单里已有的退回处理行。
-        const candidates = outgoing ? [
-          { rows: dispatchPool, subtab: 'pool' },
-          { rows: dispatchDirected, subtab: 'directed' },
-          { rows: pendingList, directedReturn: true }
-        ] : [{ rows: pendingList }]
-        for (const { rows, subtab, directedReturn } of candidates) {
-          const index = rows.findIndex(row => String(row.id) === focus.id && (!directedReturn || row.transferKind === 'directed'))
-          if (index < 0) continue
-          rows.unshift(...rows.splice(index, 1))
-          focusPatch.dispatchFocusId = focus.id
-          focusTab = subtab ? 'dispatch' : 'pending'
-          if (!focus.located && this.data.activeTab === focus.queue) {
-            focusPatch.activeTab = focusTab
-            if (subtab) focusPatch.dispatchTab = subtab
-          }
-          focus.located = true
-          break
-        }
-        if (!focusPatch.dispatchFocusId) {
-          const verified = sectionRead.pending && (!outgoing || sectionRead.dispatchPool)
-          focusPatch.dispatchFocusMessage = verified
-            ? '订单 #' + focus.id + (outgoing ? ' 当前不在外派清单' : ' 当前不在待分配清单')
-            : '暂未查到订单 #' + focus.id + '，请重新加载'
-        }
-      }
+      const { focusPatch, focusTab } = this.queueFocus(lists, sectionRead, currentFocus() ? focus : null)
       const tabs = this.data.tabs.map(t => ({
         ...t,
         // 「审批」角标 = 客户 + 站内 两组待审批之和；
@@ -754,31 +887,20 @@ Page({
         ...focusPatch,
         tabs,
         dispatchCount,
-        staffList,
-        staffListError,
         loadError: failed.length
           ? '有 ' + failed.length + ' 项尚未读取：' + failed.join('、') + '。请重新加载后核对。'
           : ''
-      }, () => {
-        if (seq !== this._queueSeq || !currentFocus() || !focus.scrollPending || this.data.activeTab !== focusTab) return
-        focus.scrollPending = false
-        if (typeof wx.pageScrollTo === 'function') wx.pageScrollTo({
-          selector: focusTab === 'dispatch' ? '#outgoing-dispatch-queue' : '#pending-dispatch-queue',
-          // 2026-11-10：队列贴顶时，常驻微信胶囊会遮住右侧「查全部订单」。
-          offsetTop: -(this.data.statusBarHeight + this.data.navBarHeight + 8),
-          duration: 0
-        })
+      }, () => scrollFocus(focusTab))
+      await staffRead
+      if (current()) this.resumeStaffAssignment()
+      if (current() && failed.length) this.setData({
+        loadError: '有 ' + failed.length + ' 项尚未读取：' + failed.join('、') + '。请重新加载后核对。'
       })
-      // ⚠️ 顺序要紧：wx.showToast 与 wx.showLoading 共用同一个浮层实例，
-      // 先 toast 再 hideLoading 会把刚弹出的提示一起关掉 —— 必须先 hideLoading。
-      wx.hideLoading()
-      if (failed.length) wx.showToast({ title: '部分数据没加载出来', icon: 'none' })
     } catch (err) {
       // 兜底：走到这里只可能是本地代码出错（每个请求都已单独判过）
-      if (seq !== this._queueSeq) return
+      if (!current()) return
       this.setData({ queuesLoading: false })
       console.error('[coordination] 加载数据失败:', err)
-      wx.hideLoading()
       // [2026-09-20] 原来只有一句立刻消失的 toast，页面随后是五个空页签。
       // 现在同时留下持久提示，站长不会把"没加载出来"读成"没有待办"（AGENTS §8.22）
       this.setData({ loadError: '调度数据尚未读取，请重新加载后核对' })
@@ -787,7 +909,8 @@ Page({
   },
 
   switchTab(e) {
-    this.setData({ activeTab: e.currentTarget.dataset.tab })
+    this._staffReturn = null
+    this.setData({ activeTab: e.currentTarget.dataset.tab }, () => this.refreshPendingOrderAges())
   },
 
   // 「审批」页签内切换子页签：customer 客户 / station 站内
@@ -801,13 +924,74 @@ Page({
   },
 
   switchAcceptTab(e) {
+    this._staffReturn = null
     this.setData({ acceptTab: e.currentTarget.dataset.tab })
   },
 
-  onOpenGuide() { this.setModalState({ showGuide: true }) },
+  onFocusPending() {
+    if (!todoScope().allowed) return
+    this.setData({ activeTab: 'pending' }, () => {
+      this.refreshPendingOrderAges()
+      wx.pageScrollTo({ selector: '#pending-dispatch-queue', duration: 180 })
+    })
+  },
+
+  onOpenGuide() {
+    if (!todoScope().allowed) return
+    this._guideOwner = guideStorageKey(getApp().globalData.userInfo)
+    this._guideOpened = this._guideOwner
+    this.setModalState({ showGuide: true, guideContinue: false, guideStep: 0 })
+    this.saveGuideProgress()
+  },
+  onGuideNext() {
+    const index = this.data.guideStep + 1
+    if (index >= guideSteps.length) {
+      this.saveGuideProgress(true)
+      return this.setModalState({ showGuide: false, guideContinue: false })
+    }
+    this.setData({ guideStep: index })
+    this.saveGuideProgress()
+  },
+  onGuidePrevious() {
+    this.setData({ guideStep: Math.max(0, this.data.guideStep - 1) })
+    this.saveGuideProgress()
+  },
+  saveGuideProgress(finished) {
+    const owner = this._guideOwner
+    if (!owner || owner !== guideStorageKey(getApp().globalData.userInfo)) return
+    try { wx.setStorageSync(owner, finished ? true : { target: guideSteps[this.data.guideStep].target }) } catch (_) { /* Keep this session usable. */ }
+  },
   onCloseGuide() {
-    wx.setStorageSync('delivery-coordination-guide-v2', true)
-    this.setModalState({ showGuide: false })
+    this.saveGuideProgress()
+    this.setModalState({ showGuide: false, guideContinue: true })
+  },
+  onGuideAction() {
+    if (!todoScope().allowed || this._guideOwner !== guideStorageKey(getApp().globalData.userInfo)) return
+    const target = guideSteps[this.data.guideStep].target
+    this.saveGuideProgress()
+    if (target === 'status') {
+      this._guideFromStatus = this._guideOwner
+      this.setModalState({ showGuide: false })
+      return this.openStationPanel()
+    }
+    this.setModalState({ showGuide: false, guideContinue: true })
+    if (target === 'orders') return this.onFocusPending()
+    if (target === 'products') return this.onGoProducts()
+    const routes = { phone: '/pages/station-mgmt/place-order/index', payments: this.TODO_ROUTES.pendingPayment, returns: this.TODO_ROUTES.barrelReturn }
+    if (routes[target]) navigation.open(routes[target], { owner: this })
+  },
+  onResumeGuide() {
+    if (todoScope().allowed && this._guideOwner === guideStorageKey(getApp().globalData.userInfo)) {
+      this.setModalState({ showGuide: true, guideContinue: false })
+    }
+  },
+  onStationPanelClosed() {
+    const owner = this._guideFromStatus
+    this._guideFromStatus = ''
+    if (owner && owner === guideStorageKey(getApp().globalData.userInfo)) this.setModalState({ showGuide: true })
+  },
+  onGoProducts() {
+    if (todoScope().allowed) navigation.open('/pages/station-mgmt/products/index', { owner: this })
   },
 
   // 审批 · 同意取消申请 —— 同意即走完整退款链并取消订单，不可撤销
@@ -896,6 +1080,7 @@ Page({
   },
 
   onShowAssign(e) {
+    this._staffReturn = null
     const id = e.currentTarget.dataset.id
     const order = Object.values(this.data.lists || {}).flat().find(row => String(row.id) === String(id))
     const offer = order && order.dispatchAgreement
@@ -906,8 +1091,41 @@ Page({
     this._assignOffer = { orderId: id, quoteToken: offer && offer.status === 'OFFERED' ? offer.quoteToken : null }
     this.setModalState({
       showAssignModal: true,
+      assignAddress: order && order.addressSnapshot || '',
       currentOrderId: e.currentTarget.dataset.id
     })
+  },
+
+  onManageAssignStaff() {
+    const scope = todoScope()
+    const id = this.data.currentOrderId
+    if (!scope.allowed || this._todoHidden || !this.data.showAssignModal || !id || this._staffReturn
+        || this.data.staffListLoading || this.data.staffListError || this.data.staffList.length) return
+    const list = this.data.activeTab === 'pending' ? 'pending' : 'directedIncoming'
+    const pending = { id, list, scope: scope.key, returned: false }
+    this._staffReturn = pending
+    this.setModalState({ showAssignModal: false, currentOrderId: null })
+    wx.navigateTo({ url: '/pages/station-mgmt/staff/index', fail: () => {
+      if (this._staffReturn !== pending || this._todoHidden || todoScope().key !== scope.key) return
+      this._staffReturn = null
+      this.onShowAssign({ currentTarget: { dataset: { id } } })
+      wx.showToast({ title: '员工管理未能打开', icon: 'none' })
+    } })
+  },
+
+  resumeStaffAssignment() {
+    const pending = this._staffReturn
+    if (!pending || !pending.returned || pending.scope !== todoScope().key || this._todoHidden) return
+    if (!this.data.sectionRead[pending.list]) return
+    this._staffReturn = null
+    if (this.data.showGuide || this.data.stationPanelShow || this.data.showAssignModal) return
+    const row = this.data.lists[pending.list].find(order => String(order.id) === String(pending.id))
+    // 名单维护期间别人可能已派单或发起退回。只打开当前仍可分配的原单，由站长亲自选人。
+    if (!row || row.transferPending || row.transferKind === 'staff-transfer' || Number(row.status) !== 1) {
+      wx.showToast({ title: '这单已不在待分配清单', icon: 'none' })
+      return
+    }
+    this.onShowAssign({ currentTarget: { dataset: { id: row.id } } })
   },
 
   async onConfirmAssign(e) {
@@ -965,6 +1183,15 @@ Page({
     })
   },
 
+  // 同页滚动列表不受原生选项数量限制，且离页取消，不在后台打开弹窗。
+  async showDispatchPicker(itemList, title, success) {
+    if (!this._dispatchPageActive || !itemList.length) return
+    this.syncModalTabBar(true)
+    const result = await this.pickColleague(itemList, title)
+    this.syncModalTabBar(this._dispatchPageActive ? undefined : false)
+    if (this._dispatchPageActive && Number.isInteger(result.tapIndex)) return success(result)
+  },
+
   // 指定外派：拉取其他营业中的水站并选择
   async _pickStationAndOutsource(id) {
     const app = getApp()
@@ -979,9 +1206,7 @@ Page({
         return
       }
       const itemList = stationList.map(s => s.name || ('水站' + s.id))
-      wx.showActionSheet({
-        itemList: itemList,
-        success: async (r) => {
+      this.showDispatchPicker(itemList, '选择外派水站', async (r) => {
           const target = stationList[r.tapIndex]
           showBusinessModal({ cancelColor: '#637083',
             title: '指定外派确认',
@@ -990,7 +1215,6 @@ Page({
             confirmColor: '#1264D6',
             success: async (m) => { if (m.confirm) await this._doOutsource(id, target.id) }
           })
-        }
       })
     } catch (err) {
       wx.hideLoading()
@@ -1028,6 +1252,7 @@ Page({
 
   // 抢单池 - 抢单
   onClaimPool(e) {
+    if (this.data.staffListLoading) { wx.showToast({ title: '正在读取配送员名单', icon: 'none' }); return }
     const id = e.currentTarget.dataset.id
     const order = (this.data.lists.pool || []).find(row => String(row.id) === String(id))
     const offer = order && order.dispatchAgreement
@@ -1054,10 +1279,13 @@ Page({
       showBusinessModal({ confirmColor: '#1264D6', cancelColor: '#637083',  confirmText: '知道了', title: '暂无配送员', content: '请先添加配送员', showCancel: false })
       return
     }
-    const itemList = colleagues.map(s => s.name || ('配送员' + s.id))
-    wx.showActionSheet({
-      itemList: itemList,
-      success: async (res) => {
+    const itemList = colleagueLabels(colleagues).map((name, index) => {
+      const staff = colleagues[index]
+      return staff.workloadKnown
+        ? name + ' · 待送 ' + staff.assignedOrderCount + ' / 配送中 ' + staff.deliveringOrderCount
+        : name + ' · 单量未核实'
+    })
+    this.showDispatchPicker(itemList, '抢单后分配给', async (res) => {
         const target = colleagues[res.tapIndex]
         showBusinessModal({ confirmColor: '#1264D6', cancelColor: '#637083',
           title: '抢单确认',
@@ -1082,7 +1310,6 @@ Page({
             }
           }
         })
-      }
     })
   },
 
@@ -1160,9 +1387,7 @@ Page({
         return
       }
       const itemList = stationList.map(s => s.name || ('水站' + s.id))
-      wx.showActionSheet({
-        itemList: itemList,
-        success: async (res) => {
+      this.showDispatchPicker(itemList, '重新选择外派水站', async (res) => {
           const targetStation = stationList[res.tapIndex]
           showBusinessModal({ cancelColor: '#637083',
             title: '指定外派确认',
@@ -1189,7 +1414,6 @@ Page({
               }
             }
           })
-        }
       })
     }).catch(err => {
       // [2026-09-20] 原来这条链是**全端唯一没有 .catch() 的**：拉水站列表失败 = 未处理的

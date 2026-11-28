@@ -26,14 +26,29 @@ class DeliveryProblemReceiptIntegrationTest extends AbstractIntegrationTest {
         assertEquals("待处理", before.data().get(0).path("statusText").asText());
         assertFalse(before.data().get(0).has("customerId")); assertFalse(before.data().get(0).has("managerNote"));
         assertFalse(get(path, customerToken(customer)).isSuccess());
+        String handover = "/api/delivery/my-handover", partial = path + "?partialCashOrderId=" + order;
+        assertEquals(own, get(handover, token).data().path("receipts").get(0).path("id").asLong());
+        assertEquals(0, get(partial, token).data().size());
+        jdbc.update("update order_barrel_exception set staff_note=? where id=?", "部分收款待核实：本单累计实收 ¥2.00，应收 ¥9.00", own);
+        assertEquals(own, get(partial, token).data().get(0).path("id").asLong());
+        assertEquals(0, get(partial, staffToken(other, "DELIVERY", a)).data().size());
+        assertFalse(get(handover, customerToken(customer)).isSuccess());
+        Api candidates = get("/api/delivery/transfer-candidates", token);
+        assertEquals(0, candidates.code()); assertEquals(2, candidates.data().size());
+        for (var person : candidates.data()) {
+            assertTrue(person.path("id").asLong() == other || person.path("id").asLong() == manager);
+            assertEquals(2, person.size()); assertTrue(person.has("name"));
+        }
         assertFalse(post("/api/manager/exceptions/" + own + "/handle", token, "{\"action\":\"IGNORE\"}").isSuccess());
         Api handled = post("/api/manager/exceptions/" + own + "/handle", staffToken(manager, "STATION_MANAGER", a),
                 "{\"action\":\"IGNORE\",\"managerNote\":\"内部说明\"}");
         assertTrue(handled.isSuccess(), handled.toString());
         Api after = get(path, token); assertEquals("已忽略", after.data().get(0).path("statusText").asText());
+        assertEquals(0, get(handover, token).data().path("receipts").size());
         assertFalse(after.data().get(0).has("managerNote"));
         jdbc.update("UPDATE orders SET delivery_station_id=? WHERE id=?", b, order);
         assertEquals(0, get(path, token).data().size(), "转往他站后不再展示");
+        assertEquals(0, get(partial, token).data().size());
     }
     private long row(long order, long customer, long station, long staff, String type) {
         return insert("INSERT INTO order_barrel_exception(order_id,customer_id,station_id,delivery_staff_id,category,type,staff_note,status) VALUES (?,?,?,?,?,?,?,?)",

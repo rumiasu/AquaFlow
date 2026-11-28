@@ -50,6 +50,8 @@ const { getCustomerFeedbacks, appendRefundNote, getRefundDisputes, getRefundNote
 const noteIntent = require('../../../utils/refund-note-intent')
 const disputeIntent = require('../../../utils/exception-action-intent')
 
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   data: {
     activeSection: 'disputes', loading: true,
@@ -87,6 +89,7 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     if (this.data.denied) return
     if (!getApp().isStationManager()) { this._noteDrafts = {}; this._disputeDrafts = {}; this._resumeFeedback = null; this._resumeDispute = null; this.updateLeaveWarning(); this.setData({ denied: true, deniedText: '客户反馈仅站长可查看，请联系站长处理', list: [], disputes: [], selectedDispute: null, selectedRefund: null }); return }
     this._noteEpoch = (this._noteEpoch || 0) + 1
@@ -98,8 +101,8 @@ Page({
     this.loadData().then(() => { if (epoch === this._noteEpoch && this._resumeFeedback != null) this.onOpenRefundNote({ currentTarget: { dataset: { id: this._resumeFeedback } } }) })
     this.loadDisputes().then(() => { if (epoch === this._noteEpoch && this._resumeDispute) this.onOpenDispute({ currentTarget: { dataset: this._resumeDispute } }) })
   },
-  onHide() { this._noteEpoch = (this._noteEpoch || 0) + 1 },
-  onUnload() { this._noteEpoch = (this._noteEpoch || 0) + 1; if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload() },
+  onHide() { appearance.hide(this); this._noteEpoch = (this._noteEpoch || 0) + 1 },
+  onUnload() { appearance.hide(this); this._noteEpoch = (this._noteEpoch || 0) + 1; if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload() },
   updateLeaveWarning() {
     const dirty = Object.values(this._noteDrafts || {}).some(Boolean) || Object.values(this._disputeDrafts || {}).some(Boolean)
     if (dirty && typeof wx.enableAlertBeforeUnload === 'function') wx.enableAlertBeforeUnload({ message: '未提交说明仅在本页保留，确定离开吗？' })

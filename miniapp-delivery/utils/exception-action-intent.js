@@ -48,6 +48,7 @@ function prepare(actor, object, action, reason, expectedVersion, items, context)
 }
 function payload(value) {
   const data = { reason: value.reason, expectedVersion: value.expectedVersion, idempotencyKey: value.idempotencyKey }
+  if (value.action === 'RESOLVED' || value.action === 'NO_ACTION') data.outcome = value.action
   if (value.action === 'SCOPE') data.items = scopeItems(value.items)
   if (value.action.startsWith('AFTERCARE_')) data.amount = aftercareContext(value.action, value.context).amount
   return data

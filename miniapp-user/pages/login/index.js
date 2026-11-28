@@ -1,4 +1,4 @@
-const { wxLogin, testLogin } = require('../../api/auth')
+const { wxLogin, testLogin, testRegister } = require('../../api/auth')
 const { storage } = require('../../utils/storage')
 const { STORAGE_KEYS } = require('../../utils/storage-keys')
 const { isTestLoginClientEnv } = require('../../config/api')
@@ -13,6 +13,8 @@ function viewError(error, fallback = '暂时无法完成，请稍后重试') {
     ? text : fallback
 }
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
   onBrandWordmarkError() { this.setData({ brandWordmarkFailed: true }) },
   data: {
@@ -23,6 +25,7 @@ Page({
     agreementNotice: drafts.notice,
     // 仅开发/体验版显示账号表单，是否能登录仍由服务端决定。
     showTestLogin: false,
+    showTestRegistration: false,
     testAccount: '',
     testPassword: ''
   },
@@ -36,9 +39,9 @@ Page({
     }
   },
 
-  onShow() { this._agreementHidden = false; this.loadAgreements() },
-  onHide() { this._agreementHidden = true; this.clearTestPassword() },
-  onUnload() { this._agreementUnloaded = true; this.clearTestPassword() },
+  onShow() { appearance.show(this); this._agreementHidden = false; this.loadAgreements() },
+  onHide() { appearance.hide(this); this._agreementHidden = true; this.clearTestPassword() },
+  onUnload() { appearance.hide(this); this._agreementUnloaded = true; this.clearTestPassword() },
   async loadAgreements() {
     if (this._catalogFlight || this._agreementUnloaded) return
     this._catalogFlight = true
@@ -118,21 +121,32 @@ Page({
 
   onTestAccountInput(e) { this.setData({ testAccount: e.detail.value }) },
   onTestPasswordInput(e) { this.setData({ testPassword: e.detail.value }) },
+  onToggleTestRegistration() {
+    if (this.data.loading || !this.data.showTestLogin) return
+    this.setData({ showTestRegistration: !this.data.showTestRegistration, testPassword: '' })
+  },
   clearTestPassword() {
     const pending = this._testLoginFlight
     this._testLoginFlight = null
-    this.setData(pending ? { testPassword: '', loading: false } : { testPassword: '' })
+    const cleared = { testPassword: '' }
+    this.setData(pending ? { ...cleared, loading: false } : cleared)
   },
 
   // 不保存密码；离页后丢弃迟到结果，避免旧身份覆盖新的微信登录。
-  async onTestLogin() {
+  onTestLogin() { return this.submitTestAccount(false) },
+  onTestRegister() { return this.submitTestAccount(true) },
+  async submitTestAccount(registering) {
     if (this.data.loading || this._loginComplete || !this.data.showTestLogin || !isTestLoginClientEnv()) return
     const account = (this.data.testAccount || '').trim(), password = this.data.testPassword || ''
     if (!account || !password) { wx.showToast({ title: '请输入测试账号和密码', icon: 'none' }); return }
+    if (registering && (!/^[A-Za-z0-9._-]{3,48}$/.test(account) || password.length < 8 || !password.trim())) {
+      wx.showToast({ title: '账号用3至48位字母或数字，密码至少8位', icon: 'none' })
+      return
+    }
     const flight = this._testLoginFlight = {}
     this.setData({ loading: true, testPassword: '' })
     try {
-      const res = await testLogin(account, password)
+      const res = registering ? await testRegister(account, password) : await testLogin(account, password)
       if (this._testLoginFlight !== flight || this._agreementHidden || this._agreementUnloaded) return
       if (!res || res.code !== 0 || !res.data || !res.data.accessToken) throw new Error(res && res.message || '测试登录失败，请重试')
       if (res.data.userType !== 'customer') throw new Error('请使用顾客测试账号')

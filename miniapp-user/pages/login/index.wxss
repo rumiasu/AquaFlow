@@ -1,19 +1,20 @@
+@import "../../styles/commercial-review.wxss";
 /* 保留微信登录与告知；临时测试入口另受页面和服务端限制。 */
 .page { min-height: 100vh; background: var(--bg-color); box-sizing: border-box; padding-bottom: calc(40rpx + env(safe-area-inset-bottom)); }
 .login-bg { height: 12rpx; background: var(--primary-color); }
 .login-content { padding: 80rpx 32rpx 32rpx; }
 .logo-section { text-align: left; margin-bottom: 56rpx; }
-.logo-wrap { width: 112rpx; height: 112rpx; background: #fff; border: 1rpx solid var(--border-color); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; margin-bottom: 24rpx; }
+.logo-wrap { width: 112rpx; height: 112rpx; background: var(--spring-card,#fff); border: 1rpx solid var(--border-color); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; margin-bottom: 24rpx; }
 .logo { width: 84rpx; height: 84rpx; }
 .app-name { font-size: 44rpx; font-weight: 700; color: var(--text-primary); display: block; margin-bottom: 12rpx; }
 .app-desc { font-size: 28rpx; color: var(--text-regular); }
-.login-section { padding: 28rpx; border: 1rpx solid var(--border-color); background: #fff; border-radius: var(--radius-md); }
+.login-section { padding: 28rpx; border: 1rpx solid var(--border-color); background: var(--spring-card,#fff); border-radius: var(--radius-md); }
 .wx-login-btn { width: 100%; min-height: 44px; height: auto; padding: 22rpx 20rpx; background: var(--primary-color); border-radius: var(--radius-md); color: #fff; font-size: 32rpx; line-height: 1.6; font-weight: 600; }
 .wx-login-btn[disabled] { background: var(--bg-gray); color: var(--text-secondary); }
 .wx-login-btn::after { border: 0; }
 .agreement { margin-top: 24rpx; line-height: 1.8; }
 .agreement-text { font-size: 26rpx; color: var(--text-regular); }
-.agreement-link { color: var(--primary-color); text-decoration: underline; display: inline-block; padding: 20rpx 0; }
+.agreement-link { color:var(--spring-link); text-decoration: underline; display: inline-block; padding: 20rpx 0; }
 .dev-login-btn { margin-top: 16rpx; padding: 24rpx 0; min-height: 44px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
 .dev-login-btn text { color: var(--text-regular); font-size: 14px; text-decoration: underline; }
 
@@ -37,9 +38,9 @@
 
 /* Shared brand typography: the product function is a separate label. */
 .af-brand-wordmark { display:flex; flex-direction:column; align-items:center; gap:2px; }
-.af-brand-name { display:block; color:#102a43; font-size:28px; line-height:36px; font-weight:700; }
-.af-brand-english { display:block; color:#1264d6; font-size:16px; line-height:22px; font-weight:600; }
-.af-brand-function { display:block; color:#637083; font-size:14px; line-height:22px; margin-top:8px; }
+.af-brand-name { display:block; color:var(--spring-ink,#102a43); font-size:28px; line-height:36px; font-weight:700; }
+.af-brand-english { display:block; color:var(--spring-jade,#1264d6); font-size:16px; line-height:22px; font-weight:600; }
+.af-brand-function { display:block; color:var(--spring-muted,#637083); font-size:14px; line-height:22px; margin-top:8px; }
 
 /* Transparent artwork sits directly on the login canvas. */
 .af-brand-wordmark { width:116px; padding:0; background:transparent; }
@@ -57,3 +58,28 @@
 .agreement-link { display:inline-flex; align-items:center; min-height:44px; }
 .test-login { border-top:1rpx solid var(--border-color); padding-top:24rpx; }
 .test-login-input { box-sizing:border-box; min-height:44px; }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .login-bg { display: none; }
+.approved-ui .login-content { padding-top: 20px; }
+.approved-ui.customer-brand .logo-section {
+  position: relative;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 182px;
+  padding: 16px;
+  overflow: hidden;
+  background: linear-gradient(150deg, var(--spring-card), var(--spring-soft));
+  text-align: left;
+}
+.approved-ui.customer-brand .logo-section::after { display: none; }
+.approved-ui.customer-brand .login-art {
+  display: block;
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 76%;
+  height: 100%;
+  pointer-events: none;
+}
+.approved-ui.customer-brand.spring-night .login-art { opacity: .74; }
+.approved-ui .login-section { background: var(--spring-soft); border-radius: 8px; }

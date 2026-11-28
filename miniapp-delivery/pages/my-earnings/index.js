@@ -18,6 +18,8 @@ const EARNINGS = '/api/delivery/earnings'
  *
  * 金额与时间在本文件里格式化：wxml 不能调用 Page 方法，也不能用 Math / Date。
  */
+const appearance = require('../../utils/spring-appearance')
+
 Page({
   data: {
     loading: true,
@@ -36,6 +38,7 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     const app = getApp()
     if (!app.canAccessStationBusiness()) {
       app.routeByRole(true)
@@ -52,8 +55,8 @@ Page({
 
   earningsContext() { const a=getApp(),d=a.globalData||{},u=d.userInfo||{};return JSON.stringify([!!d.isLogin,a._loginGeneration||0,u.staffId,u.stationId,u.role,u.bindStatus]) },
   currentEarnings(context) { return !this._hidden && !this._disposed && context===this.earningsContext() && (!this._owner||context===this._owner) },
-  onHide() { this._hidden=true;for(const k of ['_loadSeq','_payrollSeq','_detailSeq'])this[k]=(this[k]||0)+1 },
-  onUnload() { this._disposed=true;this.onHide() },
+  onHide() { appearance.hide(this); this._hidden=true;for(const k of ['_loadSeq','_payrollSeq','_detailSeq'])this[k]=(this[k]||0)+1 },
+  onUnload() { appearance.hide(this); this._disposed=true;this.onHide() },
 
   /** json 里开了 enablePullDownRefresh，就必须有对应的处理函数，否则下拉只转圈不停。 */
   async onPullDownRefresh() {
@@ -102,7 +105,7 @@ Page({
       const items = (d.items || []).map(it => ({
         id: it.id,
         kindText: it.kindText,
-        amountText: money(it.amount),
+        amountText: signedMoney(it.amount),
         // 只有计件类收益才有「数量 × 单价」，人工调整没有
         detailText: it.qty ? it.qty + ' × ' + money(it.unitAmount) : '',
         orderId: it.orderId,
@@ -175,6 +178,13 @@ Page({
 })
 
 function payrollView(p) { return {id:p.id,payrollNo:p.payrollNo,periodText:text(p.periodStart)+' ~ '+text(p.periodEnd),totalText:money(p.totalAmount),statusText:p.statusText,paidText:p.paidTime?dateTimeText(p.paidTime):''} }
+
+function signedMoney(value) {
+  const amount = money(value)
+  if (amount === '待核实') return amount
+  if (amount.startsWith('-')) return '−¥' + amount.slice(1)
+  return (Number(amount) > 0 ? '+¥' : '¥') + amount
+}
 
 function money(v) {
   const n = Number(v)

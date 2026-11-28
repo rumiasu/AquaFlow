@@ -46,9 +46,12 @@ const DEFAULT_PRODUCT_ID = 0
  *   3. **方向文案一律用服务端下发的 `directionText`**（含 /directions 的选项），
  *      页面里不写 1/2 映射表 —— 两端各写一套枚举文案是本仓出过事故的形状（见 constant/PayMethod）。
  */
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   data: {
     tab: 'settle', payrollDraftAvailable: false, payrollDraftStatus: '', adjustExpanded: false, adjustDirection: 'add', adjustMagnitude: '', rateDraftNotice: '',
+    payrollEditorExpanded: false, payrollHistoryExpanded: false,
     preview: null, previewLoading: false, previewError: '',
     stationId: null,
     loading: true,
@@ -113,6 +116,7 @@ Page({
     savingRate: false, rateSaveNotice: '', rateRefreshPending: false,
     // ---- 结算单 ----
     payrolls: [], filteredPayrolls: [], payrollKeyword: '', payrollStart: '', payrollEnd: '', payrollListError: '', payrollReadError: '', payrollScope: '', payrollLimit: 100,
+    payrollDraftsOnly: false,
     payrollBeforeId: null, payrollHasMore: false, payrollLoadingMore: false, payrollMoreError: '',
     genForm: { staffId: '', periodStart: '', periodEnd: '', note: '' },
     generating: false,
@@ -142,9 +146,11 @@ Page({
 
   onLoad(options) {
     if (options && options.tab === 'rate') this.setData({ tab: 'rate' })
+    if (options && options.drafts === '1') this.setData({ tab: 'settle', payrollDraftsOnly: true })
   },
 
   onShow() {
+    appearance.show(this)
     this._payrollGone = false
     const app = getApp()
     if (!app.canAccessStationBusiness()) {
@@ -257,8 +263,8 @@ Page({
     wx.showToast({ title: '已恢复待确认的工资，请原样重试', icon: 'none' })
   },
 
-  onHide() { this._payrollGone = true; this.invalidatePayrollReads() },
-  onUnload() { this._payrollGone = true; this.invalidatePayrollReads() },
+  onHide() { appearance.hide(this); this._payrollGone = true; this.invalidatePayrollReads() },
+  onUnload() { appearance.hide(this); this._payrollGone = true; this.invalidatePayrollReads() },
 
   payrollContext() {
     const app = getApp(), user = app.globalData.userInfo || {}
@@ -314,6 +320,17 @@ Page({
     this.setData({ payrollKeyword: '', payrollStart: '', payrollEnd: '' })
     this.applyPayrollFilters()
   },
+  onShowAllPayrolls() {
+    if (!this.data.payrollDraftsOnly || !this.canManage() || this._payrollGone) return
+    this.setData({ payrollDraftsOnly: false, payrollEditorExpanded: true, payrollHistoryExpanded: true })
+    return this.loadAll()
+  },
+  payrollListUrl(limit, beforeId) {
+    const query = ['limit=' + limit]
+    if (beforeId != null) query.push('beforeId=' + beforeId)
+    if (this.data.payrollDraftsOnly) query.push('draftsOnly=true')
+    return PAYROLL + '?' + query.join('&')
+  },
   /**
    * [F-80 / 2026-10-07] 原来把 limit 扩到 500 仍会截断全部更早历史。
    * 失败保留原边界，按 id 追加去重；全量刷新必须使旧追加失效，否则旧页会混进新首屏。
@@ -326,7 +343,7 @@ Page({
     const seq = this._payrollMoreSeq = (this._payrollMoreSeq || 0) + 1
     this.setData({ payrollLoadingMore: true, payrollMoreError: '' })
     try {
-      const res = await get(PAYROLL + '?limit=' + this.data.payrollLimit + '&beforeId=' + beforeId)
+      const res = await get(this.payrollListUrl(this.data.payrollLimit, beforeId))
       if (seq !== this._payrollMoreSeq || !this.payrollContextCurrent(context)) return
       const page = this.payrollPage(res.data, beforeId)
       const seen = new Set(this.data.payrolls.map(p => String(p.id)))
@@ -373,6 +390,8 @@ Page({
     }
     const keyword = String(this.data.payrollKeyword || '').trim().toLowerCase()
     const rows = this.data.payrolls.filter(p => {
+      // 旧服务会忽略 draftsOnly；仍只展示已读取的草稿，按原游标继续找更早记录。
+      if (this.data.payrollDraftsOnly && p.status !== 1) return false
       const nameMatches = !keyword || [p.staffName, p.staffId].join(' ').toLowerCase().includes(keyword)
       // 结算期间与所选日期相交，包含首尾日；这里只筛已加载记录，不改变结算期间。
       const periodMatches = (!this.data.payrollStart || p.periodEnd && p.periodEnd >= this.data.payrollStart)
@@ -397,7 +416,7 @@ Page({
         get(STAFF),
         get(PRODUCTS + '?stationId=' + this.data.stationId),
         get(PIECE_RATE),
-        get(PAYROLL + '?limit=' + readLimit),
+        get(this.payrollListUrl(readLimit)),
         get(EARNING_ITEMS),
         get(ITEM_DIRECTIONS)
       ])
@@ -926,6 +945,13 @@ Page({
   },
 
   onToggleAdjust() { this.setData({ adjustExpanded: !this.data.adjustExpanded }) },
+  onTogglePayrollEditor() { this.setData({ payrollEditorExpanded: !this.data.payrollEditorExpanded }) },
+  onTogglePayrollHistory() { this.setData({ payrollHistoryExpanded: !this.data.payrollHistoryExpanded }) },
+  onOpenAdjustDirection(e) {
+    if (this.data.adjusting) return
+    this.setData({ adjustExpanded: true })
+    this.onAdjustDirection(e)
+  },
   onAdjustDirection(e) {
     if (this.data.adjusting) return
     const direction = e.currentTarget.dataset.direction

@@ -1,6 +1,7 @@
 package com.example.aquaflow.service;
 
 import com.example.aquaflow.entity.OrderBarrelException;
+import com.example.aquaflow.exception.BusinessException;
 import com.example.aquaflow.mapper.OrderBarrelExceptionMapper;
 import com.example.aquaflow.util.AuthContext;
 import org.springframework.stereotype.Service;
@@ -14,13 +15,26 @@ public class DeliveryProblemReadService {
     public DeliveryProblemReadService(OrderBarrelExceptionMapper mapper) { this.mapper = mapper; }
     public record Receipt(Long id, Long orderId, String staffNote, String statusText,
                           LocalDateTime createdAt, LocalDateTime decidedAt, LocalDateTime executedAt) {}
+    private Receipt receipt(OrderBarrelException e) {
+        return new Receipt(e.getId(), e.getOrderId(), e.getStaffNote(), e.getStatusText(),
+                e.getCreatedAt(), e.getDecidedAt(), e.getExecutedAt());
+    }
+    public List<Receipt> openForHandover() {
+        Long stationId = AuthContext.requireStationId();
+        if (!"staff".equals(AuthContext.getUserType()) || !AuthContext.isDelivery() || AuthContext.getUserId() == null)
+            throw new BusinessException("仅配送员可查看自己的收工交接");
+        return mapper.openMyDeliveryProblems(AuthContext.getUserId(), stationId).stream().map(this::receipt).toList();
+    }
     public List<Receipt> listMine() {
+        return listMine(null);
+    }
+    public List<Receipt> listMine(Long partialCashOrderId) {
         Long staffId = AuthContext.getUserId();
         Long stationId = AuthContext.requireStationId();
         if (staffId == null || !"staff".equals(AuthContext.getUserType()))
-            throw new com.example.aquaflow.exception.BusinessException("仅员工可查看本人反馈");
-        return mapper.listMyDeliveryProblems(staffId, stationId).stream()
-                .map(e -> new Receipt(e.getId(), e.getOrderId(), e.getStaffNote(), e.getStatusText(),
-                        e.getCreatedAt(), e.getDecidedAt(), e.getExecutedAt())).toList();
+            throw new BusinessException("仅员工可查看本人反馈");
+        var rows = partialCashOrderId == null ? mapper.listMyDeliveryProblems(staffId, stationId)
+                : mapper.lastMyPartialCash(staffId, stationId, partialCashOrderId);
+        return rows.stream().map(this::receipt).toList();
     }
 }

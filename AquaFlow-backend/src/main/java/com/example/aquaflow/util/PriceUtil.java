@@ -1,10 +1,13 @@
 package com.example.aquaflow.util;
 
+import com.example.aquaflow.dto.RetailPromotionTier;
 import com.example.aquaflow.constant.PayMethod;
 import com.example.aquaflow.entity.Inventory;
 import com.example.aquaflow.entity.Product;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 计价工具：全系统唯一的单价/押金计算入口。
@@ -50,6 +53,10 @@ public final class PriceUtil {
      * @param inventory 该站该商品的库存配置（含本站售价/水票价），可为 null
      */
     public static BigDecimal calcUnitPrice(Product product, Inventory inventory, Integer paymentMethod) {
+        return calcUnitPrice(product, inventory, paymentMethod, 1);
+    }
+
+    public static BigDecimal calcUnitPrice(Product product, Inventory inventory, Integer paymentMethod, long quantity) {
         if (product == null) {
             return BigDecimal.ZERO;
         }
@@ -57,7 +64,35 @@ public final class PriceUtil {
         if (Integer.valueOf(PayMethod.TICKET).equals(paymentMethod)) {
             return ticketPrice(regular, product.getTicketPrice(), inventory == null ? null : inventory.getTicketPrice());
         }
+        if (inventory != null && Integer.valueOf(2).equals(product.getCategory())) {
+            String tiers = inventory.getPromotionGroupId() == null ? inventory.getPromotionTiersJson() : inventory.getGroupPromotionTiersJson();
+            if (tiers != null) return tierPrice(regular, RetailPromotionTier.read(tiers), quantity);
+        }
         return retailPrice(regular, inventory == null ? null : inventory.getPromotionPrice());
+    }
+
+    public static BigDecimal tierPrice(BigDecimal base, java.util.List<RetailPromotionTier> tiers, long quantity) {
+        BigDecimal price = base;
+        for (RetailPromotionTier tier : tiers) {
+            if (quantity < tier.minQty().longValueExact()) break;
+            price = price.min(tier.unitPrice());
+        }
+        return price;
+    }
+
+    /** Aggregate only the already-validated and available items from this station and this order. */
+    public static Map<Long,Long> retailPricingQuantities(Map<Long,Inventory> inventory,
+                                                         Map<Long,Product> products, Map<Long,Integer> quantities) {
+        Map<String,Long> totals = new HashMap<>();
+        quantities.forEach((id, qty) -> {
+            String group = inventory.get(id).getPromotionGroupId();
+            if (group != null && Integer.valueOf(2).equals(products.get(id).getCategory()))
+                totals.merge(group, qty.longValue(), Long::sum);
+        });
+        Map<Long,Long> result = new HashMap<>();
+        quantities.forEach((id, qty) -> result.put(id,
+                totals.getOrDefault(inventory.get(id).getPromotionGroupId(), qty.longValue())));
+        return result;
     }
 
     public static BigDecimal regularPrice(BigDecimal reference, BigDecimal stationSalePrice) {

@@ -47,6 +47,8 @@ function isCurrentSession(session) {
   const now = captureSession()
   return !!session && session.app === now.app && session.generation === now.generation && session.identity === now.identity
 }
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   onLoad(query) { if (query && query.view === 'records') { this.setData({ recordsOnly: true }); if (wx.setNavigationBarTitle) wx.setNavigationBarTitle({ title: '申请记录' }) } },
   onHistoryLogin() { wx.navigateTo({ url: '/pages/login/index' }) },
@@ -66,6 +68,7 @@ Page({
     activeView:'apply', detailsExpanded:false, checkError:'', options: null, loading: false, error: '', items: [], nextBeforeId: null, selectedIndex: -1,
     selectedLabel: '请选择请求类型', note: '', submitting: false, pending: false, originalUnavailable: false, submitNotice: '', detail: null, check: null },
   onShow() {
+    appearance.show(this)
     if (this.data.recordsOnly) return this.loadRecordsOnly()
     if (this._unloaded) return
     if (this._session && !isCurrentSession(this._session)) {
@@ -84,8 +87,8 @@ Page({
     }
     this.setData({ pending: !!this._submission || !!(this._requestSlot && this._requestSlot.missing), originalUnavailable: !!(this._requestSlot && this._requestSlot.missing), submitting: !!this._submissionFlight, submitNotice: this.data.submitNotice }); this.updateLeaveWarning(); this.load()
   },
-  onHide() { if (this._requestSlot) this._requestSlot.pages.delete(this); this._hidden = true; this._epoch = (this._epoch || 0) + 1 },
-  onUnload() { if (this._requestSlot) { this._requestSlot.pages.delete(this); if (this._session && !isCurrentSession(this._session)) { this._requestSlot.submission = null; this._requestSlot.flight = null; this._requestSlot.marker.pending = false; this._requestSlot.pages.clear() } } this._unloaded = true; this._epoch = (this._epoch || 0) + 1; if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload() },
+  onHide() { appearance.hide(this); if (this._requestSlot) this._requestSlot.pages.delete(this); this._hidden = true; this._epoch = (this._epoch || 0) + 1 },
+  onUnload() { appearance.hide(this); if (this._requestSlot) { this._requestSlot.pages.delete(this); if (this._session && !isCurrentSession(this._session)) { this._requestSlot.submission = null; this._requestSlot.flight = null; this._requestSlot.marker.pending = false; this._requestSlot.pages.clear() } } this._unloaded = true; this._epoch = (this._epoch || 0) + 1; if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload() },
   updateLeaveWarning() {
     const dirty = this.data.note || this.data.selectedIndex >= 0 || this.data.pending
     if (dirty && typeof wx.enableAlertBeforeUnload === 'function') wx.enableAlertBeforeUnload({ message: '申请尚未完成，离开后请核实记录。' })

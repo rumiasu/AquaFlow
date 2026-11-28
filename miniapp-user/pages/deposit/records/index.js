@@ -47,6 +47,8 @@ function dateHeaders(records) {
   })
 }
 
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   data: {
     loading: true,
@@ -64,9 +66,9 @@ Page({
   },
 
   onLoad(options) { assetViewStation.init(this, options) },
-  onShow() { assetViewStation.activate(this); return this.loadRecords() },
-  onHide() { assetViewStation.suspend(this) },
-  onUnload() { assetViewStation.suspend(this) },
+  onShow() { appearance.show(this); assetViewStation.activate(this); return this.loadRecords() },
+  onHide() { appearance.hide(this); assetViewStation.suspend(this) },
+  onUnload() { appearance.hide(this); assetViewStation.suspend(this) },
   onAssetStationChange(e) { if (assetViewStation.select(this, e.detail)) return this.loadRecords() },
 
   onPullDownRefresh() {

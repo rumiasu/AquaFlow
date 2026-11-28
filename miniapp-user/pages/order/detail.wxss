@@ -1,8 +1,9 @@
+@import "../../styles/commercial-review.wxss";
 /* [2026-10-13] 必要说明曾误用低对比次要/占位色；只改正常文字为正文辅助色，保留非文本与禁用态原声明。 */
 .page-container { padding: 24rpx; }
 
 .status-card {
-  background: #fff;
+  background: var(--spring-card,#fff);
   border-radius: var(--radius-lg);
   padding: 36rpx 32rpx;
   margin-bottom: 24rpx;
@@ -73,7 +74,7 @@
 }
 
 .info-section {
-  background: #fff;
+  background: var(--spring-card,#fff);
   border-radius: var(--radius-lg);
   padding: 28rpx;
   margin-bottom: 24rpx;
@@ -160,19 +161,19 @@
 }
 
 .btn-reorder {
-  background: #fff;
+  background: var(--spring-card,#fff);
   color: var(--primary-color);
   border: 2rpx solid var(--primary-color);
 }
 
 .btn-call {
-  background: #fff;
+  background: var(--spring-card,#fff);
   color: var(--primary-color);
   border: 2rpx solid var(--primary-color);
 }
 
 .btn-cancel {
-  background: #fff;
+  background: var(--spring-card,#fff);
   color: var(--error-color);
   border: 2rpx solid var(--error-color);
 }
@@ -291,7 +292,7 @@
 .contact-actions .btn-action { flex: 1; min-width: 0; width: auto; margin: 0; }
 .btn-contact-primary { background: var(--primary-color); color: #fff; }
 
-.action-section { margin:20rpx 24rpx; padding:20rpx; background:#fff; border:1rpx solid var(--border-light); border-radius:12rpx; }
+.action-section { margin:20rpx 24rpx; padding:20rpx; background:var(--spring-card,#fff); border:1rpx solid var(--border-light); border-radius:12rpx; }
 .contact-actions { display:flex; flex-wrap:wrap; gap:16rpx; align-items:center; }
 .contact-actions button { flex:1 1 230rpx; margin:0; min-height:44px; }
 .btn-action { min-height:44px; height:auto; font-size:16px; line-height:1.5; white-space:normal; }
@@ -317,9 +318,61 @@
 /* K3.1: 费用和配送凭据清楚分组，完整显示金额。 */
 .status-card { border-radius:var(--radius-lg); box-shadow:none; }
 .info-section { box-shadow:none; border-color:var(--border-light); }
+
+.spring-track-page { min-height:100vh; box-sizing:border-box; background:var(--spring-canvas); color:var(--spring-ink); }
+.spring-track-page .info-section,.spring-track-page .action-section { background:var(--spring-card); border-color:var(--spring-line); }
+.spring-track-page .spring-reading { min-height:172px; padding-top:22px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
+.spring-reading .section-title { margin:0; padding:0; border:0; font-weight:600; color:var(--spring-ink); }
+.spring-track-page .spring-track-hero { min-height:0; padding:16px; border:0; border-radius:8px; text-align:left; background:var(--spring-soft); color:var(--spring-ink); }
+.spring-track-hero .status-main { margin-bottom:4px; font:500 20px/1.4 var(--customer-body); color:var(--spring-ink); }
+.spring-track-hero .status-sub { color:var(--spring-muted); }
+.spring-track-hero .pay-badge.success { background:var(--spring-card); color:var(--spring-link); }
+.spring-track-hero .pay-badge.warning { background:var(--spring-warn-bg); color:var(--spring-warn); }
+.spring-deadline { margin:3px 0 8px; color:var(--spring-ink); font:500 28px/1.4 var(--customer-digits); overflow-wrap:anywhere; }
+.spring-deadline .day-prefix { font:400 15px/1.4 var(--customer-body); }
+.spring-timeline { position:relative; margin:12px 0; padding:13px 12px 5px; border-radius:14px; background:var(--spring-card); border:1px solid var(--spring-line); }
+.spring-timeline::before { content:''; position:absolute; top:23px; bottom:26px; left:23px; width:2px; background:var(--spring-line); }
+.spring-track-row { position:relative; display:flex; align-items:flex-start; min-height:41px; gap:11px; color:var(--spring-muted); }
+.spring-track-row:last-child { min-height:34px; }
+.spring-step-title,.spring-step-note { display:block; font-size:14px; line-height:1.5; }
+.spring-step-title { font-weight:600; }
+.spring-step-note { margin-bottom:9px; font-size:12px; }
+.spring-step-done,.spring-step-now { color:var(--spring-ink); }
+.spring-step-mark { position:relative; display:flex; flex:none; align-items:center; justify-content:center; width:20px; height:20px; color:#fff; font-size:12px; }
+.spring-step-mark::before { content:''; position:absolute; width:15px; height:15px; top:2px; left:2px; background:#D4D5CF; border-radius:68% 64% 68% 15%; transform:rotate(-45deg); }
+.spring-step-mark text { position:relative; }
+.spring-step-done .spring-step-mark::before { background:#244D69; }
+.spring-step-now .spring-step-mark::before { background:#244D69; }
+.spring-night .spring-step-done .spring-step-mark::before,.spring-night .spring-step-now .spring-step-mark::before { background:var(--spring-action); }
+.spring-node-pearls { display:block; position:absolute; inset:0; }
+.spring-step-ring { position:absolute; inset:2px; border:1px solid var(--spring-jade); border-radius:50%; opacity:0; pointer-events:none; }
+.spring-landing { position:absolute; inset:0; pointer-events:none; }
+.spring-landing .spring-step-ring { animation:spring-step-ring 1.2s .56s ease-out both; }
+.spring-drop-sprite,.spring-crown-sprite { position:absolute; opacity:0; pointer-events:none; }
+.spring-drop-sprite { top:-56px; left:-5px; width:30px; height:42px; animation:spring-arrival-drop .62s ease-in both; }
+.spring-crown-sprite { left:-24px; top:-6px; width:68px; height:25px; animation:spring-arrival-splash .72s .53s ease-out both; }
+.spring-night .collect-banner { background:var(--spring-warn-bg); color:var(--spring-warn); border-color:var(--spring-warn); }
+.spring-night .pay-badge.default { background:var(--spring-soft); color:var(--spring-ink); }
+.spring-night .load-error { color:var(--spring-danger); }
+@keyframes spring-step-ring { 0% { opacity:.8; transform:scale(.65); } 78%,100% { opacity:0; transform:scale(2.2); } }
+@keyframes spring-arrival-drop { 0% { opacity:0; transform:translateY(-12px) scale(.92); } 22% { opacity:1; } 88% { opacity:1; transform:translateY(34px); } 100% { opacity:0; transform:translateY(39px) scale(.73); } }
+@keyframes spring-arrival-splash { 0% { opacity:0; transform:scale(.43); } 26% { opacity:.92; transform:scale(1); } 100% { opacity:0; transform:scale(1.34); } }
+@media (prefers-reduced-motion:reduce) {
+  .spring-step-ring,.spring-drop-sprite,.spring-crown-sprite { animation:none !important; }
+}
 .info-row { align-items:flex-start; gap:24rpx; }
 .info-row .label { flex:0 1 40%; min-width:0; overflow-wrap:anywhere; }
 .info-row .value { flex:1; min-width:0; white-space:normal; overflow-wrap:anywhere; }
 .fee-total { padding-top:24rpx; margin-top:12rpx; border-top:1rpx solid var(--border-color); }
 .item-price,.item-qty,.pay-hint { white-space:normal; overflow-wrap:anywhere; }
 @media (max-width:340px) { .item-row { flex-wrap:wrap; } .item-right { max-width:100%; margin-left:auto; } }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .status-card { background: var(--approved-selected); color: #fff; border-radius: 8px; border-color: var(--approved-selected); box-shadow: none; }
+.approved-ui .status-main, .approved-ui .status-sub, .approved-ui .spring-deadline { color: #fff; }
+.approved-ui .spring-timeline { background: var(--spring-soft); border: 1px solid var(--spring-line); border-radius: 8px; }
+.approved-ui .info-section { border-radius: 8px; border: 1px solid var(--spring-line); box-shadow: none; }
+.approved-ui .approved-detail-progress { display: flex; gap: 8px; align-items: stretch; }
+.approved-ui .approved-detail-progress .status-card { flex: 1.5; min-width: 0; margin: 0; }
+.approved-ui .approved-detail-progress .spring-timeline { flex: 1; min-width: 0; margin: 0; padding: 8px; }
+.approved-ui .approved-detail-progress .spring-track-row { min-height: 36px; gap: 5px; }

@@ -6,7 +6,7 @@ const { getCustomers, getOfflinePaymentSummary, updateOfflinePayment,
 const { STORAGE_KEYS } = require('../../../utils/storage-keys')
 const navigation = require('../../../utils/navigation')
 
-const AVATAR_COLORS = ['#409EFF', '#67C23A', '#E6A23C', '#F56C6B', '#909399', '#9254DE']
+const AVATAR_COLORS = ['#55758b', '#748994', '#957c61', '#a58176', '#80868b', '#877c8f']
 
 // 与请求层相同的登录周期；普通 token 续期仍属同一周期。
 function searchSession() {
@@ -35,6 +35,8 @@ function decorate(item) {
   item.tagsList = item.tags ? String(item.tags).split(',').map(s => s.trim()).filter(Boolean) : []
   return item
 }
+
+const appearance = require('../../../utils/spring-appearance')
 
 Page({
   data: {
@@ -66,7 +68,12 @@ Page({
     entCfgForm: { barrels: '', amount: '' }
   },
 
+  onLoad(options = {}) {
+    this._openEnterpriseReview = options.tab === 'enterprise-review'
+  },
+
   onShow() {
+    appearance.show(this)
     this._customersHidden = false
     const app = getApp()
     if (!app.canAccessStationBusiness()) {
@@ -79,11 +86,16 @@ Page({
       this.setData({ entVisible: false, entCfgForm: { barrels: '', amount: '' } })
     }
     navigation.show(this)
+    if (this._openEnterpriseReview) {
+      this._openEnterpriseReview = false
+      this.setData({ entVisible: true, entView: 'review' })
+    }
     this.loadStationScope()
     return this.loadData()
   },
 
   onHide() {
+    appearance.hide(this)
     navigation.hide(this)
     this._stationScopeSequence = (this._stationScopeSequence || 0) + 1
     this._stationScopeContext = null
@@ -94,7 +106,7 @@ Page({
     this._enterpriseSequence = (this._enterpriseSequence || 0) + 1
     this._enterpriseConfigSequence = (this._enterpriseConfigSequence || 0) + 1
   },
-  onUnload() { this.onHide(); this._closeCod(); navigation.dispose(this) },
+  onUnload() { appearance.hide(this); this.onHide(); this._closeCod(); navigation.dispose(this) },
 
   // 名称只作当前操作范围提示；授权仍由原登录守卫与服务端判定，不读缓存站名。
   stationScopeCurrent(context) {

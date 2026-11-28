@@ -1,0 +1,9 @@
+<view class="fountain {{appearance === 'dark' ? 'fountain-night' : 'fountain-day'}} fountain-{{motion}}">
+  <view class="fountain-photo-plane" aria-hidden="true">
+    <image class="fountain-photo" src="{{scene.photo}}" data-src="{{scene.photo}}" bindload="onPhotoLoad" binderror="onPhotoError" mode="aspectFill" />
+  </view>
+  <view class="fountain-copy" wx:if="{{!photoReady}}"><text class="fountain-title">艾泉</text></view>
+  <text class="fountain-credit" wx:if="{{photoReady}}">街巷示意</text>
+  <view wx:for="{{touches}}" wx:key="key" class="fountain-touch" style="left:{{item.x}}%;top:{{item.y}}%;" aria-hidden="true"><view class="touch-ring"></view><image wx:if="{{motion !== 'still'}}" class="touch-crown" src="/assets/spring/impact-sprite.webp" mode="aspectFit" /><image wx:if="{{motion === 'rich' || (appearance !== 'dark' && motion === 'light')}}" class="touch-drop" src="/assets/spring/drop-sprite.webp" mode="aspectFit" /></view>
+  <button wx:if="{{photoReady && motion !== 'still'}}" class="fountain-touch-target" aria-label="轻触街景显示水纹" bindtap="onTouchWater"></button>
+</view>

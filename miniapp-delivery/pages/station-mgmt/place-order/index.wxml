@@ -1,9 +1,14 @@
 <!-- 代客下单（站长）：电话/口头订单当场录入。规格见 docs/design/20 §5。
      金额一律由服务端试算下发，本页只展示（wxml 里不做任何算术）。 -->
-<view class="page">
-  <view class="work-head"><text class="work-title">录入客户订单</text><text class="work-desc">{{step === 1 ? '选择客户' : (step === 2 ? '选择收货地址' : '核对订单')}}</text></view>
+<view class="approved-ui page spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-form">
+  <view class="work-head"><text class="work-title">录入客户订单</text></view>
+  <view class="station-steps" wx:if="{{!stationError && !unknownOrder}}" aria-label="当前步骤：{{step === 1 ? '选择客户' : (step === 2 ? '选择收货地址' : '核对订单')}}">
+    <view class="station-step {{step === 1 ? 'step-current' : 'step-recorded'}}"><view class="step-node"></view><text>选客户</text></view>
+    <view class="station-step {{step === 2 ? 'step-current' : (step > 2 ? 'step-recorded' : '')}}"><view class="step-node"></view><text>选地址</text></view>
+    <view class="station-step {{step === 3 ? 'step-current' : ''}}"><view class="step-node"></view><text>核对订单</text></view>
+  </view>
 
-  <view class="ui-state" wx:if="{{stationError}}"><text class="ui-state-copy">{{stationError}}</text><button size="mini" bindtap="onBackCustomers" class="af-entry b3-on-back-customers" hover-class="af-action--pressed"><view class="af-entry__body">返回客户列表</view><text class="af-entry__arrow" aria-hidden="true">›</text></button></view>
+  <view class="ui-state" wx:if="{{stationError}}"><text class="ui-state-copy">{{stationError}}</text><button size="mini" bindtap="onBackCustomers" class="af-entry b3-on-back-customers" hover-class="af-action--pressed"><view class="af-entry__body">返回上一页</view><text class="af-entry__arrow" aria-hidden="true">›</text></button></view>
   <block wx:if="{{!stationError}}">
   <block wx:if="{{!unknownOrder}}">
   <!-- 已选摘要：让站长在滚动到下半屏时仍知道"这单是给谁的、送到哪" -->
@@ -38,8 +43,8 @@
       <view class="row-main">
         <text class="row-title">{{item.name}}</text>
         <text class="row-sub">{{item.phone || '未留电话'}}</text>
-        <text class="row-sub" wx:if="{{item.matchedAddressText}}">{{item.matchedAddressSource === 'ORDER_HISTORY' ? '本站历史订单地址命中' : '档案地址命中'}}：{{item.matchedAddressText}}</text>
-        <text class="row-sub" wx:elif="{{item.addressText}}">默认档案地址：{{item.addressText}}</text>
+        <text class="row-sub" wx:if="{{item.matchedAddressText}}">{{item.matchedAddressSource === 'ORDER_HISTORY' ? '以前送过的地址' : '客户地址'}}：{{item.matchedAddressText}}</text>
+        <text class="row-sub" wx:elif="{{item.addressText}}">常用地址：{{item.addressText}}</text>
       </view>
       <text class="row-arrow">›</text>
     </view>
@@ -48,10 +53,12 @@
   <!-- 第二步：选地址 -->
   <view class="card" wx:if="{{step === 2}}">
     <view class="card-title">选择收货地址</view>
+    <button wx:if="{{addresses.length && products.length && !cartLines.length && !productError && !addressError}}" class="af-action af-action--quiet" bindtap="onRepeatLastOrder" disabled="{{productsLoading || addressesLoading || repeatLoading}}" loading="{{repeatLoading}}">照上次订</button>
     <view class="empty" wx:if="{{addressesLoading}}">正在读取收货地址…</view>
     <view class="ui-state" wx:elif="{{addressError}}"><text class="ui-state-copy">{{addressError}}</text><button size="mini" bindtap="onRetryAddresses" class="af-action af-action--quiet b3-on-retry-addresses" hover-class="af-action--pressed"><view class="af-action__face">重新读取地址</view></button></view>
     <view class="empty" wx:elif="{{!addresses.length}}">
-      该客户还没有可用收货地址，请让客户在顾客端添加后重试。
+      客户还没添加收货地址。添加后可在这里刷新。
+      <button class="af-action af-action--quiet" size="mini" bindtap="onRetryAddresses">刷新地址</button>
     </view>
     <view class="row af-entry" wx:for="{{addresses}}" wx:key="id"
           bindtap="onPickAddress" data-id="{{item.id}}">
@@ -65,6 +72,7 @@
   </view>
 
   <!-- 第三步：选商品 + 试算 + 下单 -->
+  <text wx:if="{{repeatMessage && step > 1}}" class="hint">{{repeatMessage}}</text>
   <block wx:if="{{step === 3}}">
     <view class="card">
       <view class="card-title">选择商品</view>
@@ -72,14 +80,21 @@
       <view class="ui-state" wx:elif="{{productError}}"><text class="ui-state-copy">{{productError}}</text><button size="mini" bindtap="onRetryProducts" class="af-action af-action--quiet b3-on-retry-products" hover-class="af-action--pressed"><view class="af-action__face">重新读取商品</view></button></view>
       <view class="empty" wx:elif="{{!products.length}}">本站还没有上架商品</view>
       <product-selector wx:if="{{!productsLoading && !productError && products.length}}" items="{{productOptions}}" selected-id="{{selectedProductId}}" disabled="{{submitting || unknownOrder}}" bind:change="onSelectProduct" />
-      <text class="selector-hint" wx:if="{{!productsLoading && !productError && activeProduct}}">数量为0的商品不计入订单。</text>
+      <text class="selector-hint" wx:if="{{!productsLoading && !productError && activeProduct}}">选好商品后，填写数量。</text>
       <view class="row selected-product" wx:if="{{!productsLoading && !productError && activeProduct}}">
-        <view class="row-main"><text class="row-title">{{activeProduct.name}} · 本次数量</text><text class="row-sub">库存 {{activeProduct.availableQty != null ? activeProduct.availableQty : '待核实'}}</text></view>
+        <view class="row-main"><text class="row-title">{{activeProduct.name}} · 本次数量</text><text class="row-sub">可接新单 {{activeProduct.availableQty != null ? activeProduct.availableQty : '待核实'}}</text></view>
         <view class="qty">
           <button class="af-action af-action--quiet b3-quantity b3-on-qty" bindtap="onQty" data-id="{{activeProduct.id}}" data-delta="{{-1}}" disabled="{{submitting || unknownOrder || activeProduct.selectedQty === 0}}" aria-label="减少数量" hover-class="af-action--pressed">−</button>
           <text class="qty-value">{{activeProduct.selectedQty}}</text>
           <button class="af-action af-action--quiet b3-quantity b3-on-qty" bindtap="onQty" data-id="{{activeProduct.id}}" data-delta="{{1}}" disabled="{{submitting || unknownOrder}}" aria-label="增加数量" hover-class="af-action--pressed">+</button>
         </view>
+        <text wx:if="{{activeProduct.groupProgress}}" class="row-sub">{{activeProduct.groupProgress}}</text>
+        <view wx:if="{{activeProduct.promotionTiers && activeProduct.promotionTiers.length && (!activeProduct.promotionGroupId || activeProduct.category === 2)}}" class="tier-choices">
+          <button wx:for="{{activeProduct.promotionTiers}}" wx:key="minQty" bindtap="onChooseTier" class="af-action af-action--quiet" data-id="{{activeProduct.id}}" data-quantity="{{item.minQty}}" disabled="{{submitting || unknownOrder || (activeProduct.promotionGroupId && activeProduct.groupQty >= item.minQty)}}">
+            <text class="af-action__face">{{activeProduct.promotionGroupId ? '合计满 ' + item.minQty + activeProduct.groupUnit : '选 ' + item.minQty + activeProduct.quantityUnit}} · ¥{{item.unitPrice}}/{{activeProduct.quantityUnit}}</text>
+          </button>
+        </view>
+        <view wx:if="{{activeProduct.peers && activeProduct.peers.length}}" class="tier-choices"><text class="row-sub">一起凑数</text><button wx:for="{{activeProduct.peers}}" wx:key="id" class="af-action af-action--quiet" data-id="{{item.id}}" bindtap="onSelectProduct" disabled="{{submitting || unknownOrder}}">{{item.name}} {{item.spec}} ›</button></view>
       </view>
     </view>
 
@@ -89,6 +104,7 @@
         <view class="row-main">
           <text class="row-title">{{item.name}}</text>
           <text class="row-sub">{{item.priceText || '售价待核实'}} × {{item.quantity}}</text>
+          <text wx:if="{{item.groupProgress}}" class="row-sub">{{item.groupProgress}}</text>
         </view>
         <view class="qty">
           <button class="af-action af-action--quiet b3-quantity b3-on-qty" bindtap="onQty" data-id="{{item.productId}}" data-delta="{{-1}}" disabled="{{submitting || unknownOrder || productsLoading || productError}}" aria-label="减少数量" hover-class="af-action--pressed">−</button>
@@ -97,6 +113,10 @@
       </view>
     </view>
 
+    <view class="card" wx:if="{{cartLines.length}}">
+      <view class="card-title">配送备注 <text class="row-sub">选填</text></view>
+      <input type="text" maxlength="100" placeholder="例如：送前打电话" value="{{specialNote}}" bindinput="onSpecialNote" disabled="{{submitting || unknownOrder}}" />
+    </view>
     <view class="card">
       <view class="af-action af-action--quiet b3-on-quote" bindtap="onQuote"><view class="af-action__face"><!-- [2026-09-24] 原文是"服务端试算"。站长不需要知道谁算的，
              他需要知道"算出来的钱跟顾客自己下单时一模一样"（产品反馈："接口这些有些专业了"）。 -->
@@ -136,7 +156,7 @@
       <view class="af-action af-action--primary b3-on-submit af-action--grow af-action--final af-action--block" bindtap="onSubmit">
         {{submitting ? '提交中…' : '确认下单'}}
       </view>
-      <view class="hint">缺货商品会先弹窗确认。</view>
+      <view class="hint">缺货时会再确认是否下单。</view>
     </view>
   </block>
 
@@ -148,4 +168,4 @@
 
 
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

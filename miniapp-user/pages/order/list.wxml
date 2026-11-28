@@ -1,45 +1,57 @@
-<view class="page-container">
-  <view class="orders-heading"><text class="orders-title">我的订单</text></view>
+<view class="approved-ui page-container customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-orders">
+  <view class="orders-heading approved-orders-upcoming" wx:if="{{!loadError && !actionsSuspended && orders.length && (orders[0].status === 1 || orders[0].status === 2) && orders[0].deliveryDeadlineText}}" bindtap="onOpenUpcoming" data-id="{{orders[0].id}}" aria-role="button">
+    <icon name="truck" size="25px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" />
+    <view><text class="approved-orders-caption">最近配送</text><text class="orders-title customer-title">{{orders[0].deliveryDeadlineText}}</text><text class="approved-orders-caption">{{orders[0].addressSnapshot}}</text></view><text aria-hidden="true">›</text>
+  </view>
+  <view class="orders-heading" wx:else><text class="orders-title customer-title">我的订单</text></view>
   <!-- 标签栏 -->
-  <scroll-view class="tab-scroll" scroll-x="{{true}}"><view class="tab-bar">
-    <view wx:for="{{tabs}}" wx:key="index"
+  <view class="order-filters" aria-label="按配送状态筛选订单">
+    <button wx:for="{{tabs}}" wx:key="status"
       class="tab-item af-choice {{currentTab === index ? 'active af-choice--selected' : ''}}"
-      data-index="{{index}}" bindtap="onTabChange" hover-class="tab-pressed">
+      data-index="{{index}}" bindtap="onTabChange" hover-class="tab-pressed" aria-pressed="{{currentTab === index}}">
       <text class="af-choice__face">{{item.name}}</text>
-    </view>
+    </button>
   </view>
 
-  </scroll-view>
-
   <!-- 加载态：页面上还没有内容时（首屏 / 上次失败后的重试）给出明确反馈，而不是一片空白 -->
-  <loading wx:if="{{loading}}"></loading>
+  <view class="orders-loading" wx:if="{{loading && !orders.length}}" aria-role="status" aria-label="正在读取订单">
+    <view class="orders-loading-card" wx:for="{{[1, 2]}}" wx:key="*this" aria-hidden="true">
+      <view class="orders-loading-line orders-loading-line--title"></view>
+      <view class="orders-loading-line orders-loading-line--item"></view>
+      <view class="orders-loading-line orders-loading-line--detail"></view>
+    </view>
+  </view>
+  <loading wx:elif="{{loading}}"></loading>
 
   <!-- 失败态（设计 29 §2「『没有事项』与『数据没加载出来』必须不同」）：
        没有它，请求失败时屏幕上就是下面的 empty「暂无订单」，与"确实没有订单"长得一模一样
        （AGENTS §8.22）。文案里给"怎么重试"，不出现接口/后端这类开发词。
        样式复用 styles/common.wxss 的 .load-error（全局已 import，不要再写一份）。 -->
-  <view class="load-error" wx:if="{{loadError && !loadErrorMore}}"><text>{{loadError}}</text><button class="af-action af-action--quiet" bindtap="onRetry" disabled="{{loading || loadingMore}}"><text class="af-action__face">重新查询订单</text></button></view>
+  <view class="load-error" wx:if="{{loadError && !loadErrorMore}}"><text>{{loadError}}</text><button class="af-action af-action--quiet" bindtap="onRetry" disabled="{{loading || loadingMore || checkingReturn}}"><text class="af-action__face">重新查询订单</text></button></view>
 
   <!-- 订单列表 -->
   <view class="order-list" wx:if="{{orders.length > 0}}">
-    <order-card wx:for="{{orders}}" wx:key="id"
-      order="{{item}}"
+    <order-card wx:for="{{orders}}" wx:key="id" id="history-order-{{item.id}}"
+      order="{{item}}" appearance="{{appearance}}" track-detail="{{true}}" actions-suspended="{{actionsSuspended}}"
+      bind:detailopen="onDetailOpen"
       bind:reorder="onReorder"
       bind:pay="onPay"
       bind:cancel="onCancel" />
   </view>
 
   <view class="load-error" wx:if="{{loadError && loadErrorMore}}"><text>{{loadError}}</text><button class="af-action af-action--quiet" bindtap="onReachBottom" disabled="{{loadingMore}}"><text class="af-action__face">重试加载更多</text></button></view>
-  <view class="list-progress" wx:if="{{loadingMore}}">正在读取更多订单…</view>
+  <view class="list-progress" wx:if="{{checkingReturn}}" aria-role="status">正在核对订单…</view>
+  <view class="list-progress" wx:elif="{{loadingMore}}">正在读取更多订单…</view>
   <button class="af-action af-action--quiet" wx:elif="{{hasMore && !loadError}}" bindtap="onReachBottom"><text class="af-action__face">加载更多订单</text></button>
-  <view class="list-progress" wx:elif="{{orders.length && !loadError}}">已显示全部订单</view>
+  <view class="list-progress" wx:elif="{{orders.length && !loadError}}">{{currentTab === 0 ? '已显示全部订单' : '已显示该分类全部订单'}}</view>
 
   <!-- 空状态：只在**确实取到了、且列表为空**时才说"暂无订单"；
        加载中与加载失败都不许落到这句（!loading && !loadError 两道闸门）。 -->
   <view class="local-empty" wx:if="{{!loading && !loadError && page > 0 && orders.length === 0}}">
-    <view class="empty-order-art" wx:if="{{currentTab === 0}}"><image wx:if="{{!emptyOrderImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onEmptyOrderImageError" /><icon wx:else name="order" size="40px" color="#244F82" /></view>
+    <view class="empty-order-art" wx:if="{{currentTab === 0}}"><image wx:if="{{!emptyOrderImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onEmptyOrderImageError" /><icon wx:else name="order" size="40px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" /></view>
     <text>{{currentTab === 0 ? '暂无订单' : '当前分类暂无订单'}}</text>
-    <button class="af-action af-action--secondary" bindtap="onGoOrderHome">去订水 ›</button>
+    <button wx:if="{{currentTab === 0}}" class="af-action af-action--secondary" bindtap="onGoOrderHome">去订水 ›</button>
+    <button wx:else class="af-action af-action--secondary" data-index="{{0}}" bindtap="onTabChange">查看全部订单</button>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

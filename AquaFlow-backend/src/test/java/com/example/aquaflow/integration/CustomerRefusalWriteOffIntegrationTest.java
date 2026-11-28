@@ -97,7 +97,7 @@ class CustomerRefusalWriteOffIntegrationTest extends AbstractScenarioTest {
                 jdbc.queryForObject("SELECT category FROM order_barrel_exception WHERE id=?", String.class, exId),
                 "落库的是白名单里的代号本身");
         Api detail = get("/api/manager/exceptions/" + exId, w.managerToken());
-        assertEquals("客户拒收", detail.data().path("categoryText").asText(),
+        assertEquals("收货后拒付", detail.data().path("categoryText").asText(),
                 "中文文案由后端从 constant/ExceptionCategory 下发，前端不自带映射表");
     }
 

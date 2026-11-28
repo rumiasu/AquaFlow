@@ -101,6 +101,11 @@ public class LoginController {
         return Result.success(authTokenService.testLogin(params));
     }
 
+    @PostMapping("/test-register")
+    public Result<Map<String,Object>> testRegister(@RequestBody @Valid AuthRequestDTO.TestRegistration params) {
+        return Result.success(authTokenService.registerTestAccount(params));
+    }
+
     // ==================== Token 刷新 ====================
 
     @PostMapping("/refresh")

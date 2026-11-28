@@ -12,6 +12,16 @@ import java.util.Map;
 @Mapper
 public interface OrderMapper extends OrderArrangementEvidenceQueries {
 
+    String PAID_OR_PAY_AT_DOOR = "(o.payment_status=2 or o.payment_method=2 or exists "
+            + "(select 1 from order_ticket_payment tp where tp.order_id=o.id and tp.cash_method=2 and tp.state in ('HELD','CONSUMED')))";
+
+    @Select("select exists(select 1 from orders o where o.id=#{id} and o.station_id=#{stationId} "
+            + "and coalesce(o.delivery_station_id,o.station_id)=#{stationId} and o.delivery_staff_id is null and o.status=1 and " + PAID_OR_PAY_AT_DOOR
+            + " and not exists(select 1 from order_transfer t where t.order_id=o.id and t.status='PENDING'))")
+    boolean canLocateCreatedForDispatch(@Param("id") Long id, @Param("stationId") Long stationId);
+
+    String NO_PENDING_DIRECTED_RETURN = "not exists (select 1 from order_transfer t where t.order_id=o.id and t.status='PENDING' and t.kind='DIRECTED')";
+
     // 2026-10-24：update_time 会被补收款/备注改写；只用送达凭据定日期。
     // COMPLETE 覆盖零回桶和非桶订单，type=8 兼容尚无该审计事件的桶流水；无凭据保持未知。
     String TICKET_FIELDS = "(select t.cash_method from order_ticket_payment t where t.order_id=o.id) as ticketFeePaymentMethod, "
@@ -419,7 +429,7 @@ public interface OrderMapper extends OrderArrangementEvidenceQueries {
             "and o.status = 1 " +
             "and o.delivery_staff_id IS NULL " +
             // 已收款，或货到付款（现金）：没收到钱的单不进站长/配送员的视野
-            "and (o.payment_status = 2 or (o.payment_method=2 or exists(select 1 from order_ticket_payment tp where tp.order_id=o.id and tp.cash_method=2 and tp.state in ('HELD','CONSUMED')))) " +
+            "and " + PAID_OR_PAY_AT_DOOR + " " +
             "order by o.create_time asc")
     List<Orders> listPendingByStationId(@Param("stationId") Long stationId);
 
@@ -600,7 +610,7 @@ public interface OrderMapper extends OrderArrangementEvidenceQueries {
             "where o.delivery_staff_id = #{staffId} and o.status = #{status} " +
             "and exists (select 1 from staff s where s.id=#{staffId} and s.status=1 " +
             "and s.station_id=coalesce(o.delivery_station_id,o.station_id)) " +
-            "and (o.payment_status=2 or (o.payment_method=2 or exists(select 1 from order_ticket_payment tp where tp.order_id=o.id and tp.cash_method=2 and tp.state in ('HELD','CONSUMED'))) or o.status in (3,4,5))")
+            "and (" + PAID_OR_PAY_AT_DOOR + " or o.status in (3,4,5))")
     List<Orders> listByDeliveryStaffId(@Param("staffId") Long staffId, @Param("status") Integer status);
 
     @Select("select o.*, " + TICKET_FIELDS + " c.name as customerName, c.phone as customerPhone, (select oi.product_name_snapshot from order_item oi where oi.order_id=o.id order by oi.id limit 1) as firstProductName, " +
@@ -628,13 +638,14 @@ public interface OrderMapper extends OrderArrangementEvidenceQueries {
     // ⚠️ 补 itemSummary / itemKindCount（2026-09-27）：这是「待收款」页签的取数，
     //    原先只给 firstProductName，前端只好回落成「第一款 × 件数」——混合单会漏商品。
     //    单位判据与 listPendingByStationId 同源（product.category：1 桶/2 瓶/3 台/其余件）。
-    @Select("select o.*, " + TICKET_FIELDS + " c.name as customerName, c.phone as customerPhone, (select oi.product_name_snapshot from order_item oi where oi.order_id=o.id order by oi.id limit 1) as firstProductName, " +
+    @Select("select o.*, " + TICKET_FIELDS + " " + DELIVERY_EVENT_TIME + " as deliveryTime, c.name as customerName, c.phone as customerPhone, (select oi.product_name_snapshot from order_item oi where oi.order_id=o.id order by oi.id limit 1) as firstProductName, " +
             "(select group_concat(concat(oi2.product_name_snapshot, ' ', oi2.quantity, case p2.category when 1 then '桶' when 2 then '瓶' when 3 then '台' else '件' end) order by oi2.id separator '，') from order_item oi2 left join product p2 on p2.id = oi2.product_id where oi2.order_id = o.id) as itemSummary, " +
             "(select count(*) from order_item oi2 where oi2.order_id = o.id) as itemKindCount, " +
             "a.detail as addressDetail " +
             "from orders o " +
             "left join customer c on o.customer_id = c.id " +
             "left join address a on o.address_id = a.id " +
+            DELIVERY_EVENT_JOINS +
             "where coalesce(o.settle_station_id,o.delivery_station_id,o.station_id) = #{stationId} " +
             "and o.status = #{status} " +
             "order by o.create_time asc")
@@ -690,6 +701,29 @@ public interface OrderMapper extends OrderArrangementEvidenceQueries {
             "and t.sub_kind in ('RETURN_STATION', 'CANCEL_REQUEST', 'REDISPATCH')) " +
             "order by o.update_time desc")
     List<Orders> listTransferredOrders(@Param("stationId") Long stationId);
+
+    /** 只读本人同站交接凭据。明细只取订单快照，手机号和客户画像不属于转让历史。 */
+    @Select("""
+            select t.id as transferId, o.id as id, t.create_time as transferTime, t.update_time as updateTime,
+                   o.receiver_name as receiverName, o.address_snapshot as addressDetail,
+                   o.delivery_bucket_qty as deliveryBucketQty,
+                   from_staff.name as fromStaffName, to_staff.name as toStaffName,
+                   (select group_concat(concat(oi.product_name_snapshot, ' × ', oi.quantity) order by oi.id separator '、')
+                    from order_item oi where oi.order_id = o.id) as goodsText,
+                   case when coalesce(o.delivery_station_id, o.station_id) = #{stationId}
+                        and (o.delivery_staff_id = #{staffId} or #{manager}) then 1 else 0 end as canOpen
+            from order_transfer t
+            join orders o on o.id = t.order_id
+            left join staff from_staff on from_staff.id = t.from_staff_id
+            left join staff to_staff on to_staff.id = t.to_staff_id
+            where t.kind = 'STAFF' and t.sub_kind = 'TRANSFER' and t.status = 'APPROVED'
+              and t.from_station_id = #{stationId}
+              and (case when #{sent} then t.from_staff_id else t.to_staff_id end) = #{staffId}
+            order by t.update_time desc, t.id desc
+            limit 100
+            """)
+    List<Map<String, Object>> listPersonalTransferHistory(@Param("stationId") Long stationId,
+            @Param("staffId") Long staffId, @Param("sent") boolean sent, @Param("manager") boolean manager);
 
     /**
      * 同上，但**按 {@code sub_kind} 过滤** —— 给「待办汇总」拆"转单请求 / 站内取消申请"用。
@@ -855,7 +889,7 @@ public interface OrderMapper extends OrderArrangementEvidenceQueries {
             "and (o.status = 1 OR (o.status=2 AND exists (select 1 from order_transfer t " +
             "where t.order_id=o.id and t.status='PENDING' and t.kind='DIRECTED' and t.sub_kind='DIRECTED_RETURN'))) " +
             // 与 listPendingByStationId 同一道推送闸门：已收款 或 货到付款（现金）
-            "and (o.payment_status = 2 or (o.payment_method=2 or exists(select 1 from order_ticket_payment tp where tp.order_id=o.id and tp.cash_method=2 and tp.state in ('HELD','CONSUMED')))) " +
+            "and " + PAID_OR_PAY_AT_DOOR + " " +
             "and (o.delivery_staff_id IS NULL OR exists (select 1 from order_transfer t where t.order_id=o.id and t.status='PENDING' and t.kind='DIRECTED')) " +
             "and (o.special_note IS NULL OR INSTR(o.special_note, '外派') = 0 OR o.delivery_station_id = #{stationId} " +
             "     OR exists (select 1 from order_transfer t where t.order_id=o.id and t.status='PENDING' and t.kind='DIRECTED')) " +
@@ -886,9 +920,9 @@ public interface OrderMapper extends OrderArrangementEvidenceQueries {
             "and o.status = 1 " +
             "and exists (select 1 from staff s where s.id=#{staffId} and s.status=1 " +
             "and s.station_id=coalesce(o.delivery_station_id,o.station_id)) " +
-            "and (o.payment_status=2 or (o.payment_method=2 or exists(select 1 from order_ticket_payment tp where tp.order_id=o.id and tp.cash_method=2 and tp.state in ('HELD','CONSUMED')))) " +
+            "and " + PAID_OR_PAY_AT_DOOR + " " +
             // [AQ-015] 排除已发起指定退回（转单中）的单，改由 order_transfer 判定
-            "and not exists (select 1 from order_transfer t where t.order_id=o.id and t.status='PENDING' and t.kind='DIRECTED') " +
+            "and " + NO_PENDING_DIRECTED_RETURN + " " +
             "order by o.create_time asc")
     List<Orders> listAssignedToStaff(@Param("staffId") Long staffId);
 

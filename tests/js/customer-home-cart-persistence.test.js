@@ -33,7 +33,61 @@ function fixture(options = {}) {
   return Object.assign(t, { page })
 }
 const change = (page, id, type) => page.onCartQtyChange({ currentTarget: { dataset: { id, type } } })
+test('quantity promotions apply at the highest reached product threshold and never pool unrelated products', () => {
+  const tiers = [{minQty:10,unitPrice:14.5}, {minQty:20,unitPrice:13}]
+  const t = fixture({products:[10,11].map(id => ({id, price:16, effectivePrice:16, category:2, promotionActive:true, promotionTiers:tiers}))})
+  for (const [qty, price] of [[6,16],[10,14.5],[19,14.5],[20,13],[9,16]]) {
+    t.page.setData({cart:{10:qty,11:4}})
+    t.page.refreshDerived(undefined,false)
+    const [first, second] = t.page.data.productsView
+    assert.equal(Number(first.priceText),price); assert.match(first.tierText,/满10瓶.*满20瓶/)
+    assert.equal(first.priceIsPromotional,qty >= 10); assert.equal(second.priceIsPromotional,false)
+    assert.equal(Number(t.page.data.total.waterText),qty * price + 4 * 16)
+  }
+})
+test('home pools only participating disposable products and keeps per-product prices and counting units', () => {
+  const product = (id, category, group, name, low, lower) => ({id, category, name, effectivePrice:20, promotionActive:true,
+    promotionGroupId:group,promotionGroupName:'本站任选',promotionTiers:[{minQty:10,unitPrice:low},{minQty:20,unitPrice:lower}]})
+  const t = fixture({products:[product(1,2,'A','一次性桶甲',16,14),product(2,2,'A','一次性桶乙',15,13),
+    product(3,2,'B','一次性桶丙',8,6), product(4,1,'A','循环桶',5,4)]})
+  for (const [a,b,x,y] of [[5,4,20,20],[6,4,16,15],[12,8,14,13],[5,4,20,20]]) {
+    t.page.setData({cart:{1:a,2:b,3:1,4:2}}); t.page.refreshDerived(undefined,false)
+    const rows = t.page.data.productsView
+    assert.deepStrictEqual(rows.map(p => Number(p.priceText)),[x,y,20,20])
+    assert.match(rows[0].tierText,/满10桶/); assert.equal(rows[3].tierText,'')
+    assert.equal(Number(t.page.data.total.waterText),a*x + b*y + 60)
+  }
+  t.page.data.products[1].name = '箱装水'
+  t.page.refreshDerived(undefined,false)
+  assert.match(t.page.data.productsView[0].tierText,/满10件 ¥16\/桶/)
+  assert.match(t.page.data.productsView[1].tierText,/满10件 ¥15\/箱/)
+})
 function restart(t) { const app = loadApp(t.wx); app.onLaunch(); return app }
+
+test('home mixed ticket link works without a single-ticket offer and rejects a different station', () => {
+  const t = fixture({products:[{id:10,category:1,ticketEnabled:0,hasTicketPackages:false,promotionGroupId:'A',
+    promotionTiers:[{minQty:10,unitPrice:16}],effectivePrice:20}]})
+  t.page.refreshDerived(undefined,false)
+  const e = { currentTarget:{dataset:{id:10}} }
+  assert.equal(t.page.data.productsView[0].canBrowseTickets,true)
+  t.page.onProductTickets(e)
+  assert.equal(t.wx.__calls.nav[0].url,'/pages/ticket/index?stationId=1&purchase=1&productId=10')
+  t.wx.setStorageSync('selectedStation',{id:2})
+  t.page.onProductTickets(e); assert.equal(t.wx.__calls.nav.length,1)
+})
+
+test('station promotion uses the loaded retail price and links to that exact product without changing the cart', () => {
+  const t = fixture({products:[{id:10,price:20}, {id:11,category:1,name:'测试桶',promotionActive:true,effectivePrice:13.5,price:13.5}]})
+  const jumps = []
+  t.wx.pageScrollTo = options => jumps.push(options.selector)
+  t.page.refreshDerived(undefined, false)
+  assert.equal(t.page.data.featuredPromotion.priceText, t.page.data.productsView[1].priceText)
+  t.page.onFindPromotion()
+  assert.deepEqual(jumps,['#catalog-product-11']); assert.deepEqual(t.app.getCart(1),{})
+  t.page.setData({ products:[{id:11,price:20,effectivePrice:20,promotionActive:false}] })
+  t.page.refreshDerived(undefined,false); t.page.onFindPromotion()
+  assert.equal(t.page.data.featuredPromotion,null); assert.equal(jumps.length,1)
+})
 
 test('add survives immediate cold restart without an onHide callback', () => {
   const t = fixture(); change(t.page, 10, 'add')

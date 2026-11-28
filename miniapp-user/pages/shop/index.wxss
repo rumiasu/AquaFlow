@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 .container {
   background-color: var(--bg-color);
   min-height: 100vh;
@@ -48,7 +49,7 @@
   display: flex;
   align-items: center;
   margin: 0 24rpx;
-  background: #fff;
+  background: var(--spring-card,#fff);
   border-radius: var(--radius-lg);
   padding: 20rpx 24rpx;
   box-shadow: var(--shadow-sm);
@@ -96,7 +97,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: #fff;
+  background: var(--spring-card,#fff);
   border-radius: 32rpx 32rpx 0 0;
   z-index: 101;
   transform: translateY(100%);
@@ -187,7 +188,7 @@
   color: var(--text-secondary);
 }
 
-.search-bar { padding: 24rpx; background-color: #fff; }
+.search-bar { padding: 24rpx; background-color: var(--spring-card,#fff); }
 
 .search-input-wrap {
   display: flex; align-items: center; background-color: var(--bg-gray);
@@ -202,7 +203,7 @@
 .search-clear { font-size: 32rpx; color: var(--text-secondary); padding: 0 8rpx; }
 
 .section {
-  background-color: #fff; margin: 24rpx; padding: 28rpx 24rpx;
+  background-color: var(--spring-card,#fff); margin: 24rpx; padding: 28rpx 24rpx;
   border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
 }
 
@@ -436,7 +437,7 @@
 .product-info, .name-row { min-width: 0; }
 .product-brand, .catalog-note { color: var(--text-regular); line-height: 1.6; }
 
-.local-empty { padding: 40rpx 24rpx; margin: 20rpx 0; color: var(--text-regular); background: #fff; border-radius: 12rpx; font-size: 28rpx; line-height: 1.7; text-align: center; overflow-wrap: anywhere; }
+.local-empty { padding: 40rpx 24rpx; margin: 20rpx 0; color: var(--text-regular); background: var(--spring-card,#fff); border-radius: 12rpx; font-size: 28rpx; line-height: 1.7; text-align: center; overflow-wrap: anywhere; }
 
 .container { padding-bottom:calc(100px + env(safe-area-inset-bottom)); }
 .catalog-quantity { display:flex; align-items:center; gap:8px; }
@@ -498,3 +499,8 @@
 .station-picker-header { flex-shrink:0; }
 .station-picker-list { min-height:0; overflow-y:auto; }
 .catalog-note { padding-bottom:16rpx; border-bottom:1rpx solid var(--border-light); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .product-grid { grid-template-columns: 1fr; gap: 8px; }
+.approved-ui .station-bar, .approved-ui .search-bar { border-radius: 8px; box-shadow: none; }
+.approved-ui .fab-cart { border-radius: 8px; }

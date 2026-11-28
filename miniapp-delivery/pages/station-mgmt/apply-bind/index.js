@@ -25,10 +25,13 @@ function formatTime(value) {
 // - 页面进入即拉取水站列表；**拿到定位后按距离就近排序**（2026-09-26）
 // - 点击任意水站卡片 = 直接提交绑定申请
 // - 提交后 bind_status=PENDING, 跳转到 bind-wait 等候站长审批
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
+  onHide() { appearance.hide(this) },
   data: {
     loading: false, loadError: '', historyError: '',
-    stationList: [],
+    stationList: [], distanceBars: [],
     applyingId: null, // 正在提交申请的水站ID，防重复点击
     historyExpanded: false,
     history: [],      // 申请历史（只读，见 loadHistory）
@@ -47,13 +50,14 @@ Page({
   // 而不是继续让用户"申请加入"。
   onToggleHistory() { this.setData({ historyExpanded: !this.data.historyExpanded }) },
   onShow() {
+    appearance.show(this)
     if (this._session && !currentBindingSession(this._session)) {
       this.location = null; this._stationSeq = (this._stationSeq || 0) + 1; this._historySeq = (this._historySeq || 0) + 1; this._locationSeq = (this._locationSeq || 0) + 1
-      this.setData({ stationList: [], history: [], historyError: '', keyword: '', applyingId: null, located: false, hasLocation: false, locDenied: false, loaded: false })
+      this.setData({ stationList: [], distanceBars: [], history: [], historyError: '', keyword: '', applyingId: null, located: false, hasLocation: false, locDenied: false, loaded: false })
     }
     this._session = bindingSession(); this.refresh()
   },
-  onUnload() { this._unloaded = true; this._stationSeq = (this._stationSeq || 0) + 1; this._historySeq = (this._historySeq || 0) + 1; this._locationSeq = (this._locationSeq || 0) + 1; if (this._kwTimer) clearTimeout(this._kwTimer) },
+  onUnload() { appearance.hide(this); this._unloaded = true; this._stationSeq = (this._stationSeq || 0) + 1; this._historySeq = (this._historySeq || 0) + 1; this._locationSeq = (this._locationSeq || 0) + 1; if (this._kwTimer) clearTimeout(this._kwTimer) },
 
   /**
    * 先同步状态并尝试放行，确认确实还需要申请才加载水站列表。
@@ -132,15 +136,18 @@ Page({
               ? Math.max(1, Math.round(Number(s.distanceKm) * 1000)) + ' 米'
               : Number(s.distanceKm).toFixed(1) + ' 公里')
       }))
+      const nearby = list.filter(station => station.distanceKm != null && Number.isFinite(Number(station.distanceKm)) && Number(station.distanceKm) >= 0).slice(0, 2)
+      const maxDistance = Math.max(0.001, ...nearby.map(station => Number(station.distanceKm)))
+      const distanceBars = nearby.map(station => ({ ...station, percent: Number(station.distanceKm) / maxDistance * 100 }))
       this.setData({
-        stationList: list,
+        stationList: list, distanceBars,
         hasLocation: !!this.location,
         loading: false, loadError: '',
         loaded: true
       })
     } catch (err) {
       if (this._unloaded || seq !== this._stationSeq || !currentBindingSession(session)) return
-      this.setData({ loading: false, stationList: [], loaded: false, loadError: '水站列表加载失败，请重试。' })
+      this.setData({ loading: false, stationList: [], distanceBars: [], loaded: false, loadError: '水站列表加载失败，请重试。' })
       wx.showToast({ title: err.message || '加载水站列表失败', icon: 'none' })
     }
   },

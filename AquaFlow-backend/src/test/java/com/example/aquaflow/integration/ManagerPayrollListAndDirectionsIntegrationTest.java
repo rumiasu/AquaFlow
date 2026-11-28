@@ -46,6 +46,28 @@ class ManagerPayrollListAndDirectionsIntegrationTest extends AbstractIntegration
     private static final String ITEMS = "/api/manager/earning-items";
 
     @Test
+    void draftsAreFilteredBeforePagingAndOnlyIncludeTheLoggedInStation() {
+        long station = createStation("待确认工资本站"), other = createStation("待确认工资他站");
+        long manager = createStaff("待确认工资站长", "STATION_MANAGER", station, 1);
+        long rider = createStaff("待确认工资配送员", "DELIVERY", station, 1);
+        long foreignRider = createStaff("他站配送员", "DELIVERY", other, 1);
+        long old = insertPayroll("DRAFT-OLD", station, rider, "2026-01-01", "2026-01-31", "8.00", 1);
+        long latest = insertPayroll("DRAFT-LATEST", station, rider, "2026-02-01", "2026-02-28", "9.00", 1);
+        long confirmed = insertPayroll("DRAFT-CONFIRMED", station, rider, "2026-03-01", "2026-03-31", "10.00", 2);
+        long paid = insertPayroll("DRAFT-PAID", station, rider, "2026-04-01", "2026-04-30", "11.00", 3);
+        insertPayroll("DRAFT-OTHER", other, foreignRider, "2026-05-01", "2026-05-31", "12.00", 1);
+        String token = staffToken(manager, "STATION_MANAGER", station);
+
+        assertEquals(Set.of(latest), idsOf(get(PAYROLL + "?limit=1&draftsOnly=true&stationId=" + other, token)));
+        assertEquals(Set.of(old), idsOf(get(PAYROLL + "?limit=1&draftsOnly=true&beforeId=" + latest, token)));
+        assertEquals(Set.of(old, latest, confirmed, paid), idsOf(get(PAYROLL, token)));
+
+        Api decision = post(PAYROLL + "/" + latest + "/confirm", token, "{}");
+        assertEquals(0, decision.code(), decision.toString());
+        assertEquals(Set.of(old), idsOf(get(PAYROLL + "?draftsOnly=true", token)));
+    }
+
+    @Test
     @DisplayName("F-80：真实503张本站工资按id完整翻页，同时间/他站/翻页间新增不漏重")
     void payrollCursorTraverses503RealRowsWithoutDuplicatesOrStationLeakAfterNewInsert() {
         long stationA = createStation("F80 真实分页站A"), stationB = createStation("F80 真实分页站B");

@@ -1,4 +1,4 @@
-<view class="container">
+<view class="approved-ui container customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-reading">
   <view class="page-state" wx:if="{{loading && !error}}" aria-role="status">
     <text class="page-state-text">{{notice ? '正在刷新公告…' : '正在加载公告…'}}</text>
   </view>
@@ -9,10 +9,10 @@
     <button class="af-action af-action--quiet" bindtap="onReturnToList"><text class="af-action__face">返回公告列表</text></button>
   </view>
   <view class="notice-detail" wx:if="{{notice}}">
-    <text class="notice-title" selectable>{{titleText}}</text>
+    <text class="notice-title customer-title" selectable>{{titleText}}</text>
     <text class="notice-time">{{timeText ? '发布于 ' + timeText : '发布时间暂未提供'}}</text>
     <view class="notice-content" wx:if="{{hasContent}}"><text selectable>{{notice.content}}</text></view>
     <text class="notice-content-empty" wx:else>这条公告暂无正文</text>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

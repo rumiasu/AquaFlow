@@ -1,0 +1,307 @@
+/* 同一站长分包有目录、台账、人员、表单、商品与办理详情。原页继续决定布局、数据和操作。 */
+.station-atlas {
+  --atlas-rule:var(--spring-line);
+  --atlas-tint:var(--spring-soft);
+  --atlas-card:var(--spring-card);
+  --atlas-ink:var(--spring-ink);
+  --atlas-caption:var(--spring-muted);
+  --atlas-action:var(--spring-jade);
+  --atlas-ledger:var(--spring-soft);
+  --atlas-ledger-rule:var(--spring-line);
+  --atlas-ledger-type:var(--spring-ink);
+  --atlas-ledger-caption:var(--spring-muted);
+  --af2-ink-money:var(--atlas-ink);
+  --af2-surface-money:var(--atlas-card);
+  --af2-ink-physical:var(--atlas-ink);
+  --af2-surface-physical:var(--atlas-card);
+  --af2-shadow:none;
+  --shadow-sm:none;
+}
+.station-atlas:not(.atlas-overlay) {
+  box-sizing:border-box;
+  min-height:100vh;
+  background:var(--spring-canvas);
+  color:var(--atlas-ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums lining-nums;
+}
+.station-atlas .work-head, .station-atlas .work-heading, .station-atlas .page-intro {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:4px 12px;
+  margin:0 0 16px;
+  padding:8px 0 14px;
+  border:0;
+  border-bottom:1px solid var(--atlas-rule);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.station-atlas .work-title, .station-atlas .page-title, .station-atlas .product-list-heading {
+  font-size:22px;
+  line-height:1.32;
+  font-weight:500;
+  color:var(--atlas-ink);
+}
+.station-atlas .work-desc, .station-atlas .page-scope { color:var(--atlas-caption); }
+.station-atlas .card, .station-atlas .section, .station-atlas .section-card,
+.station-atlas .record-card, .station-atlas .claim-card, .station-atlas .owe-card,
+.station-atlas .fb-card, .station-atlas .staff-card, .station-atlas .customer-card,
+.station-atlas .order-card, .station-atlas .cross-card, .station-atlas .form-card {
+  background:var(--atlas-card);
+  border:1px solid var(--atlas-rule);
+  border-radius:8px;
+  box-shadow:none;
+}
+.station-atlas .section-title, .station-atlas .card-title, .station-atlas .form-title,
+.station-atlas .claim-title, .station-atlas .card-title-row, .station-atlas .sheet-title {
+  color:var(--atlas-ink);
+  font-weight:500;
+  line-height:1.4;
+}
+.station-atlas .modal, .station-atlas .dialog, .station-atlas .approval-sheet,
+.station-atlas .modal-content, .station-atlas .modal-body, .station-atlas .picker-footer,
+.station-atlas .modal-footer, .station-atlas .sheet-footer, .station-atlas .layout-submit-group {
+  background:var(--atlas-card);
+  color:var(--atlas-ink);
+  border-color:var(--atlas-rule);
+}
+.station-atlas .search-input, .station-atlas .field-input, .station-atlas .modal-input,
+.station-atlas .input, .station-atlas .field-textarea, .station-atlas .picker-text,
+.station-atlas .product-search, .station-atlas .product-choice-field, .station-atlas .claim-input {
+  box-sizing:border-box;
+  border:1px solid var(--atlas-rule);
+  background:var(--spring-canvas);
+  color:var(--atlas-ink);
+  border-radius:8px;
+}
+.station-atlas .range-bar, .station-atlas .settings-section-nav, .station-atlas .filter-bar,
+.station-atlas .section-tabs, .station-atlas .history-tabs, .station-atlas .tab-bar,
+.station-atlas .ledger-views, .station-atlas .waiting-nav {
+  border-bottom:1px solid var(--atlas-rule);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.station-atlas .history-controls, .station-atlas .product-choice-panel,
+.station-atlas .fee-rule-summary, .station-atlas .scope-banner {
+  border-color:var(--atlas-rule);
+}
+.station-atlas .ui-state-copy, .station-atlas .hint, .station-atlas .row-sub,
+.station-atlas .record-number, .station-atlas .time-label { overflow-wrap:anywhere; }
+
+/* 经营台账。金额与件数保留单位和原交易方向，用对齐方式帮助比较。 */
+.atlas-finance .ledger-row, .atlas-finance .kv, .atlas-finance .sum-row {
+  border-bottom:1px solid var(--atlas-rule);
+  padding-top:12px;
+  padding-bottom:12px;
+}
+.atlas-finance .row-title, .atlas-finance .slip-name, .atlas-finance .payment-person { font-weight:500; }
+.atlas-finance .row-amount, .atlas-finance .slip-amount, .atlas-finance .record-card .amount,
+.atlas-finance .sum-value, .atlas-finance .ledger-value, .atlas-finance .settlement-amount,
+.atlas-stock .inventory-stock-number, .atlas-case .refund-amount, .atlas-case .large-amount,
+.atlas-case .qty, .atlas-people .stat-val, .atlas-dispatch .metric-value {
+  font-variant-numeric:tabular-nums lining-nums;
+  font-weight:500;
+}
+.atlas-finance .receivable-overview, .atlas-finance .slip-hero {
+  background:var(--atlas-ledger);
+  color:var(--atlas-ledger-type);
+  border:1px solid var(--atlas-ledger-rule);
+  border-radius:8px;
+}
+.atlas-finance .receivable-overview .card-title, .atlas-finance .receivable-amount,
+.atlas-finance .receivable-overview .receivable-aux, .atlas-finance .slip-hero .slip-hero-amount { color:var(--atlas-ledger-type); }
+.atlas-finance .receivable-label, .atlas-finance .slip-hero .slip-hero-label { color:var(--atlas-ledger-caption); }
+.atlas-finance .payroll-amount-panel .slip-hero { padding:12px 16px; }
+.atlas-finance .receivable-overview-details { border-color:var(--atlas-ledger-rule); }
+.atlas-finance .receivable-rail { height:5px; overflow:hidden; border-radius:3px; background:var(--atlas-rule); margin:0 0 14px; }
+.atlas-finance .receivable-overdue-share { height:100%; background:var(--spring-warn); }
+.atlas-finance .receivable-overview .hero-danger { color:var(--spring-warn); }
+.atlas-finance .payment-caution { border-left:4px solid var(--spring-warn); background:var(--spring-warn-bg); color:var(--spring-warn); }
+.atlas-finance .payment-caution .caution-title { color:inherit; }
+.atlas-finance .profit-chart-track { height:8px; background:var(--atlas-tint); }
+.atlas-finance .profit-chart-bar, .atlas-dispatch .hbar-fill, .atlas-dispatch .rank-fill { background:var(--atlas-action); }
+.atlas-finance .chart-cost, .atlas-finance .chart-wage { background:var(--atlas-caption); }
+.atlas-finance .chart-negative { background:var(--spring-danger); }
+
+/* 商品目录是一列货架签。图片区和编辑区之间保留明确的边界。 */
+.atlas-stock .list .card { padding:16px 12px; margin:0; border:0; border-bottom:1px solid var(--atlas-rule); border-radius:0; }
+.atlas-stock .list .thumb, .atlas-stock .product-thumb {
+  background:var(--spring-canvas);
+  border:1px solid var(--atlas-rule);
+  border-radius:8px;
+}
+.atlas-stock .thumb.placeholder { background:var(--atlas-tint); color:var(--atlas-caption); }
+.atlas-stock .list .name, .atlas-stock .product-name { color:var(--atlas-ink); font-weight:500; }
+.atlas-stock .list .card .action { padding-top:12px; border-color:var(--atlas-rule); }
+.atlas-stock .tag.stock { color:var(--atlas-ink); background:var(--atlas-tint); font-weight:500; }
+.atlas-stock .product-edit-group, .atlas-stock .inventory-operation-card, .atlas-stock .inventory-loss-entry,
+.atlas-stock .product-choice-panel, .atlas-stock .inventory-summary {
+  background:var(--atlas-card);
+  color:var(--atlas-ink);
+  border:1px solid var(--atlas-rule);
+  border-radius:10px;
+}
+.atlas-stock .product-section-title, .atlas-stock .inventory-stock-number,
+.atlas-stock .quick-price-current { color:var(--atlas-ink); }
+.atlas-stock .inventory-summary { padding:14px; }
+.atlas-stock .stock-adjustment { flex:1; min-width:0; }
+.atlas-stock .stock-preview-line { display:flex; align-items:center; flex-wrap:wrap; gap:2px 8px; }
+.atlas-stock .stock-rails { flex:none; width:42px; }
+.atlas-stock .stock-before, .atlas-stock .stock-after { height:4px; border-radius:1px; }
+.atlas-stock .stock-before { background:var(--atlas-caption); }
+.atlas-stock .stock-after { background:var(--atlas-action); margin-top:3px; }
+.atlas-stock .inventory-change-line { color:var(--atlas-caption); }
+.atlas-stock .preset-row, .atlas-stock .pkg-row-wrap { border-color:var(--atlas-rule); }
+
+/* 人员档案以姓名为入口，经营数据排在身份信息之后。 */
+.atlas-people .profile-header { border:1px solid var(--atlas-rule); border-radius:8px; background:var(--atlas-tint); }
+.atlas-people .profile-header .name, .atlas-people .profile-header .value { color:var(--atlas-ink); }
+.atlas-people .avatar { border-radius:12px; background:var(--atlas-tint); color:var(--atlas-action); border:1px solid var(--atlas-rule); }
+.atlas-people .profile-header .avatar { background:var(--atlas-card); }
+.atlas-people .avatar { border-bottom:3px solid var(--identity-mark,var(--atlas-action)); }
+.atlas-people .badge.level, .atlas-people .badge.perf { color:var(--atlas-ink); background:var(--atlas-card); border-bottom:2px solid var(--identity-mark,var(--atlas-rule)); }
+.atlas-people .badge { color:var(--atlas-ink); background:var(--atlas-tint); }
+.atlas-people .badge.act-active, .atlas-people .badge.on { color:var(--atlas-action); background:var(--atlas-tint); }
+.atlas-people .badge.act-sleeping, .atlas-people .badge.act-lost { background:var(--spring-warn-bg); color:var(--spring-warn); }
+.atlas-people .badge.act-new { background:var(--atlas-tint); color:var(--atlas-action); }
+.atlas-people .name-row .badge.type, .atlas-people .name-row .badge.role { color:var(--atlas-action); background:var(--atlas-tint); }
+.atlas-people .staff-name, .atlas-people .customer-name { font-size:17px; font-weight:500; color:var(--atlas-ink); }
+.atlas-people .record-item, .atlas-people .order-item, .atlas-people .asset-item, .atlas-people .card-actions { border-color:var(--atlas-rule); }
+.atlas-people .stat-row, .atlas-people .metric-grid { border-radius:0; background:transparent; }
+.atlas-people .stat-label, .atlas-people .metric-label, .atlas-people .customer-phone,
+.atlas-people .staff-phone { color:var(--atlas-caption); }
+
+/* 办理页用同一条轨道标示顺序。当前和已完成除了颜色以外还有形状差异。 */
+.station-atlas .station-steps { display:flex; align-items:flex-start; margin:12px 0 16px; }
+.station-atlas .station-step { position:relative; display:flex; flex:1; flex-direction:column; align-items:center; gap:6px; min-width:0; color:var(--atlas-caption); font-size:13px; text-align:center; }
+.station-atlas .station-step::before { content:""; position:absolute; top:8px; width:100%; left:-50%; height:1px; background:var(--atlas-rule); }
+.station-atlas .station-step:first-child::before { display:none; }
+.station-atlas .step-node { box-sizing:border-box; position:relative; z-index:1; width:16px; height:16px; border:1px solid var(--atlas-rule); border-radius:50%; background:var(--atlas-card); }
+.station-atlas .step-recorded .step-node { background:var(--atlas-tint); border-color:var(--atlas-action); }
+.station-atlas .step-recorded .step-node::after { content:""; position:absolute; top:2px; left:5px; width:3px; height:7px; border:solid var(--atlas-action); border-width:0 2px 2px 0; transform:rotate(45deg); }
+.station-atlas .step-current .step-node { border:4px solid var(--atlas-action); }
+.station-atlas .step-current { color:var(--atlas-ink); font-weight:500; }
+.atlas-case .sheet-heading, .atlas-case .arrangement-card, .atlas-case .sheet-summary { border-color:var(--atlas-rule); }
+.atlas-case .sheet-summary, .atlas-form .summary { background:var(--atlas-tint); }
+.atlas-case .sheet-summary { padding:12px; border:1px solid var(--atlas-rule); border-radius:10px; }
+.atlas-case .sheet-summary .sheet-amount { margin:8px 0; }
+.atlas-form .af2-icon-tile { background:var(--atlas-tint); border-radius:10px; }
+.atlas-case .selected-card { outline:2px solid var(--atlas-action); outline-offset:-2px; }
+.atlas-form .field-label, .atlas-form .form-label { color:var(--atlas-ink); font-weight:500; }
+.atlas-form .field, .atlas-form .form-group { margin-top:16px; }
+
+.atlas-dispatch .metric-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1px; background:var(--atlas-rule); border:1px solid var(--atlas-rule); border-radius:10px; overflow:hidden; }
+.atlas-dispatch .metric-grid .metric-card { box-sizing:border-box; width:100%; min-width:0; padding:12px; margin:0; border:0; border-radius:0; background:var(--atlas-card); }
+.atlas-dispatch .metric-label, .atlas-dispatch .delta-prev { color:var(--atlas-caption); }
+.atlas-dispatch .metric-value { color:var(--atlas-ink); }
+.atlas-dispatch .order-card .order-address { margin:6px 0 8px; color:var(--atlas-ink); font-size:19px; font-weight:500; line-height:1.4; overflow-wrap:anywhere; }
+.atlas-dispatch .order-card .order-deadline { color:var(--atlas-action); font-weight:500; margin-left:auto; }
+.atlas-dispatch .customer-info, .atlas-dispatch .product-info { min-width:0; }
+.atlas-dispatch .order-card .card-header { flex-wrap:wrap; border-color:var(--atlas-rule); }
+.atlas-dispatch .order-card .order-time { margin-left:auto; color:var(--atlas-caption); }
+.atlas-dispatch .order-card .order-collect { color:var(--spring-warn); }
+.atlas-dispatch .v2-management-overview { background:transparent; border:0; border-bottom:1px solid var(--atlas-rule); border-radius:0; padding:8px 0 14px; min-height:0; }
+.atlas-dispatch .v2-management-title { font-size:22px; font-weight:500; color:var(--atlas-ink); }
+.atlas-dispatch .management-grid { background:var(--atlas-card); border:1px solid var(--atlas-rule); border-radius:12px; gap:0; overflow:hidden; }
+.atlas-dispatch .management-grid .management-tile { background:var(--atlas-card); border:0; border-bottom:1px solid var(--atlas-rule); border-radius:0; box-shadow:none; }
+.atlas-dispatch .management-grid .management-tile:nth-child(odd) { border-right:1px solid var(--atlas-rule); }
+.atlas-dispatch .management-grid .management-tile:nth-last-child(-n+2) { border-bottom:0; }
+.atlas-dispatch .pending-cards, .atlas-dispatch .group-toggle, .atlas-dispatch .management-list,
+.atlas-dispatch .management-list .management-tile { background:var(--atlas-card); border-color:var(--atlas-rule); }
+.atlas-dispatch .pending-cards .pending-card { background:var(--atlas-card); border-color:var(--atlas-rule); }
+.atlas-dispatch .pending-card .entry-title, .atlas-dispatch .pending-card .pending-value,
+.atlas-dispatch .tile-label { color:var(--atlas-ink); }
+.atlas-dispatch .pending-card .entry-unknown { color:var(--atlas-caption); }
+.atlas-dispatch .pending-card .entry-desc { color:var(--atlas-action); }
+.atlas-dispatch .management-tile.v2-dashboard { background:var(--atlas-tint); border-color:var(--atlas-rule); }
+.atlas-dispatch .tab-badge { color:var(--atlas-ink); background:var(--atlas-tint); }
+.atlas-dispatch .task-row text.card-amount { color:var(--atlas-ink); }
+.atlas-dispatch .task-row text.card-action, .atlas-dispatch .order-detail-cue, .atlas-dispatch .v2-dashboard-arrow,
+.atlas-case .card-foot text:last-child, .atlas-case .claim-status, .atlas-case .adjust-type,
+.atlas-case .info-row .value.strong, .atlas-case .row .value.strong, .atlas-case .info-row .qty,
+.atlas-people .badge.type, .atlas-people .badge.role, .atlas-people .tags .tag,
+.atlas-people .metric .metric-value, .atlas-people .asset-item-qty, .atlas-people .order-item .order-amount,
+.atlas-stock .hint-actions .link, .atlas-stock .name-row .tag.on, .atlas-stock .name-row .tag.platform,
+.atlas-stock .tags .tag.ticket, .atlas-stock .change-product, .atlas-finance .period-action,
+.atlas-form .hours-unit { color:var(--atlas-action); }
+.atlas-case .ex-heading .ex-tag-pending { background:var(--spring-warn-bg); color:var(--spring-warn); }
+.station-atlas .settings-section-nav .af-choice, .station-atlas .settings-section-nav .af-choice__face {
+  background:var(--atlas-card);
+  color:var(--atlas-action);
+}
+.station-atlas .settings-section-nav .af-choice--selected .af-choice__face { background:var(--atlas-tint); }
+
+/* 名单、流水的外层已经构成一组，重复项只在底部保留分隔线。 */
+.atlas-people .customer-list .customer-card,
+.atlas-people .staff-card,
+.atlas-finance .receivable-customer,
+.atlas-finance .record-card,
+.atlas-case .claim-card.claim-select {
+  margin:0;
+  border:0;
+  border-bottom:1px solid var(--atlas-rule);
+  border-radius:0;
+}
+.atlas-people .profile-header .name, .atlas-case .customer-name,
+.atlas-case .ex-heading .ex-cat, .atlas-form .station-name {
+  color:var(--atlas-ink);
+  font-weight:500;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.atlas-finance .amount-row .amount, .atlas-finance .row-amount,
+.atlas-case .money-summary, .atlas-case .claim-select .claim-amount {
+  text-align:right;
+  font-variant-numeric:tabular-nums lining-nums;
+}
+.atlas-finance .receivable-overview .receivable-amount,
+.atlas-finance .hero-profit .hero-num {
+  color:var(--atlas-action);
+  font-weight:500;
+  font-size:30px;
+  line-height:1.3;
+}
+.atlas-finance .receivable-overview .receivable-aux,
+.atlas-finance .slip-hero .slip-hero-amount {
+  font-size:21px;
+  font-weight:500;
+}
+.atlas-case .refund-progress {
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px 16px;
+  padding:8px 0;
+  color:var(--atlas-ink);
+}
+.atlas-case .claim-material, .atlas-case .record-number,
+.atlas-stock .list .sub, .atlas-form .field-hint {
+  color:var(--atlas-caption);
+  line-height:1.6;
+}
+.atlas-form .form-input, .atlas-form .field-input, .atlas-form .picker-value,
+.atlas-stock .product-choice-field {
+  min-height:44px;
+  box-sizing:border-box;
+}
+.atlas-dispatch .order-card.station-order-current {
+  margin:0 0 12px;
+  border-radius:8px;
+  background:var(--atlas-tint);
+}
+.atlas-dispatch .order-card.station-order-record {
+  margin:0;
+  border:0;
+  border-bottom:1px solid var(--atlas-rule);
+  border-radius:0;
+}
+.atlas-dispatch .station-order-record .order-address {
+  color:var(--atlas-ink);
+  font-size:16px;
+}
+.atlas-dispatch .order-card .customer-name, .atlas-dispatch .order-payment,
+.atlas-dispatch .order-assignment { font-weight:400; }
+.atlas-dispatch .order-card .order-amount, .atlas-dispatch .order-collect { font-weight:500; }
+.atlas-dispatch .metric-card .metric-value { font-size:24px; font-weight:500; }

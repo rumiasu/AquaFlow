@@ -44,6 +44,50 @@ class CaseHandlingIntegrationTest extends AbstractIntegrationTest {
   try{var a=pool.submit(()->{start.await();return post("/api/feedback/"+feedback+"/reply",manager,body("race-a",0)).code();});var b=pool.submit(()->{start.await();return post("/api/feedback/"+feedback+"/close",manager,body("race-b",0)).code();});start.countDown();assertEquals(1,a.get(20,TimeUnit.SECONDS)+b.get(20,TimeUnit.SECONDS));assertEquals(1,jdbc.queryForObject("select count(*) from case_handling_action",Integer.class));}
   catch(Exception failure){throw new RuntimeException(failure);}finally{pool.shutdownNow();}
  }
+ @Test void fieldProblemUsesOrderSnapshotAndDoesNotProjectBarrelQuantities(){seed();
+  String url="/api/manager/exceptions/"+exception+"/resolution";
+  jdbc.update("update orders set receiver_phone='13800000001',payment_status=2 where id=(select order_id from order_barrel_exception where id=?)",exception);
+  jdbc.update("update order_barrel_exception set type='DELIVERY_PROBLEM',staff_note='地址找不到：门牌和地图不同' where id=?",exception);
+  var view=get(url,manager).data();
+  assertEquals("地址问题",view.path("subjectCategory").asText());
+  assertEquals("13800000001",view.path("receiverPhone").asText());
+  assertFalse(view.has("barrelDifference"));assertFalse(view.has("currentOwed"));
+  for (String[] sample : new String[][]{{"其他：地址找不到","其他"},{"客户不接电话","电话未接通"},
+          {"电话未接通：送前联系","电话未接通"},{"未找到送达地址：东门","地址问题"}}) {
+   jdbc.update("update order_barrel_exception set staff_note=? where id=?",sample[0],exception);
+   var report=get(url,manager).data();
+   assertEquals(sample[1],report.path("subjectCategory").asText());
+   assertEquals(sample[0],report.path("subjectText").asText());
+   if ("其他".equals(sample[1])) assertFalse(report.has("receiverPhone"));
+   else assertEquals("13800000001",report.path("receiverPhone").asText());
+   assertFalse(report.has("barrelDifference"));assertFalse(report.has("currentOwed"));
+  }
+  assertEquals(1,get(url,stranger).code());
+  jdbc.update("update orders set delivery_station_id=? where id=(select order_id from order_barrel_exception where id=?)",createStation("另一个履约站"),exception);
+  view=get(url,manager).data();
+  assertFalse(view.has("receiverPhone"));assertTrue(view.path("orderId").isNull());
+ }
+ @Test void ordinaryOutcomesRemainDistinctAndBindIdempotencyToTheChoice(){seed();
+  String url="/api/manager/exceptions/"+exception;
+  String resolved=body("same-decision",0).replace("{","{\"outcome\":\"RESOLVED\",");
+  String noAction=resolved.replace("RESOLVED","NO_ACTION");
+  assertEquals("RESOLVED",post(url+"/resolve",manager,resolved).data().path("action").asText());
+  assertEquals(0,post(url+"/resolve",manager,resolved).code());
+  assertEquals(1,post(url+"/resolve",manager,noAction).code());
+  assertEquals("已解决",get(url+"/resolution",manager).data().path("statusText").asText());
+  long second=insert("insert into order_barrel_exception(order_id,customer_id,station_id,category,delivery_qty,return_qty,discrepancy,status) select order_id,customer_id,station_id,'RETURN_DAMAGE',0,0,0,'STAFF_RECORDED' from order_barrel_exception where id=?",exception);
+  assertEquals("NO_ACTION",post("/api/manager/exceptions/"+second+"/resolve",manager,noAction).data().path("action").asText());
+  assertEquals("误报／无需处理",get("/api/manager/exceptions/"+second+"/resolution",manager).data().path("statusText").asText());
+  assertEquals(0,intOf("select count(*) from payment_record"));
+  assertEquals(0,intOf("select count(*) from barrel_record"));
+ }
+ @Test void refusedGoodsCannotEnterTheFinancialRefusalAction(){seed();
+  jdbc.update("update order_barrel_exception set category='RETURN_REFUSE' where id=?",exception);
+  String url="/api/manager/exceptions/"+exception;
+  assertFalse(get(url+"/resolution",manager).data().path("canContinueRefusal").asBoolean());
+  assertEquals(1,post(url+"/write-off",manager,"{}").code());
+  assertEquals("STAFF_RECORDED",get(url+"/resolution",manager).data().path("status").asText());
+ }
  @Test void evidenceSqlFailureRollsBackExceptionStatus(){seed();
   jdbc.execute("create trigger case_handling_fail before insert on case_handling_action for each row SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic evidence failure'");
   try{assertNotEquals(0,post("/api/manager/exceptions/"+exception+"/resolve",manager,body("failure-rollback",0)).code());assertEquals("STAFF_RECORDED",jdbc.queryForObject("select status from order_barrel_exception where id=?",String.class,exception));assertEquals(0,jdbc.queryForObject("select count(*) from case_handling_action",Integer.class));}

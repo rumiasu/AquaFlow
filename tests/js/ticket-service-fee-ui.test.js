@@ -22,8 +22,16 @@ test('fee channel is part of immutable order intent, with original request retai
 })
 test('customer quote exposes one-off delivery credit and separate actual fee methods',()=>{
  const page=loadPage('miniapp-user/pages/order/create.js',{wx:createWx(),app:createApp()})
- const rows=renderElements(parseWxml(read('miniapp-user/pages/order/create.wxml')),{...page.data,loading:false,isTicketPay:true,ticketPay:{fullyCovered:true,hint:'水票仅抵水费；楼层费另收'},ticketDeliveryCredit:3,ticketDeliveryCreditText:'3.00',ticketFeeAmount:4,ticketFeePaymentMethod:2,ticketFeeMethods:[{id:1,name:'当前线上付款',enabled:true},{id:2,name:'货到付款',enabled:true}]},{includeText:true})
+ const tree=parseWxml(read('miniapp-user/pages/order/create.wxml'))
+ const quote={...page.data,loading:false,quoteReady:true,isTicketPay:true,ticketCoverText:'使用 2 张水票 · 抵扣 ¥44.00',ticketPay:{fullyCovered:true,hint:'水票仅抵水费；楼层费另收'},ticketDeliveryCredit:3,ticketDeliveryCreditText:'3.00',ticketFeeAmount:4,ticketFeePaymentMethod:2,ticketFeeMethods:[{id:1,name:'当前线上付款',enabled:true},{id:2,name:'货到付款',enabled:true}]}
+ const rows=renderElements(tree,quote,{includeText:true})
  assert(rows.some(n=>n.text.includes('楼层费另收')));assert.equal(rows.filter(n=>n.attrs.bindtap==='onPickTicketFeeMethod').length,2)
+ assert(rows.some(n=>n.className==='spring-ticket-label' && n.text===quote.ticketCoverText))
+ for(const stale of [{quoteReady:false},{quoteLoading:true},{quoteError:'报价未核实'},{ticketPay:{fullyCovered:false}}]){
+   const projected=renderElements(tree,{...quote,...stale},{includeText:true})
+   assert(!projected.some(n=>n.className==='spring-ticket-label'))
+   assert(!projected.some(n=>n.attrs.bindtap==='onPickTicketFeeMethod'))
+ }
  page.setData({submitting:false,submitState:'unknown',ticketFeeMethods:[{id:1,enabled:true}],ticketFeePaymentMethod:2});page.refreshQuote=()=>{throw Error('must retain unknown request')};page.onPickTicketFeeMethod({currentTarget:{dataset:{id:1}}});assert.equal(page.data.ticketFeePaymentMethod,2)
 })
 test('read-only water refund permits zero cash and sends exact confirmed ticket quantity',async()=>{

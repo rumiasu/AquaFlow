@@ -1,6 +1,6 @@
-<view class="container">
+<view class="approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-form">
   <!-- 隐私授权弹窗：本页用 wx.chooseImage 传调整凭证，必须渲染（原因见 components/PrivacyPopup/index.js 文件头） -->
-  <privacy-popup />
+  <privacy-popup appearance="{{appearance}}" />
   <view class="denied" wx:if="{{denied}}">
     <text>资产调整仅站长可操作</text>
   </view>
@@ -15,7 +15,7 @@
     <view class="card">
       <view class="card-title">调整信息</view>
       <view class="field-hint"><text>未提交的编辑内容仅在本页保留。</text></view>
-      <view class="field-hint"><text>本页用于依据已核实事实订正资产。撤销已有调整请先查看原单的撤销条件；另建相反调整不能保证恢复原批次的金额及收款来源。</text></view>
+      <view class="field-hint"><text>请按已核实的凭据调整。要撤销上次调整，请打开原单核对金额和收款来源。</text></view>
 
       <view class="field">
         <text class="field-label">调整类型<text class="required">*</text></text>
@@ -55,7 +55,7 @@
           <view class="af-choice b3-on-over-sign {{overSign === 1 ? 'af-choice--selected' : ''}}" bindtap="onOverSign" data-sign="1"><view class="af-choice__face"><text>补记欠桶（欠桶 +{{form.qty || '—'}}）</text></view></view>
           <view class="af-choice b3-on-over-sign {{overSign === -1 ? 'af-choice--selected' : ''}}" bindtap="onOverSign" data-sign="-1"><view class="af-choice__face"><text>核销欠桶（欠桶 -{{form.qty || '—'}}）</text></view></view>
         </view>
-        <view class="field-hint"><text>欠桶为正=客户欠本站桶；负=客户多还的桶寄存在本站（合法状态）。</text></view>
+        <view class="field-hint"><text>正数表示客户还欠几个桶，负数表示客户多还了几个桶、暂存在本站。</text></view>
       </view>
 
       <view class="field" wx:if="{{option && option.needAmount}}">
@@ -67,7 +67,7 @@
         <text class="field-label">补录单价(元/个)</text>
         <input class="field-input" type="digit" value="{{form.unitPrice}}" placeholder="留空表示按商品当前押金推断" bindinput="onUnitPriceInput" />
         <view class="field-hint">
-          <text>留空将按商品当前押金记账，退款时需二次确认（批次会被标记为推断单价）。</text>
+          <text>留空时按商品当前押金记账，标为估算单价。退款前还需核对原款。</text>
         </view>
       </view>
 
@@ -81,7 +81,7 @@
         <view class="evidence-row">
           <view class="evidence-item" wx:for="{{evidenceList}}" wx:key="*this">
             <view class="evidence-img ui-proof-frame" ><image src="{{item}}" mode="aspectFill" data-index="{{index}}" bindtap="onPreviewEvidence" style="width:100%;height:100%;" binderror="onDisplayImageError" data-src="{{item}}" wx:if="{{!displayImageErrors[item]}}" /><view class="ui-image-fallback" wx:else bindtap="onPreviewEvidence" data-index="{{index}}">图片暂无法显示，点此预览原图</view></view>
-            <view class="af-action af-action--quiet b3-on-remove-evidence" data-index="{{index}}" catchtap="onRemoveEvidence"><view class="af-action__face">×</view></view>
+            <button class="evidence-del b3-on-remove-evidence" aria-label="删除这张证据图" data-index="{{index}}" catchtap="onRemoveEvidence"><text>×</text></button>
           </view>
           <view class="af-action af-action--quiet b3-on-choose-evidence" wx:if="{{evidenceList.length < 3}}" bindtap="onChooseEvidence"><view class="af-action__face"><text>{{uploading ? '上传中...' : '+ 添加'}}</text></view></view>
         </view>
@@ -125,7 +125,7 @@
   </block>
 </view>
 
-<view wx:if="{{uploadRecoveryCases.length || uploadRecoveryReadFailed}}" class="upload-recovery-panel">
+<view wx:if="{{uploadRecoveryCases.length || uploadRecoveryReadFailed}}" class="approved-ui upload-recovery-panel spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-form atlas-overlay">
   <button size="mini" bindtap="onToggleUploadRecovery" class="af-action af-action--quiet b3-on-toggle-upload-recovery" hover-class="af-action--pressed"><view class="af-action__face">{{uploadRecoveryReadFailed ? '图片异常记录读取失败' : '图片上传异常（' + uploadRecoveryCases.length + '）'}} · {{uploadRecoveryExpanded ? '收起' : '查看'}}</view></button>
   <block wx:if="{{uploadRecoveryExpanded}}">
   <text wx:if="{{uploadRecoveryReadFailed}}">记录暂时无法读取，请先核实图片</text>
@@ -137,4 +137,4 @@
   <button size="mini" bindtap="onUploadNewDraft" class="af-action af-action--quiet b3-on-upload-new-draft" hover-class="af-action--pressed"><view class="af-action__face">另开独立图片草稿</view></button>
   </block>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

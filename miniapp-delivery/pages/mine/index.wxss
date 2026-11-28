@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 .container {
   background: var(--bg-color);
   min-height: 100vh;
@@ -39,7 +40,7 @@
 
 .nickname {
   font-size: 36rpx;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -119,7 +120,7 @@
 }
 .manager-entry-title {
   font-size: 30rpx;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--primary-color);
 }
 .manager-entry-desc {
@@ -130,7 +131,7 @@
 
 .manager-entry-arrow {
   font-size: 26rpx;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--primary-color);
   padding: 12rpx 24rpx;
   background: rgba(255, 213, 79, 0.18);
@@ -226,7 +227,7 @@
 
 .stats-value {
   font-size: 40rpx;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--primary-color);
   display: block;
   margin-bottom: 8rpx;
@@ -289,7 +290,7 @@
 }
 .section-title {
   font-size: 30rpx;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 .section-link {
@@ -321,7 +322,7 @@
 }
 .station-name {
   font-size: 32rpx;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--primary-color);
 }
 .station-address {
@@ -383,7 +384,7 @@
 }
 .mgmt-tab.active {
   color: var(--primary-color);
-  font-weight: 700;
+  font-weight: 600;
 }
 .mgmt-tab.active::after {
   content: '';
@@ -682,7 +683,7 @@
 .role-stat-current .stats-value { color:var(--af2-ink); }
 .role-stat-physical .stats-value:not(.stats-warn) { color:var(--af2-ink); }
 .personal-shortcuts { margin:16px; }
-.personal-shortcuts-heading { display:block; margin:0 0 8px; font-size:15px; line-height:23px; font-weight:600; color:var(--af2-ink); }
+.personal-shortcuts-heading { display:block; margin:0 0 8px; font-size:17px; line-height:24px; font-weight:600; color:var(--af2-ink); }
 .personal-shortcuts-grid { display:flex; flex-wrap:wrap; gap:8px; }
 .personal-shortcut { display:flex; flex:1 1 104px; flex-direction:row; align-items:center; justify-content:center; gap:6px; min-width:104px; min-height:56px; padding:8px 6px; box-sizing:border-box; border-radius:12px; }
 .personal-shortcut text { font-size:15px; line-height:23px; text-align:center; white-space:normal; overflow-wrap:anywhere; }
@@ -743,3 +744,23 @@
 .b2-d11 .stats-item { min-width:0; }
 .b2-d11 .menu-list { box-shadow:none; }
 @media(max-width:340px) { .b2-d11 .stats-row { flex-wrap:wrap; gap:16rpx; } .b2-d11 .stats-item { flex:1 1 150rpx; } }
+
+.b2-d11.spring-ui { color:var(--spring-ink); background:var(--spring-canvas); }
+.b2-d11 .header { background:var(--spring-soft); border-bottom:1px solid var(--spring-line); }
+.b2-d11 .avatar { border-radius:12px; }
+.b2-d11 .nickname { color:var(--spring-ink); font-size:22px; font-weight:500; }
+.b2-d11 .bind-text { color:var(--spring-muted); }
+.b2-d11 .manager-entry-card.v2-manager-entry { color:var(--spring-ink); background:var(--spring-card); border:1px solid var(--spring-line); border-left:3px solid var(--spring-jade); border-radius:4px; }
+.b2-d11 .stats-card { border:1px solid var(--spring-line); background:var(--spring-card); border-radius:4px; }
+.b2-d11 .stats-value { font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; }
+.b2-d11 .stats-link,.b2-d11 .manager-entry-arrow { color:var(--spring-jade); }
+.b2-d11 .personal-shortcut,.b2-d11 .section-card,.b2-d11 .menu-list,.b2-d11 .bind-action-card { color:var(--spring-ink); background:var(--spring-card); border:1px solid var(--spring-line); border-radius:4px; box-shadow:none; }
+.b2-d11 .b2-logout { background:transparent; color:var(--spring-muted); border-color:var(--spring-line); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .header { background: var(--spring-card); border: 0; box-shadow: none; }
+.approved-ui .stats-card { background: var(--spring-soft); border: 1px solid var(--spring-line); border-radius: 8px; box-shadow: none; }
+.approved-ui .stats-heading { font-size: 14px; }
+.approved-ui .stats-value { color: var(--spring-link); font-weight: 750; }
+.approved-ui .personal-shortcuts-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.approved-ui .personal-shortcut { display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 8px 10px; min-height: 54px; background: var(--spring-soft); border-radius: 8px; }

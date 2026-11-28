@@ -47,12 +47,21 @@ public interface OrderBarrelExceptionMapper {
     void insert(OrderBarrelException exception);
 
     // 只返回本人现场反馈，且记录站和订单当前履约站都属于当前站。历史站点不明时宁可不显示。
-    @Select("select e.id, e.order_id, e.staff_note, e.status, e.created_at, e.decided_at, e.executed_at " +
+    String MY_RECEIPTS = "select e.id, e.order_id, e.staff_note, e.status, e.created_at, e.decided_at, e.executed_at " +
             "from order_barrel_exception e join orders o on o.id=e.order_id " +
             "where e.type='DELIVERY_PROBLEM' and e.delivery_staff_id=#{staffId} " +
-            "and e.station_id=#{stationId} and coalesce(o.delivery_station_id,o.station_id)=#{stationId} " +
-            "order by e.created_at desc, e.id desc limit 100")
+            "and e.station_id=#{stationId} and coalesce(o.delivery_station_id,o.station_id)=#{stationId} ";
+    @Select(MY_RECEIPTS + "order by e.created_at desc, e.id desc limit 100")
     List<OrderBarrelException> listMyDeliveryProblems(@Param("staffId") Long staffId, @Param("stationId") Long stationId);
+
+    @Select(MY_RECEIPTS + "and e.order_id=#{orderId} and e.category='OTHER' and e.staff_note like '部分收款待核实：本单累计实收 ¥%' " +
+            "order by e.created_at desc, e.id desc limit 1")
+    List<OrderBarrelException> lastMyPartialCash(@Param("staffId") Long staffId, @Param("stationId") Long stationId,
+                                                @Param("orderId") Long orderId);
+
+    @Select(MY_RECEIPTS + "and (e.status is null or e.status not in ('EXECUTED','IGNORED','RETURNED','VERIFIED')) " +
+            "order by e.created_at desc,e.id desc")
+    List<OrderBarrelException> openMyDeliveryProblems(@Param("staffId") Long staffId, @Param("stationId") Long stationId);
 
     @Select("select * from order_barrel_exception where id = #{id}")
     OrderBarrelException getById(@Param("id") Long id);

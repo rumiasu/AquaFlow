@@ -1,6 +1,7 @@
-<view class="container">
+<view class="approved-ui container customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-reading">
   <view class="about-section">
     <view class="logo-section">
+      <image class="about-ripple-art" src="/assets/ui/commercial/about-water-ripple.webp" mode="aspectFit" aria-hidden="true" />
       <image class="logo" src="/assets/logo/aiquan-mark.png" mode="aspectFit"></image>
       <view class="af-brand-wordmark"><text class="af-brand-name">艾泉</text><text class="af-brand-english">AquaFlow</text></view>
       <text class="af-brand-function">订水</text>
@@ -30,4 +31,4 @@
     <button wx:if="{{accountHistoryError}}" class="af-action af-action--quiet" bindtap="onRetryAccountHistory"><text class="af-action__face">重新查询</text></button>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

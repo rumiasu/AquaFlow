@@ -9,6 +9,8 @@ const copy = value => JSON.parse(JSON.stringify(value))
 // 草稿只保留可认领资产，旧实物字段不转成 0，也不推算成我的桶。
 const assetItems = rows => rows.map(row => { const item = { ...row }; delete item.held; return item })
 const selectorItems = (catalog, rows) => catalog.map(p => ({ id: p.id, name: p.name, spec: p.spec, image: p.imageUrl, priceText: rows.some(r => r.productId === p.id) ? '再点可取消' : '添加到清单', selected: rows.some(r => r.productId === p.id) }))
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   data: { claimView: 'apply', showClaimGuide: false, claimGuideImageFailed: false, showCatalog: false, expandedRecord: null, loading: false, ready: false, error: '', notice: '', stations: [], stationsError: '', stationId: null,
     stationName: '请选择认领水站', catalog: [], selectorCatalog: [], catalogReady: false, productIndex: -1, records: [],
@@ -17,6 +19,7 @@ Page({
   onClaimGuideImageError() { this.setData({ claimGuideImageFailed: true }) },
   onLoad(options) { this._initialStation = claim.id(options && options.stationId) },
   onShow() {
+    appearance.show(this)
     if (this._unloaded) return
     const app = getApp(), session = captureSession(), customer = claim.id(session.customerId)
     const owner = app.globalData.isLogin && customer ? 'customer:' + customer : null
@@ -51,8 +54,8 @@ Page({
   },
   current(c) { return !!c && !this._hidden && !this._unloaded && c.actor === this._actor && c.station === this._stationId
     && c.epoch === this._epoch && isCurrentSession(c.session) && (c.read == null || c.read === this._read) },
-  onHide() { this._hidden = true; this._epoch = (this._epoch || 0) + 1 },
-  onUnload() { this.onHide(); this._unloaded = true },
+  onHide() { appearance.hide(this); this._hidden = true; this._epoch = (this._epoch || 0) + 1 },
+  onUnload() { appearance.hide(this); this.onHide(); this._unloaded = true },
   async loadStations() {
     const c = this.context(), sequence = this._stationRead = (this._stationRead || 0) + 1
     try {

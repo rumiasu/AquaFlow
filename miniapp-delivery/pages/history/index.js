@@ -17,8 +17,20 @@ function productView(order) {
 }
 function validId(value) { return /^[1-9][0-9]*$/.test(String(value)) }
 function validTime(value) { return value == null || value === '' || (typeof value === 'string' && Number.isFinite(new Date(value).getTime())) }
+function withDeliveryDays(orders) {
+  let previousDay
+  return orders.map(order => {
+    const day = typeof order.deliveryTime === 'string' && validTime(order.deliveryTime) ? order.deliveryTime.slice(0, 10) : '送达日期待核实'
+    const deliveryDayHeading = day === previousDay ? '' : day
+    previousDay = day
+    return { ...order, deliveryDayHeading }
+  })
+}
+
+const appearance = require('../../utils/spring-appearance')
 
 Page({
+  onHide() { appearance.hide(this) },
   data: { emptyImageFailed: false, orders: [], loading: true, loaded: false, error: '', loadingMore: false, moreError: '', hasMore: false },
 
   // A missing empty-state illustration must not change list loading or access.
@@ -26,7 +38,7 @@ Page({
 
   onLoad() { this._unloaded = false },
   // 2026-10-02：首屏只在 onShow 读取，重试也走同一访问守卫。
-  onShow() { return this.loadData() },
+  onShow() { appearance.show(this); return this.loadData() },
   onRetry() { return this.loadData() },
   _context() {
     const app = getApp(), u = app.globalData.userInfo || wx.getStorageSync(STORAGE_KEYS.USER_INFO) || {}
@@ -58,7 +70,7 @@ Page({
       const page = this._readPage(res)
       this._cursor = page.cursor
       const orders = page.rows.map(order => ({ ...order, ...productView(order), createTime: this.formatTime(order.createTime) }))
-      this.setData({ orders, loaded: true, hasMore: !!page.cursor })
+      this.setData({ orders: withDeliveryDays(orders), loaded: true, hasMore: !!page.cursor })
     } catch (err) {
       if (!this._current(version, context)) return
       const reason = err && typeof err.message === 'string' && err.message.trim() ? err.message : '暂时无法加载，请重试。'
@@ -100,7 +112,7 @@ Page({
       const seen = new Set(this.data.orders.map(row => String(row.id)))
       const next = page.rows.filter(row => !seen.has(String(row.id))).map(order => ({ ...order, ...productView(order), createTime: this.formatTime(order.createTime) }))
       this._cursor = page.cursor
-      this.setData({ orders: this.data.orders.concat(next), hasMore: !!page.cursor })
+      this.setData({ orders: withDeliveryDays(this.data.orders.concat(next)), hasMore: !!page.cursor })
     } catch (err) {
       if (this._current(version, context)) this.setData({ moreError: '加载更多失败，请重试。' })
     } finally {
@@ -118,6 +130,7 @@ Page({
     }
   },
   onUnload() {
+    appearance.hide(this)
     this._unloaded = true
     this._requestVersion = (this._requestVersion || 0) + 1
     this._pullVersion = (this._pullVersion || 0) + 1

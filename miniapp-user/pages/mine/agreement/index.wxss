@@ -1,7 +1,8 @@
+@import "../../../styles/commercial-review.wxss";
 /* 协议承载页（2026-10-07）：长文阅读优先 —— 大行距、单栏、无装饰 */
 .page {
   padding: 28rpx 28rpx calc(48rpx + env(safe-area-inset-bottom));
-  background: #fff;
+  background: var(--spring-card,#fff);
   min-height: 100vh;
   box-sizing: border-box;
 }
@@ -85,7 +86,7 @@
   line-height: 1.6;
 }
 
-.doc-notice button { min-height: 44px; padding: 18rpx 28rpx; font-size: 14px; line-height: 1.6; border-radius: var(--radius-sm); color: var(--primary-color); background: #fff; margin: 0; }
+.doc-notice button { min-height: 44px; padding: 18rpx 28rpx; font-size: 14px; line-height: 1.6; border-radius: var(--radius-sm); color: var(--primary-color); background: var(--spring-card,#fff); margin: 0; }
 .doc-heading { line-height: 1.5; }
 .doc-body { white-space: pre-wrap; word-break: break-all; }
 
@@ -104,3 +105,8 @@
 .doc-body { word-break:normal; overflow-wrap:anywhere; }
 .doc-notice-tag { color:var(--text-primary); }
 .doc-foot { background:var(--bg-gray); padding:24rpx; border:0; border-radius:var(--radius-sm); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .doc-head { background: var(--spring-soft); border-radius: 8px; padding: 16px; }
+.approved-ui .doc-heading { display: block; background: var(--spring-soft); border-left: 3px solid var(--spring-action); padding: 9px 12px; }
+.approved-ui .doc-section { background: var(--spring-card); border-radius: 8px; }

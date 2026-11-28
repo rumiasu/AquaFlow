@@ -16,8 +16,6 @@ import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -166,6 +164,7 @@ class ManagerPayrollCursorReadTest {
         configuration.addMapper(StaffPayrollMapper.class);
         Map<String, Object> params = new HashMap<>();
         params.put("stationId", station); params.put("beforeId", before); params.put("limit", limit);
+        params.put("status", null);
         return configuration.getMappedStatement(StaffPayrollMapper.class.getName() + ".listByStation")
                 .getBoundSql(params);
     }
@@ -177,8 +176,10 @@ class ManagerPayrollCursorReadTest {
                     assertEquals("listByStation", method.getName());
                     reads.incrementAndGet();
                     Long station = (Long) args[0]; int limit = (Integer) args[1];
-                    Long before = args.length > 2 ? (Long) args[2] : null;
+                    Long before = (Long) args[2];
+                    Integer status = (Integer) args[3];
                     return rows.stream().filter(p -> p.getStationId().equals(station))
+                            .filter(p -> status == null || status.equals(p.getStatus()))
                             .filter(p -> before == null || p.getId() < before)
                             .sorted(Comparator.comparing(StaffPayroll::getId).reversed()).limit(limit).toList();
                 });
@@ -189,22 +190,8 @@ class ManagerPayrollCursorReadTest {
         return factory.getProxy();
     }
 
-    @SuppressWarnings("unchecked")
     private Result<List<StaffPayroll>> list(ManagerPayrollController api, int limit, Long before) {
-        // The fallback runs the old method during the red baseline without changing production bytes.
-        try {
-            Method method;
-            try { method = ManagerPayrollController.class.getMethod("listPayrolls", int.class, Long.class); }
-            catch (NoSuchMethodException old) {
-                return (Result<List<StaffPayroll>>) ManagerPayrollController.class.getMethod("listPayrolls", int.class)
-                        .invoke(api, limit);
-            }
-            return (Result<List<StaffPayroll>>) method.invoke(api, limit, before);
-        } catch (InvocationTargetException wrapped) {
-            if (wrapped.getCause() instanceof RuntimeException cause) throw cause;
-            if (wrapped.getCause() instanceof Error cause) throw cause;
-            throw new AssertionError(wrapped.getCause());
-        } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
+        return api.listPayrolls(limit, before, false);
     }
 
     private void login(String role, Long station) {

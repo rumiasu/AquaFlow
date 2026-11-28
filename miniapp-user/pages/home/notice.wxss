@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 .container {
   background-color: var(--bg-color);
   min-height: 100vh;
@@ -5,7 +6,7 @@
 }
 
 .notice-detail {
-  background-color: #fff;
+  background-color: var(--spring-card,#fff);
   border-radius: var(--radius-md);
   padding: 32rpx;
   box-shadow: none;
@@ -40,7 +41,7 @@
 }
 
 /* 2026-10-02：失败状态常驻，刷新失败时旧记录不能冒充本次结果。 */
-.page-state { margin: 0 0 24rpx; padding: 28rpx; background: #fff; border-radius: 16rpx; text-align: left; }
+.page-state { margin: 0 0 24rpx; padding: 28rpx; background: var(--spring-card,#fff); border-radius: 16rpx; text-align: left; }
 .page-state-text { display: block; font-size: 28rpx; color: var(--text-regular); line-height: 1.6; }
 .page-state-error { color: var(--error-color); }
 .page-state-retry { margin-top: 20rpx; font-size: 28rpx; color: #fff; background: var(--primary-color);
@@ -78,3 +79,8 @@
 .page-state { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); }
 .page-state-error { color:var(--text-regular); }
 .notice-content { word-break:normal; overflow-wrap:anywhere; }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .notice-detail { background: var(--spring-card); border: 1px solid var(--spring-line); border-radius: 8px; margin-top: 14px; }
+.approved-ui .notice-title { font-size: 22px; font-weight: 700; }
+.approved-ui .notice-time { color: var(--spring-muted); }

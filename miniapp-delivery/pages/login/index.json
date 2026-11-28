@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "艾泉工作台",
+  "navigationBarTitleText": "员工登录",
   "usingComponents": {
     "icon": "/components/Icon/index"
   }

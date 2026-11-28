@@ -29,6 +29,8 @@ public interface DeliveryConsoleService {
     /** 派给我、还没接的单（待配送）。 */
     List<Orders> listAssignedToMe(Long staffId);
 
+    List<Map<String,Object>> transferCandidates(Long stationId, Long staffId);
+
     /** 我配送中的单。 */
     List<Orders> listDelivering(Long staffId);
 
@@ -46,6 +48,9 @@ public interface DeliveryConsoleService {
 
     /** 转给我的（待我确认的）单。 */
     List<Orders> listIncomingTransfers(Long staffId);
+
+    /** 员工端转让记录：只读本人在本站的已接收站内转让。 */
+    List<Map<String, Object>> listPersonalTransferHistory(Long stationId, Long staffId, boolean sent, boolean manager);
 
     /** 配送员「今日」看板四个数（完成数 / 配送中数 / 回桶数 / 待收款数）。 */
     Map<String, Object> todayStats(Long staffId, Long stationId);

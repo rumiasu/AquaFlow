@@ -114,7 +114,7 @@ class TicketPurchaseFenceTest {
     @Test void creationThenConfirmationFailureStillReturnsOriginalWhenClosing() {
         var purchase = new TicketAccountServiceImpl(); ReflectionTestUtils.setField(purchase,"deliveryBenefits",mock(TicketDeliveryBenefitService.class)); var catalog = mock(ProductMapper.class);
         ReflectionTestUtils.setField(purchase,"mockPolicy",mock(com.example.aquaflow.payment.MockPaymentPolicy.class));
-        var product = new Product(); product.setId(5L); product.setCategory(2); product.setTicketEnabled(1); product.setStatus(1);
+        var product = new Product(); product.setId(5L); product.setCategory(1); product.setTicketEnabled(1); product.setStatus(1);
         product.setTicketPrice(new BigDecimal("8.00")); var tiers = mock(TicketTierService.class);
         var inventory = mock(InventoryMapper.class);
         var selected = new com.example.aquaflow.entity.Inventory(); selected.setEnabled(1); selected.setTicketPrice(new BigDecimal("8.00"));

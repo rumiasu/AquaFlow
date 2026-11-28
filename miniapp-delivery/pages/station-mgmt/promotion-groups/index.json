@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "混款促销",
+  "usingComponents": {
+    "icon": "../../../components/Icon/index"
+  }
+}

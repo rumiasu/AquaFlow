@@ -15,11 +15,17 @@ const os = require('os')
 const { registryProblems, completion } = require('./suite-registry')
 
 const SUITES = [
-  { file: 'station-promotion-poster.test.js', name: 'saved price poster rendering and callbacks' },
+  { file: 'add-product-single-form.test.js', name: 'station single-form product creation' },
+  { file: 'inventory-promotion-entry.test.js', name: 'inventory promotion entry' },
+  { file: 'mixed-promotion-first-paint.test.js', name: 'mixed promotion first paint' },
+  { file: 'mixed-promotion-inventory-handoff.test.js', name: 'mixed promotion inventory handoff' },
   { file: 'station-promotion-functional.test.js', name: 'station promotion save and receipt safety' },
-  { file: 'station-delivery-hours.test.js', name: 'station opening hours and delivery minute precision' },
+  { file: 'station-promotion-poster.test.js', name: 'station poster amount, export and late rendering' },
+  { file: 'staff-mixed-promotion.test.js', name: '站长混款促销选品、分档、海报与代客下单' },
+  { file: 'promotion-entry-draft.test.js', name: '混款促销单品入口、分档草稿、结果核对与商品筛选' },
   { file: 'station-discovery.test.js', name: 'scoped station discovery, map city controls and stale context boundaries' },
   { file: 'customer-pending-return.test.js', name: 'customer return confirmation reminders and direct entry' },
+  { file: 'customer-workflow-links.test.js', name: 'customer list checkout, asset station links and return handoff' },
   { file: 'delivery-home-address-navigation.test.js', name: 'delivery home snapshot address and navigation' },
   { file: 'delivery-detail-address-navigation.test.js', name: 'delivery detail snapshot address and navigation' },
   { file: 'mine-barrel-stats.test.js', name: 'mine statistics use barrel quantities with scoped sources and unknown-state recovery' },
@@ -59,7 +65,9 @@ const SUITES = [
   { file: 'product-phone-feedback.test.js', name: 'product phone feedback' },
   { file: 'product-simple-upload.test.js', name: 'product simple upload' },
   { file: 'scene-retry.test.js', name: 'scene image retry' },
+  { file: 'spring-appearance.test.js', name: 'system light/dark switching, persisted overrides, and appearance entry' },
   { file: 'station-status-loading.test.js', name: 'station loading state' },
+  { file: 'station-delivery-hours.test.js', name: 'station delivery-hour drafts and saved status' },
   { file: 'ui-scene.test.js', name: 'UI scene fallback and signed reference' },
   { file: 'login-wordmark.test.js', name: 'approved login wordmark and readable fallback' },
   { file: 'packaging-subpackages.test.js', name: 'subpackage routes, dependencies and brand assets' },
@@ -136,6 +144,7 @@ const SUITES = [
   { file: 'product-sheet-recovery.test.js', name: '商品长表单滚动结构、键盘几何、本地预览与分级上传回执' },
   { file: 'extreme-product-save.test.js', name: '商品原目标快照、部分创建恢复与原编号入库' },
   { file: 'product-editor-unification.test.js', name: '商品统一编辑入口、本站字段权限、库存命令与贴底重开几何' },
+  { file: 'product-first-listing.test.js', name: '商品首次上架、真实初始库存与原入库核对' },
   { file: 'inbound-intent.test.js', name: '持久原入库编号、身份路由隔离和回执匹配' },
   { file: 'extreme-adjustment-map.test.js', name: '调整单原意图与图片草稿隔离、地图会话周期' },
   { file: 'extreme-template-privacy.test.js', name: '常用订单稳定行身份、首次隐私授权官方合同与滚动错误' },
@@ -151,7 +160,7 @@ const SUITES = [
   { file: 'customer-home-station-context.test.js', name: '首页自动选站、公开站列表与营业状态的异步范围保护' },
   { file: 'upload-recovery-lifecycle.test.js', name: 'independent nine upload cases and hidden final GET selection isolation offline' },
   { file: 'upload-r2-review.test.js', name: 'R2 independent GET, durable index, object isolation and wrapper negative checks offline' },
-  { file: 'delivery-home-station-identity.test.js', name: 'delivery home real bound station identity offline' },
+  { file: 'delivery-home-station-identity.test.js', name: 'delivery queues and operating status without a station banner' },
   { file: 'delivery-complete-order-identity.test.js', name: 'normal delivery completion original order identity offline' },
   { file: 'barrel-return-visible-identity.test.js', name: 'return request visible identity and same-station product association offline' },
   { file: 'customer-cod-visible-id.test.js', name: 'same-name customer visible numbers and original COD save context offline' },
@@ -391,7 +400,7 @@ function runSuite(full) {
   }
 }
 
-let failed = 0
+const failedSuites = []
 let total = 0
 
 SUITES.forEach((s) => {
@@ -424,13 +433,14 @@ SUITES.forEach((s) => {
   if (pass) {
     total += r.count
   } else {
-    failed++
+    failedSuites.push(s.file)
   }
 })
 
 console.log('')
-if (failed) {
-  console.log('流程测试失败：' + failed + ' 个套件未通过')
+if (failedSuites.length) {
+  console.log('流程测试失败：' + failedSuites.length + ' 个套件未通过')
+  console.log('AQUAFLOW_FAILED_SUITES ' + failedSuites.join(', '))
   process.exitCode = 1
 } else {
   console.log('流程测试全部通过：' + SUITES.length + ' 个套件，共 ' + total + ' 个计数项')

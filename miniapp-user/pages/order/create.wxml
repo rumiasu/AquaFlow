@@ -8,43 +8,24 @@
 <!-- [2026-10-18] 费用明细抽屉打开时锁住页面滚动：抽屉内的 scroll-view 滚到边界后，
      滚轮/触摸会继续链到背后的下单页（实测「抽屉到底后背景跟着动」）。
      费用抽屉及确认弹层出现时锁住背景，不改金额或提交状态。
-     ⚠️ page-meta 必须是页面第一个节点，不能挪到 <view class="container"> 里面。 -->
+     ⚠️ page-meta 必须是页面第一个节点，不能挪到 <view class="container customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-orders"> 里面。 -->
 <page-meta page-style="{{showDetailPopup || showUnifiedConfirm || showOfflineConfirm || showInTransitReminder ? 'overflow: hidden;' : ''}}"></page-meta>
 
-<view class="container" style="{{orderNavigationRecoveryStyle}}">
+<view wx:if="{{checkoutOriginError}}" class="approved-ui container spring-ui spring-checkout {{appearance === 'dark' ? 'spring-night' : ''}}">
+  <view class="section"><text>{{checkoutOriginError}}</text>
+    <button class="af-action af-action--secondary" bindtap="onBackToTemplates">返回订水清单</button></view>
+</view>
+<view wx:else class="approved-ui container spring-ui spring-checkout {{appearance === 'dark' ? 'spring-night' : ''}}" style="{{orderNavigationRecoveryStyle}}">
   <loading wx:if="{{loading}}"></loading>
 
   <block wx:else>
-    <view class="station-status-banner station-identity" wx:if="{{stationId}}">
-      <text class="banner-text">本次下单水站：{{stationName && stationNameStationId === stationId ? stationName : ('水站 #' + stationId)}}</text>
-    </view>
-    <!-- 水站营业状态（软状态，v32）：只提示、不阻断下单 —— 顾客仍可正常下单。
-         文案由服务端下发（customerHint），前端不做 operatingStatus 1..4 的映射。 -->
-    <view class="station-status-banner" wx:if="{{stationStatusHint}}">
-      <icon class="banner-icon" name="alert" size="30rpx" color="#A95516" />
-      <text class="banner-text">{{stationStatusHint}}</text>
-    </view>
-
-    <!--
-      数据没加载出来的提示（空串时不渲染）。[2026-09-20 真机联调] 原来加载失败一律只
-      console.warn/error：商品详情缺件、地址与桶权益拉不到都表现为"页面上少一块 / 押金是全额"，
-      与真实业务状态无法区分（AGENTS §8.22）。样式复用 styles/common.wxss 的 .load-error
-      （本页只覆盖它的左右外边距，见 create.wxss —— 不动全局文件）。
-    -->
-    <view class="load-error" wx:if="{{loadError}}">{{loadError}}</view>
-    <view class="load-error" wx:if="{{productsError}}">{{productsError}}<button class="af-action af-action--quiet" bindtap="onRetryProducts" disabled="{{submitting || productsLoading}}" loading="{{productsLoading}}"><text class="af-action__face">重新加载商品</text></button></view>
-
-    <view class="enterprise-entry" wx:if="{{enterpriseHint}}"><text>{{enterpriseHint}}</text><button class="af-action af-action--secondary" bindtap="onEnterpriseEntry" disabled="{{submitting || loading}}">{{enterpriseEntryError ? '重试读取申请记录' : '了解企业订水'}}</button><text class="enterprise-error" wx:if="{{enterpriseEntryError}}">{{enterpriseEntryError}}</text></view>
-
-    <text class="station-asset-boundary">桶、水票和押金按水站分别记录，不能跨站使用。</text>
-
     <!-- ══ ① 收货地址：§3 要求的第一个区块（原来排在商品清单之后）══
          空态分两种：[2026-09-20] 原来只有「请选择配送地址」一句 —— 地址接口失败时 address
          同样是空的，于是"没查到"被写成"你没设地址"，客户会反复去重设地址（问题根本不在那儿）。
          addressLoadError 由 loadAddress 在失败时写入（含可读原因）。 -->
     <view class="address-card" bindtap="onAddressTap">
       <view class="address-icon-wrap">
-        <icon name="location" size="36rpx" color="#1677FF" />
+        <icon name="location" size="36rpx" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
       </view>
       <view class="address-info" wx:if="{{address}}">
         <view class="address-top">
@@ -55,10 +36,40 @@
       </view>
       <view class="address-empty" wx:else>
         <text wx:if="{{addressLoadError}}">收货地址未能加载（{{addressLoadError}}），点击重试</text>
-        <text wx:else>请选择配送地址</text>
+        <text wx:else>{{addressChoiceHint || '请选择配送地址'}}</text>
       </view>
       <text class="address-arrow">›</text>
     </view>
+    <button wx:if="{{hasExistingOrderAddresses && !addressLoading && !addressLoadError && !checkoutOriginError && !productsLoading && !productsError && products.length && !pendingOrderId && !submitting && submitState !== 'unknown'}}"
+      class="af-action af-action--quiet" bindtap="onAddAddressForOrder"><text class="af-action__face">新增并用于本单</text></button>
+
+    <view class="station-status-banner station-identity" wx:if="{{stationId}}">
+      <text class="banner-text">本次下单水站：{{stationName && stationNameStationId === stationId ? stationName : ('水站 #' + stationId)}}</text>
+    </view>
+    <!-- 水站营业状态（软状态，v32）：只提示、不阻断下单 —— 顾客仍可正常下单。
+         文案由服务端下发（customerHint），前端不做 operatingStatus 1..4 的映射。 -->
+    <view class="station-status-banner" wx:if="{{stationStatusHint}}">
+      <icon class="banner-icon" name="alert" size="30rpx" color="{{appearance === 'dark' ? '#FFCD92' : '#A95516'}}" />
+      <text class="banner-text">{{stationStatusHint}}</text>
+    </view>
+    <view class="station-status-banner station-identity" wx:if="{{stationDeliveryHours}}">
+      <view class="banner-text">
+        <view>{{stationDeliveryHours.statusText}} · {{stationDeliveryHours.opensAt}}–{{stationDeliveryHours.overnight ? '次日 ' : ''}}{{stationDeliveryHours.closesAt}}</view>
+        <view wx:if="{{stationDeliveryHours.openNow === true && stationDeliveryHours.openMinutes > 0}}">现货接单后 {{stationDeliveryHours.openMinutes}} 分钟内送达</view>
+        <view wx:elif="{{stationDeliveryHours.openNow === false && (stationDeliveryHours.closedMinutes > 0 || stationDeliveryHours.closedHours > 0)}}">现货在下次开门后 {{stationDeliveryHours.closedMinutes || stationDeliveryHours.closedHours * 60}} 分钟内送达</view>
+      </view>
+    </view>
+
+    <!--
+      数据没加载出来的提示（空串时不渲染）。[2026-09-20 真机联调] 原来加载失败一律只
+      console.warn/error：商品详情缺件、地址与桶权益拉不到都表现为"页面上少一块 / 押金是全额"，
+      与真实业务状态无法区分（AGENTS §8.22）。样式复用 styles/common.wxss 的 .load-error
+      （本页只覆盖它的左右外边距，见 create.wxss —— 不动全局文件）。
+    -->
+    <view class="load-error" wx:if="{{loadError}}">{{loadError}}</view>
+    <view class="load-error" wx:if="{{productsError}}">{{productsError}}<button wx:if="{{templateNeedsEdit}}" class="af-action af-action--secondary" bindtap="onEditCheckoutTemplate">修改清单</button><button wx:else class="af-action af-action--quiet" bindtap="onRetryProducts" disabled="{{submitting || productsLoading}}" loading="{{productsLoading}}"><text class="af-action__face">重新加载商品</text></button></view>
+
+    <view class="enterprise-entry" wx:if="{{enterpriseHint}}"><text>{{enterpriseHint}}</text><button class="af-action af-action--secondary" bindtap="onEnterpriseEntry" disabled="{{submitting || loading}}">{{enterpriseEntryError ? '重试读取申请记录' : '了解企业订水'}}</button><text class="enterprise-error" wx:if="{{enterpriseEntryError}}">{{enterpriseEntryError}}</text></view>
 
     <!-- ══ ② 商品与数量 ══
          商品行只放：图、名称与必要规格、水价、数量操作（§3）。桶权益与押金的明细不在这里算，
@@ -75,10 +86,12 @@
             <text class="product-name">{{item.name}}</text>
             <text class="product-image-note" wx:if="{{item.imageUrl === '/assets/product/barrel-neutral-template.webp'}}">商品示意图 · 包装以实物为准</text>
             <text class="product-spec" wx:if="{{item.specText}}">{{item.specText}}</text>
+            <text class="retail-tier-note" wx:if="{{item.groupProgress}}">{{item.groupProgress}}</text>
+            <text class="retail-tier-note" wx:if="{{item.tierText}}">{{item.tierText}}</text>
             <view class="product-purchase-row">
               <view class="product-price" wx:if="{{item.price}}">
                 <text class="price-symbol">¥</text>
-                <text class="price-value">{{item.price}}</text>
+                <text class="price-value">{{item.displayPrice != null ? item.displayPrice : item.price}}</text>
                 <text class="price-unit">/{{item.quantityUnit}}</text>
               </view>
             </view>
@@ -125,24 +138,40 @@
           <!-- ⚠️ 图标颜色只能写字面色：Icon 组件把颜色烘进 SVG data-uri，写 var(...) 不生效。
                三个渠道一律用中性色（不再一紫一蓝一橙），选中与否由边框/底色 + 对勾表达。 -->
           <icon name="{{item.id === 1 ? 'bill' : (item.id === 2 ? 'wallet' : 'ticket')}}"
-                size="40rpx" color="{{item.enabled ? '#4B596A' : '#9CA7B5'}}" />
+                size="40rpx" color="{{appearance === 'dark' ? (item.enabled ? '#C1D5C9' : '#A8C0B3') : (item.enabled ? '#4B596A' : '#9CA7B5')}}" />
           <view class="method-info">
             <text class="method-name">{{item.name}}</text>
             <text class="method-desc">{{item.desc}}</text>
           </view>
-          <icon name="check" size="36rpx" color="#1677FF" wx:if="{{selectedMethod === item.id}}" />
+          <icon name="check" size="36rpx" color="{{appearance === 'dark' ? '#A6D3FF' : '#1264D6'}}" wx:if="{{selectedMethod === item.id}}" />
         </view>
       </view>
     </view>
 
-    <view class="section ticket-fee-section" wx:if="{{isTicketPay && ticketPay && ticketPay.fullyCovered}}">
+    <view class="section ticket-fee-section" wx:if="{{quoteReady && !quoteLoading && !quoteError && isTicketPay && ticketPay && ticketPay.fullyCovered}}">
       <view class="section-title">水票仅抵水费</view>
+      <view class="spring-ticket-pocket {{springVisible && springMotion !== 'still' ? ('spring-ticket-' + springMotion) : ''}}" wx:if="{{ticketCoverText}}">
+        <view class="spring-ticket-paper" aria-hidden="true"><text>水票</text></view>
+        <view class="spring-ticket-line"><text class="spring-ticket-title">本次报价 · 水费</text><text class="spring-ticket-label">{{ticketCoverText}}</text></view>
+      </view>
       <text class="method-desc">{{ticketPay.hint}}</text>
       <text class="method-desc" wx:if="{{ticketDeliveryCredit > 0}}">本次抵配送费 ¥{{ticketDeliveryCreditText}} · 楼层费另收</text>
       <view class="ticket-fee-methods" wx:if="{{ticketFeeAmount > 0}}">
         <view class="section-title">其余费用付款方式</view>
         <button wx:for="{{ticketFeeMethods}}" wx:key="id" class="af-choice {{ticketFeePaymentMethod === item.id ? 'af-choice--selected' : ''}}" disabled="{{!item.enabled || submitting || quoteLoading}}" data-id="{{item.id}}" bindtap="onPickTicketFeeMethod"><text class="af-choice__face">{{item.name}}{{ticketFeePaymentMethod === item.id ? ' · 已选' : ''}}</text></button>
       </view>
+    </view>
+
+    <view class="inline-fee-summary" wx:if="{{quoteReady && !quoteLoading && !quoteError}}">
+      <text class="inline-fee-title">本次费用</text>
+      <view class="inline-fee-row"><text>水费</text><text>¥{{totalWaterCostText}}</text></view>
+      <view class="inline-fee-row inline-fee-credit" wx:if="{{isTicketPay && ticketCoverText}}"><text>水票抵扣</text><text>{{ticketCoverText}}</text></view>
+      <view class="inline-fee-row" wx:if="{{extraDepositBuckets > 0}}"><text>本次新增桶押金</text><text>¥{{extraDepositAmountText}}</text></view>
+      <view class="inline-fee-row" wx:if="{{feeBreakdownReady && deliveryFeeText}}"><text>配送费</text><text>¥{{deliveryFeeText}}</text></view>
+      <view class="inline-fee-row" wx:if="{{feeBreakdownReady && floorFeeText}}"><text>楼层费</text><text>¥{{floorFeeText}}</text></view>
+      <view class="inline-fee-row" wx:if="{{!feeBreakdownReady}}"><text>配送、楼层费明细</text><text>待核实</text></view>
+      <view class="inline-fee-row inline-fee-credit" wx:if="{{isTicketPay && ticketDeliveryCredit > 0}}"><text>配送费抵扣</text><text>−¥{{ticketDeliveryCreditText}}</text></view>
+      <view class="inline-fee-row inline-fee-total"><text>{{payableAmountLabel}}</text><text>¥{{payableAmountText}}</text></view>
     </view>
 
     <!-- 配送计费提示（v35）：起送量未达 / 超范围 / 楼层未填等。
@@ -181,10 +210,11 @@
     </view>
 
     <!-- 首次须知保留为可折叠告知；新增押金数量/价格在提交前单独授权。 -->
+    <text wx:if="{{firstStationAsset || selectedMethod === 3 || extraDepositBuckets > 0}}" class="station-asset-boundary">桶、水票和押金按水站分别记录，不能跨站使用。</text>
     <view class="asset-bar {{assetBarExpanded ? 'expanded' : ''}}" wx:if="{{firstStationAsset}}">
       <view class="asset-bar-header" bindtap="onToggleAssetBar">
         <view class="asset-bar-title">
-          <icon name="alert" size="30rpx" color="#A95516" />
+          <icon name="alert" size="30rpx" color="{{appearance === 'dark' ? '#FFCD92' : '#A95516'}}" />
           <text class="asset-bar-title-text">首次下单须知</text>
         </view>
         <text class="asset-bar-toggle">{{assetBarExpanded ? '收起' : '展开'}}</text>
@@ -224,7 +254,7 @@
           </view>
           <view class="detail-call" bindtap="onCallStation">
             <text class="detail-call-text">{{stationPhone ? '拨打水站电话 ' + stationPhone : '联系水站'}}</text>
-            <icon name="arrow" size="28rpx" color="#1677FF" />
+            <icon name="arrow" size="28rpx" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
           </view>
           <view class="asset-detail-link" bindtap="onAssetDetailClose">
             <text class="detail-link-text">收起详细说明</text>
@@ -269,7 +299,7 @@
         <view class="total-info" bindtap="onShowDetail">
           <!-- 水票整单结清：底栏只留抵扣行（扣几张 + 抵扣多少）+「本次需付 ¥0.00」，
                与正文费用摘要、明细弹窗同口径。 -->
-          <text class="detail-item ticket-cover" wx:if="{{ticketCoverText}}">{{ticketCoverText}}</text>
+          <text class="detail-item ticket-cover" wx:if="{{quoteReady && !quoteLoading && !quoteError && ticketCoverText}}">{{ticketCoverText}}</text>
           <view class="total-row">
             <text class="total-label">{{payableAmountLabel}}</text>
             <text class="total-price">{{quoteReady ? '¥' + payableAmountText : '待核实'}}</text>
@@ -373,7 +403,7 @@
             <text class="detail-call-text">{{stationPhone ? '拨打水站电话 ' + stationPhone : '联系水站'}}</text>
             <!-- 图标名用 arrow：Icon 组件里**没有 right** 这个名字，写 right 会静默回退成
                  empty（一个方块层叠图），原来的那一行就是这么渲染的。 -->
-            <icon name="arrow" size="28rpx" color="#1677FF" />
+            <icon name="arrow" size="28rpx" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
           </view>
           <view class="asset-detail-link" bindtap="onAssetDetailClose">
             <text class="detail-link-text">收起详细说明</text>
@@ -397,14 +427,14 @@
       <view class="popup-title warning">部分商品库存不足</view>
       <!-- 同资产告知：中间可滚动，按钮固定在滚动区外（缺货清单可能很长） -->
       <scroll-view class="asset-scroll" scroll-y>
-        <text class="popup-desc">下面这些商品当前备货不够（订单还没有提交）：</text>
+        <text class="popup-desc">以下商品备货不足，订单尚未提交。</text>
         <view class="asset-rules">
           <view class="rule-item" wx:for="{{shortageItems}}" wx:key="productId">
             <text class="rule-num">·</text>
-            <text>{{item.productName}}：要 {{item.requested}} 桶，现有 {{item.stock}} 桶</text>
+            <text>{{item.description}}</text>
           </view>
         </view>
-        <text class="popup-desc">可等待补货后配送，时间以水站安排为准；也可返回调整商品或数量。</text>
+        <text class="popup-desc">水站备齐后再安排配送。也可以返回修改商品或数量。</text>
       </scroll-view>
       <view class="popup-btns">
         <button class="af-action af-action--cancel af-action--form" bindtap="onShortageBack">返回调整</button>
@@ -432,6 +462,11 @@
             <view class="section-link standalone-link" wx:if="{{barrelPurchases.length > 0}}" bindtap="onStandalonePurchase">也可单独办理桶押金 ›</view>
           </view>
         </block>
+        <!-- 票根落在水费位置。张数和抵扣额均来自本次报价，实际余款仍显示在抽屉底部。 -->
+        <view class="detail-total-row ticket-cover-row spring-ticket-detail" wx:if="{{quoteReady && !quoteLoading && !quoteError && ticketCoverText}}">
+          <text class="detail-total-label">{{ticketCoverText}}</text>
+          <text class="detail-total-value">抵水费</text>
+        </view>
         <!-- 2026-11-04：票抵水费曾连带隐藏服务费；配送与楼层分项仍须展示本次报价。 -->
         <block wx:if="{{quoteReady}}">
           <view class="detail-row" wx:if="{{feeBreakdownReady && (deliveryFeeText || floorFeeText)}}"><text class="detail-item-name">配送费</text><text class="detail-item-price">¥{{deliveryFeeText || '0.00'}}</text></view>
@@ -445,10 +480,6 @@
       <view class="detail-sheet-footer">
         <!-- 水票抵水费；合计展示服务端重算的实际余款，配送优惠只抵一次配送费。
              票不足时"本次需付"就是订单全额（本单用不了票），上方已有警示结论说明原因。 -->
-        <view class="detail-total-row ticket-cover-row" wx:if="{{quoteReady && ticketCoverText}}">
-          <text class="detail-total-label">{{ticketCoverText}}</text>
-          <text class="detail-total-value">抵水费</text>
-        </view>
         <!-- 重新核价时可能仍有上次优惠值；仅在本次报价就绪后展示。 -->
         <view class="detail-total-row" wx:if="{{quoteReady && isTicketPay && ticketDeliveryCredit > 0}}"><text class="detail-total-label">本次配送费抵扣</text><text class="detail-total-value">−¥{{ticketDeliveryCreditText}}</text></view>
         <view class="detail-total-row">
@@ -474,22 +505,22 @@
         <!-- 缺货区块 -->
         <view class="unified-section" wx:if="{{shortageItems.length > 0}}">
           <view class="unified-section-header">
-            <icon name="alert" size="30rpx" color="#A95516" />
+            <icon name="alert" size="30rpx" color="{{appearance === 'dark' ? '#FFCD92' : '#A95516'}}" />
             <text class="unified-section-title">部分商品库存不足</text>
           </view>
           <view class="asset-rules">
             <view class="rule-item" wx:for="{{shortageItems}}" wx:key="productId">
               <text class="rule-num">·</text>
-              <text>{{item.productName}}：要 {{item.requested}} 桶，现有 {{item.stock}} 桶</text>
+              <text>{{item.description}}</text>
             </view>
           </view>
-          <text class="popup-desc">可等待补货后配送，时间以水站安排为准；也可返回调整商品或数量。</text>
+          <text class="popup-desc">水站备齐后再安排配送。也可以返回修改商品或数量。</text>
         </view>
 
         <!-- 线下支付区块 -->
         <view class="unified-section" wx:if="{{selectedMethod === 2}}">
           <view class="unified-section-header">
-            <icon name="wallet" size="30rpx" color="#16834A" />
+            <icon name="wallet" size="30rpx" color="{{appearance === 'dark' ? '#A2E6CE' : '#16834A'}}" />
             <text class="unified-section-title">货到付款</text>
           </view>
           <text class="popup-desc">送达时向配送员付款，金额以本单明细为准。</text>
@@ -499,7 +530,7 @@
         <!-- 配送中桶提醒区块 -->
         <view class="unified-section" wx:if="{{hasInTransitBarrels && extraDepositBuckets > 0}}">
           <view class="unified-section-header">
-            <icon name="barrel" size="30rpx" color="#BD3328" />
+            <icon name="barrel" size="30rpx" color="{{appearance === 'dark' ? '#FFBCB2' : '#BD3328'}}" />
             <text class="unified-section-title">桶押金提醒</text>
           </view>
           <text class="popup-desc">已有水桶正在配送中，本次需增交桶押金。</text>
@@ -518,6 +549,7 @@
             <text class="fee-label">水费</text>
             <text class="fee-value">¥{{totalWaterCostText}}</text>
           </view>
+          <view class="fee-row" wx:if="{{isTicketPay && ticketCoverText}}"><text class="fee-label">水票抵扣</text><text class="fee-value">{{ticketCoverText}}</text></view>
           <view class="fee-row" wx:if="{{extraDepositBuckets > 0}}">
             <text class="fee-label">本次新增桶押金</text>
             <text class="fee-value">¥{{extraDepositAmountText}}</text>
@@ -544,4 +576,4 @@
     </view>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

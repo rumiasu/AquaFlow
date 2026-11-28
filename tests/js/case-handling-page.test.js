@@ -14,6 +14,33 @@ async function test(name,fn){await fn();passed++;console.log('PASS '+name)}
 async function main(){
  await test('confirmed reply and closure use exact case path/version and refresh',async()=>{for(const action of ['onReply','onClose']){const f=fixture();await f.page.onShow();f.page.setData({reason:'已核实回复'});await f.page[action]();assert.equal(f.sent.length,1);assert.equal(f.sent[0].body.expectedVersion,0);assert(f.sent[0].body.idempotencyKey);assert.equal(f.page.data.pending,false);assert.equal(f.page.data.reason,'')}})
  await test('explicit no-compensation resolution is a distinct command',async()=>{const f=fixture({kind:'EXCEPTION'});await f.page.onShow();f.page.setData({reason:'划痕已核对，无需补偿'});await f.page.onResolve();assert.equal(f.sent[0].url,'/api/manager/exceptions/1/resolve');assert(!('amount' in f.sent[0].body))})
+ await test('resolved and no-action send separate outcomes and retain the original outcome on retry',async()=>{
+   for(const [handler,outcome] of [['onRecordResolved','RESOLVED'],['onRecordNoAction','NO_ACTION']]){
+     let attempts=0
+     const f=fixture({kind:'EXCEPTION',post:async(_,body)=>{
+       if(!attempts++)throw Error('timeout')
+       return {code:0,data:{kind:'EXCEPTION',caseId:1,version:body.expectedVersion+1,action:body.outcome}}
+     }})
+     Object.assign(f.data,{canRecordOutcome:true,canRecordNoAction:true})
+     await f.page.onShow();f.page.setData({reason:'已现场核对'});await f.page[handler]()
+     assert.equal(f.sent[0].body.outcome,outcome);assert(f.page.data.pending)
+     await f.page.onRetry();assert.deepStrictEqual(f.sent[1].body,f.sent[0].body);assert(!f.page.data.pending)
+   }
+ })
+ await test('authorized phone and refusal entries target the order and retain identity guards',async()=>{
+   const f=fixture({kind:'EXCEPTION'}),called=[]
+   f.wx.makePhoneCall=opts=>called.push(opts.phoneNumber)
+   Object.assign(f.data,{receiverPhone:'13800000001',orderId:91})
+   await f.page.onShow();f.page.onCallReceiver();assert.deepStrictEqual(called,['13800000001'])
+   Object.assign(f.data,{receiverPhone:null,canContinueRefusal:true})
+   await f.page.onShow();f.page.onContinueRefusal()
+   assert.equal(f.wx.__calls.nav[0].url,'/pages/order/detail?id=91&refusalExceptionId=1')
+   Object.assign(f.data,{canContinueRefusal:false,refusalOrderId:91})
+   await f.page.onShow();f.page.onOpenRefusal()
+   assert.equal(f.wx.__calls.nav[1].url,'/pages/station-mgmt/business-waiting/index?section=refusals&orderId=91')
+   f.app.globalData.userInfo.stationId=3;f.page.onOpenRefusal();f.page.onCallReceiver()
+   assert.equal(f.wx.__calls.nav.length,2);assert.equal(called.length,1)
+ })
  await test('cancelled or empty confirmation does not write',async()=>{const f=fixture();await f.page.onShow();await f.page.onReply();f.page.setData({reason:'说明'});f.wx.__modalAutoConfirm=false;await f.page.onReply();assert.equal(f.sent.length,0)})
  await test('double click sends once',async()=>{const d=deferred(),f=fixture({post:()=>d.promise});await f.page.onShow();f.page.setData({reason:'说明'});const a=f.page.onReply();await Promise.resolve();await Promise.resolve();await f.page.onReply();assert.equal(f.sent.length,1);d.resolve({code:0,data:{kind:'FEEDBACK',caseId:1,version:1,action:'REPLY'}});await a})
  await test('unknown result survives restart and retries same request',async()=>{const f=fixture({post:async()=>{throw Error('synthetic timeout')}});await f.page.onShow();f.page.setData({reason:'原说明'});await f.page.onReply();assert(f.page.data.pending);const saved=f.sent[0].body;f.page.onHide();const g=fixture({wx:f.wx,app:f.app});await g.page.onShow();assert(g.page.data.pending);g.data.version=8;await g.page.onRetry();assert.deepStrictEqual(g.sent[0].body,saved);assert(!g.page.data.pending)})

@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 .case-page{min-height:100vh;box-sizing:border-box;padding:20px 16px calc(28px + env(safe-area-inset-bottom));background:#f5f7fa;color:#253d59;font-size:14px;line-height:1.6}
 .case-head{margin-bottom:16px}.case-title{display:block;font-size:24px;font-weight:600;line-height:1.4}.case-ref,.case-time{display:block;font-size:12px;color:#637083;margin-top:8px}
 .case-note{display:block;font-size:13px;color:#52657c;margin:12px 0;line-height:1.7}
@@ -17,3 +18,24 @@
 .case-error { background:var(--bg-gray); color:var(--text-regular); border-left:4rpx solid var(--primary-color); overflow-wrap:anywhere; }
 .case-result { background:var(--success-bg); color:var(--success-color); overflow-wrap:anywhere; }
 .case-card .af-action--primary { min-height:52px; min-height:max(52px,var(--control-h-main)); }
+.case-row .case-label,.case-row .case-time { margin:0; }
+.case-fact { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 16px; margin-top:12px; }
+.case-fact text:first-child { color:var(--text-secondary); }
+.case-card textarea { min-height:76px; }
+.case-outcomes { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; }
+.case-card .case-outcomes button { margin:0; }
+
+.case-page.spring-ui { background:var(--spring-canvas); color:var(--spring-ink); }
+.case-head { padding-bottom:14px; border-bottom:1px solid var(--spring-line); }
+.case-card { border:1px solid var(--spring-line); border-radius:4px; background:var(--spring-card); }
+.case-subject { border-top:3px solid var(--spring-jade); }
+.case-status { color:var(--spring-jade); }
+.case-card textarea { background:var(--spring-soft); border:1px solid var(--spring-line); border-radius:4px; color:var(--spring-ink); }
+.case-time,.case-ref { font-variant-numeric:tabular-nums; color:var(--spring-muted); }
+.case-page .case-error { color:var(--spring-warn); background:var(--spring-warn-bg); border-color:var(--spring-warn); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .case-subject { background: var(--spring-soft); border-radius: 8px; box-shadow: none; }
+.approved-ui .approved-case-timeline { background: var(--spring-card); border-radius: 8px; padding: 12px; margin: 10px 0; }
+.approved-ui .approved-case-event { margin: 8px 0 0 8px; border: none; border-radius: 0; box-shadow: none; border-left: 2px solid var(--spring-action); padding: 6px 0 6px 10px; }
+.approved-ui .approved-case-editor { border-radius: 8px; }

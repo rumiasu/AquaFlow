@@ -18,6 +18,16 @@ public interface CustomerMapper {
             + "or exists (select 1 from orders relation_order "
             + "where relation_order.customer_id = c.id and relation_order.station_id = #{stationId}))";
 
+    @Select("select c.id, c.name, c.phone from customer c where c.id=#{customerId} and " + STATION_CUSTOMER_RELATION)
+    List<Map<String, Object>> assistCustomer(@Param("customerId") Long customerId, @Param("stationId") Long stationId);
+
+    @Select("select prev.id as orderId, prev.address_id as addressId, prev.address_snapshot as addressSnapshot, "
+            + "i.product_id as productId, i.product_name_snapshot as productName, i.quantity "
+            + "from (select id,address_id,address_snapshot from orders where customer_id=#{customerId} "
+            + "and station_id=#{stationId} and status in (3,4) order by create_time desc,id desc limit 1) prev "
+            + "join order_item i on i.order_id=prev.id order by i.id")
+    List<Map<String, Object>> lastDeliveredItems(@Param("customerId") Long customerId, @Param("stationId") Long stationId);
+
     @Insert("insert into customer(openid, name, phone, customer_type, note, first_order_time, last_delivery_time, create_time, update_time) " +
             "values(#{openid}, #{name}, #{phone}, #{customerType}, #{note}, #{firstOrderTime}, #{lastDeliveryTime}, #{createTime}, #{updateTime})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
@@ -191,6 +201,10 @@ public interface CustomerMapper {
      */
     @Select("select count(*) from customer c where c.id = #{customerId} and " + STATION_CUSTOMER_RELATION)
     int countCustomerOfStation(@Param("customerId") Long customerId, @Param("stationId") Long stationId);
+
+    @Select("<script>select c.id, c.name from customer c where " + STATION_CUSTOMER_RELATION
+            + " and c.id in <foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
+    List<Map<String, Object>> namesOfStationCustomers(@Param("ids") List<Long> ids, @Param("stationId") Long stationId);
 
     // [2026-09-18 客户地址搜索] 删除 listOrderCustomers（代客下单选择器的关键字 LIKE 查询）：
     //   它与 searchByStation 是同一件事的两份实现（都是"本站客户 + name/phone 强子串"），

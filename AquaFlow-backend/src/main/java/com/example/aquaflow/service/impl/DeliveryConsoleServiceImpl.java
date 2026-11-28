@@ -13,6 +13,7 @@ import com.example.aquaflow.mapper.OrderItemMapper;
 import com.example.aquaflow.mapper.OrderMapper;
 import com.example.aquaflow.mapper.ProductMapper;
 import com.example.aquaflow.mapper.StationMapper;
+import com.example.aquaflow.mapper.StaffMapper;
 import com.example.aquaflow.service.BarrelService;
 import com.example.aquaflow.service.CustomerRiskService;
 import com.example.aquaflow.service.DeliveryConsoleService;
@@ -56,6 +57,8 @@ public class DeliveryConsoleServiceImpl implements DeliveryConsoleService {
 
     @Autowired
     private OrderMapper orderMapper;
+    @Autowired
+    private StaffMapper staffMapper;
     @Autowired
     private CustomerMapper customerMapper;
     @Autowired
@@ -127,8 +130,13 @@ public class DeliveryConsoleServiceImpl implements DeliveryConsoleService {
 
     @Override
     public List<Orders> listDelivering(Long staffId) {
-        return maskCrossStationProfiles(
-                orderMapper.listByDeliveryStaffId(staffId, OrderStatus.DELIVERING));
+        return attachListItemSummaries(maskCrossStationProfiles(
+                orderMapper.listByDeliveryStaffId(staffId, OrderStatus.DELIVERING)));
+    }
+
+    @Override
+    public List<Map<String,Object>> transferCandidates(Long stationId, Long staffId) {
+        return staffMapper.transferCandidates(stationId, staffId);
     }
 
     @Override
@@ -187,6 +195,11 @@ public class DeliveryConsoleServiceImpl implements DeliveryConsoleService {
     public List<Orders> listIncomingTransfers(Long staffId) {
         // 与待接单同一口径：转给我的单可能是跨站履约单（配送员之间转手也能转到它）
         return maskCrossStationProfiles(orderMapper.listIncomingTransfers(staffId));
+    }
+
+    @Override
+    public List<Map<String, Object>> listPersonalTransferHistory(Long stationId, Long staffId, boolean sent, boolean manager) {
+        return orderMapper.listPersonalTransferHistory(stationId, staffId, sent, manager);
     }
 
     @Override

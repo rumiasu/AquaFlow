@@ -5,10 +5,12 @@ import com.example.aquaflow.entity.Orders;
 import com.example.aquaflow.entity.DepositRecord;
 import com.example.aquaflow.constant.DepositType;
 import com.example.aquaflow.constant.ExceptionCategory;
+import com.example.aquaflow.constant.OrderStatus;
 import com.example.aquaflow.exception.BusinessException;
 import com.example.aquaflow.mapper.OrderBarrelExceptionMapper;
 import com.example.aquaflow.mapper.OrderMapper;
 import com.example.aquaflow.service.BarrelAssetService;
+import com.example.aquaflow.service.BarrelExceptionRecoveryService;
 import com.example.aquaflow.service.DepositRecordService;
 import com.example.aquaflow.service.OrderBarrelExceptionService;
 import com.example.aquaflow.service.StationExceptionConfigService;
@@ -34,7 +36,7 @@ import java.util.stream.Collectors;
 @Service
 @Slf4j
 public class OrderBarrelExceptionServiceImpl implements OrderBarrelExceptionService {
-    @Autowired private com.example.aquaflow.service.BarrelExceptionRecoveryService exceptionRecovery;
+    @Autowired private BarrelExceptionRecoveryService exceptionRecovery;
     @Autowired private com.example.aquaflow.service.AuditLogService auditLogService;
     @Autowired private com.example.aquaflow.service.RecordDisplayNameService displayNames;
     @Autowired private com.example.aquaflow.service.BarrelBusinessPolicy barrelPolicy;
@@ -250,13 +252,28 @@ public class OrderBarrelExceptionServiceImpl implements OrderBarrelExceptionServ
             }
         }
 
+        // 2026-11-18：仅记录师傅手中实收的累计额，交履约站核实。原回执的重试已在上面读回，
+        // 即使站长随后收齐款项也不会再登记。报告不写支付流水，不启用新增押金。
+        boolean partialCash = ExceptionCategory.ReportReason.PARTIAL_CASH.equals(reasonKey);
+        if (partialCash) {
+            if (clientRequestId == null || staffNote == null || !staffNote.matches("(?:0|[1-9]\\d{0,7})\\.\\d{2}"))
+                throw new BusinessException("请核对原收款报告和实际收到的金额");
+            BigDecimal reported = new BigDecimal(staffNote);
+            ticketPayments.project(order);
+            BigDecimal due = order.getCollectAmount();
+            if (!Integer.valueOf(OrderStatus.DELIVERING).equals(order.getStatus()) || !Boolean.TRUE.equals(order.getNeedCollect())
+                    || due == null || reported.signum() <= 0 || reported.compareTo(due) >= 0)
+                throw new BusinessException("请核对原单状态，部分实收须大于零且小于本单应收");
+            staffNote = "本单累计实收 ¥" + reported.toPlainString() + "，应收 ¥" + due.toPlainString();
+            noteText = "[配送异常] " + label + "：" + staffNote + "（上报人ID=" + actor + "）";
+        }
         OrderBarrelException ex = new OrderBarrelException();
         ex.setOrderId(orderId);
         ex.setCustomerId(order.getCustomerId());
         ex.setStationId(order.getStationId());
         ex.setDeliveryStaffId(AuthContext.getUserId());
         // ⚠️ 三处数量**恒为 0**：现场问题不是"数量对不上"。这保证所有「取 discrepancy > 0」的
-        if (barrelPolicy.isEnabled()) ex.setStationId(com.example.aquaflow.util.StationUtil.deliveryStation(order));
+        if (partialCash || barrelPolicy.isEnabled()) ex.setStationId(com.example.aquaflow.util.StationUtil.deliveryStation(order));
         //    欠桶下钻（CustomerMapper.getOwedBarrels / CustomerBarrelOverMapper 等）不会把它算成欠桶
         //    —— 复用同一张表的前提就是这个。
         ex.setDeliveryQty(0);
@@ -401,6 +418,9 @@ public class OrderBarrelExceptionServiceImpl implements OrderBarrelExceptionServ
         if (ex == null) {
             throw new BusinessException("异常记录不存在: " + exceptionId);
         }
+        if (!ExceptionCategory.CUSTOMER_REFUSE.equals(ex.getCategory())) {
+            throw new BusinessException("只有收货后拒付事项可在此办理");
+        }
         String from = ex.getStatus();
         if (!"STAFF_RECORDED".equals(from) && !"MANAGER_APPROVED".equals(from)) {
             throw new BusinessException("该异常已结案或状态不允许核销（当前=" + from + "）");
@@ -414,9 +434,12 @@ public class OrderBarrelExceptionServiceImpl implements OrderBarrelExceptionServ
             throw new BusinessException("该异常已被处理，请刷新后重试");
         }
 
-        Orders order = orderMapper.getById(ex.getOrderId());
+        Orders order = orderMapper.getByIdForUpdate(ex.getOrderId());
         if (order == null) {
             throw new BusinessException("订单不存在: " + ex.getOrderId());
+        }
+        if (!Integer.valueOf(com.example.aquaflow.constant.OrderStatus.DELIVERED).equals(order.getStatus())) {
+            throw new BusinessException("仅已送达且仍待收款的订单可确认拒付");
         }
         Long customerId = ex.getCustomerId();
         Long stationId = ex.getStationId();
@@ -602,11 +625,24 @@ public class OrderBarrelExceptionServiceImpl implements OrderBarrelExceptionServ
         dto.setStatus(ex.getStatus());
         // 中文文案由后端统一计算下发，前端不再自建 status/category 映射表
         dto.setStatusText(ex.getStatusText());
-        dto.setCategoryText(ex.getCategoryText());
+        String topic = ExceptionCategory.handlingTopic(ex.getCategory(), ex.getType(), ex.getStaffNote());
+        dto.setCategoryText(ExceptionCategory.handlingText(topic));
+        dto.setEntryActionText(switch (topic) {
+            case ExceptionCategory.ReportReason.CUSTOMER_UNREACHABLE -> "核对联系情况";
+            case ExceptionCategory.ReportReason.ADDRESS_NOT_FOUND -> "核对地址";
+            case ExceptionCategory.ReportReason.PARTIAL_CASH -> "核对实收金额";
+            case ExceptionCategory.RETURN_DAMAGE -> "处理桶破损";
+            case ExceptionCategory.RETURN_REFUSE -> "核对拒收";
+            case ExceptionCategory.CUSTOMER_REFUSE -> "核对拒付";
+            case ExceptionCategory.STATION_SHORTAGE -> "核对缺水";
+            default -> "查看处理方式";
+        });
         // 「还等着站长处置」的判据也留在后端：前端标红时不该去比对中文文案（文案一改就静默失效）
         dto.setPending("STAFF_RECORDED".equals(ex.getStatus()));
         var proof = exceptionRecovery.evidence(ex);
-        dto.setCanReturnEmpty(exceptionRecovery.canReturnEmpty(ex, proof));
+        Long owed = exceptionRecovery.currentOwed(ex, proof);
+        dto.setCurrentOwed(owed);
+        dto.setCanReturnEmpty(BarrelExceptionRecoveryService.canReturnEmpty(proof, owed));
         dto.setCanVerifyReturn(proof.returned());
         dto.setHandlingHint(exceptionRecovery.hint(ex, proof));
         dto.setCreatedAt(ex.getCreatedAt());

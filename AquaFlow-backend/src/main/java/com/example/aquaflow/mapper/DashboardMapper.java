@@ -34,6 +34,10 @@ public interface DashboardMapper {
     String RANGE = "coalesce(settle_station_id, delivery_station_id, station_id) = #{stationId} "
             + "and create_time >= #{start} and create_time < #{end}";
 
+    String BUCKET_METRIC = "case when count(case when status != 5 and delivery_bucket_qty is null then 1 end) > 0 then null "
+            + "else coalesce(sum(case when status != 5 then delivery_bucket_qty else 0 end), 0) end as deliveryBucketQty, "
+            + "count(case when status != 5 and delivery_bucket_qty is null then 1 end) as deliveryBucketUnknownOrders ";
+
     /** 周期汇总（一行） */
     @Select("select count(*) as orderCount, "
             + "sum(case when status = 4 then 1 else 0 end) as completedOrders, "
@@ -45,9 +49,7 @@ public interface DashboardMapper {
             + "coalesce(sum(case when status != 5 then quantity else 0 end), 0) as totalQuantity, "
             // 2026-11-10: current product categories cannot reconstruct historical bucket counts.
             // A missing snapshot makes the whole eligible aggregate unknown, not a partial sum or zero.
-            + "case when count(case when status != 5 and delivery_bucket_qty is null then 1 end) > 0 then null "
-            + "else coalesce(sum(case when status != 5 then delivery_bucket_qty else 0 end), 0) end as deliveryBucketQty, "
-            + "count(case when status != 5 and delivery_bucket_qty is null then 1 end) as deliveryBucketUnknownOrders "
+            + BUCKET_METRIC
             + "from orders where " + RANGE)
     Map<String, Object> summary(@Param("stationId") Long stationId,
                                 @Param("start") LocalDateTime start,
@@ -63,16 +65,16 @@ public interface DashboardMapper {
                           @Param("start") LocalDateTime start,
                           @Param("end") LocalDateTime end);
 
-    /** 按天趋势：单量 + 营业额 */
+    /** 按天趋势：下单桶数、单量、订单金额 */
     @Select("select date(create_time) as dt, count(*) as cnt, "
-            + "coalesce(sum(case when status != 5 then total_amount else 0 end), 0) as amount "
+            + "coalesce(sum(case when status != 5 then total_amount else 0 end), 0) as amount, " + BUCKET_METRIC
             + "from orders where " + RANGE + " group by date(create_time) order by dt")
     List<Map<String, Object>> dailyTrend(@Param("stationId") Long stationId,
                                          @Param("start") LocalDateTime start,
                                          @Param("end") LocalDateTime end);
 
     /** 下单时段分布（0-23 点），用于排班参考 */
-    @Select("select hour(create_time) as hr, count(*) as cnt from orders "
+    @Select("select hour(create_time) as hr, count(*) as cnt, " + BUCKET_METRIC + "from orders "
             + "where " + RANGE + " group by hour(create_time) order by hr")
     List<Map<String, Object>> hourDistribution(@Param("stationId") Long stationId,
                                                @Param("start") LocalDateTime start,

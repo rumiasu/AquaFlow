@@ -1,3 +1,4 @@
+@import "../../../styles/commercial-review.wxss";
 /* 协议承载页（2026-10-07）：长文阅读优先 —— 大行距、单栏、无装饰 */
 .page {
   padding: 24rpx;
@@ -41,7 +42,7 @@
 .doc-title {
   display: block;
   font-size: 40rpx;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   line-height: 1.3;
 }
@@ -135,3 +136,15 @@
 .lv2-agreement .doc-title,.lv2-agreement .doc-updated,.lv2-agreement .doc-body { overflow-wrap:anywhere; word-break:break-word; }
 .lv2-agreement .doc-notice { border-left:4rpx solid var(--primary-color); }
 .lv2-agreement .doc-body { line-height:1.85; }
+
+.lv2-agreement .doc-reader { background:var(--spring-card); border:1px solid var(--spring-line); border-radius:4px; box-shadow:none; }
+.lv2-agreement .doc-head { border-bottom:1px solid var(--spring-line); padding-bottom:14px; }
+.lv2-agreement .doc-title { color:var(--spring-ink); font-family:"Songti SC","STSong","Noto Serif CJK SC",serif; font-size:25px; line-height:1.45; }
+.lv2-agreement .doc-updated { color:var(--spring-muted); font-variant-numeric:tabular-nums; }
+.lv2-agreement .doc-heading { color:var(--spring-jade); font-weight:500; }
+.lv2-agreement .doc-body { color:var(--spring-ink); font-size:15px; line-height:1.85; }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .doc-head { padding: 16px; background: var(--spring-soft); border-radius: 8px; }
+.approved-ui .doc-heading { padding-left: 10px; border-left: 3px solid var(--spring-action); }
+.approved-ui .doc-section { background: var(--spring-card); border-radius: 8px; }

@@ -6,7 +6,9 @@ import java.util.List;
 
 @Mapper
 public interface HistoricalAssetClaimMapper {
-    @Select("select p.id,p.name,p.spec,p.category,coalesce(nullif(i.image_object_name_override,''),p.image_object_name) as image_object_name,null as image_url from product p join inventory i on i.product_id=p.id "
+    String PENDING_AT_STATION = " from historical_asset_claim where station_id=#{station} and status='PENDING'";
+
+    @Select("select p.id,coalesce(i.station_product_name,p.name) as name,coalesce(i.station_product_spec,p.spec) as spec,p.category,coalesce(nullif(i.image_object_name_override,''),p.image_object_name) as image_object_name,null as image_url from product p join inventory i on i.product_id=p.id "
         +"where i.station_id=#{station} and (p.owner_station_id is null or p.owner_station_id=#{station}) order by p.id")
     List<com.example.aquaflow.dto.HistoricalAssetClaimDTO.ProductOption> catalog(Long station);
     @Select("select station_id from historical_asset_claim_photo where customer_id=#{customer} and client_token=#{token}")
@@ -30,8 +32,11 @@ public interface HistoricalAssetClaimMapper {
     int decide(@Param("id") Long id,@Param("status") String status,@Param("reviewer") Long reviewer,@Param("note") String note);
     @Select("select * from historical_asset_claim where customer_id=#{customer} and station_id=#{station} order by id desc limit 100")
     List<HistoricalAssetClaim> mine(@Param("customer") Long customer,@Param("station") Long station);
-    @Select("select * from historical_asset_claim where station_id=#{station} and status='PENDING' order by id limit 100")
-    List<HistoricalAssetClaim> pending(Long station);
+    @Select("select *" + PENDING_AT_STATION + " order by id limit 100")
+    List<HistoricalAssetClaim> pending(@Param("station") Long station);
+
+    @Select("select count(*)" + PENDING_AT_STATION)
+    int countPending(@Param("station") Long station);
 
     // 当前读并锁已有记录及空区间。期初迁入不猜测/叠加已经进入其他业务的历史账。
     @Select("select id from customer_barrel_lot where customer_id=#{customer} and station_id=#{station} for update")

@@ -1,5 +1,7 @@
 package com.example.aquaflow.service;
 
+import com.example.aquaflow.util.BarrelScope;
+import com.example.aquaflow.mapper.ProductMapper;
 import com.example.aquaflow.entity.TicketPackage;
 import com.example.aquaflow.exception.BusinessException;
 import com.example.aquaflow.mapper.InventoryMapper;
@@ -15,8 +17,12 @@ import java.util.Objects;
 public class TicketPackageService {
     private final TicketPackageMapper packages;
     private final InventoryMapper inventory;
-    public TicketPackageService(TicketPackageMapper packages, InventoryMapper inventory) {
-        this.packages = packages; this.inventory = inventory;
+    private final ProductMapper products;
+
+    public TicketPackageService(TicketPackageMapper packages, InventoryMapper inventory, ProductMapper products) {
+        this.packages = packages;
+        this.inventory = inventory;
+        this.products = products;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -34,10 +40,16 @@ public class TicketPackageService {
         // Serialize all tier/retail changes for this station/product. No physical quantity changes.
         if (inventory.getByStationAndProductForUpdate(station, body.getProductId()) == null)
             throw new BusinessException("该商品尚未在本站选用");
+        var product = products.getById(body.getProductId());
+        if (product == null || !product.visibleToStation(station)) throw new BusinessException("请先选用本站商品");
         TicketPackage previous = body.getId() == null ? null : packages.getByIdForUpdate(body.getId());
         if (body.getId() != null && (previous == null || !Objects.equals(station, previous.getStationId())
                 || !Objects.equals(body.getProductId(), previous.getProductId())))
             throw new BusinessException("套餐不存在或不属于本站商品");
+        if (!BarrelScope.isBarrel(product)
+                && (previous == null || !Integer.valueOf(0).equals(body.getStatus()))) {
+            throw new BusinessException("水票套餐仅用于循环桶，一次性包装商品请设置数量促销");
+        }
         TicketPackage duplicate = packages.getByStationProductQty(station, body.getProductId(), body.getQty());
         if (previous != null && duplicate != null && !Objects.equals(previous.getId(), duplicate.getId()))
             throw new BusinessException("该张数已有套餐，请修改原套餐");

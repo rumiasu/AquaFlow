@@ -115,6 +115,12 @@ public class DeliveryTaskController {
     }
 
     @RequireRole({"DELIVERY", "STATION_MANAGER"})
+    @GetMapping("/transfer-candidates")
+    public Result<?> getTransferCandidates() {
+        return Result.success(deliveryConsoleService.transferCandidates(AuthContext.requireStationId(), AuthContext.getUserId()));
+    }
+
+    @RequireRole({"DELIVERY", "STATION_MANAGER"})
     @GetMapping("/orders/delivering")
     public Result<?> getDeliveringOrders() {
         AuthContext.requireStationId();

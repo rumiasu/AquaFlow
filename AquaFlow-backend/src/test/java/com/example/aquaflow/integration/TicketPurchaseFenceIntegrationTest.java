@@ -17,7 +17,7 @@ class TicketPurchaseFenceIntegrationTest extends AbstractIntegrationTest {
     }
     @Test void rejectedThenSealedIntentCannotCreateAfterCatalogFix() {
         long station = createStation("拒绝恢复站"), customer = createCustomer("拒绝恢复客户", "fence-reject");
-        long product = createProduct("拒绝恢复水", 2, "20.00", "0.00", 0, "8.00");
+        long product = createProduct("拒绝恢复水", 1, "20.00", "30.00", 0, "8.00");
         createInventoryFull(station, product, 20, 0, "8.00"); String token = customerToken(customer);
         assertEquals(1, post("/api/tickets/purchase", token, purchase(station, product, "old")).code());
         assertEquals(0, intOf("select count(*) from ticket_purchase_fence where customer_id=?", customer), "拒绝事务应回滚 fence 新行");
@@ -30,7 +30,7 @@ class TicketPurchaseFenceIntegrationTest extends AbstractIntegrationTest {
     }
     @Test void existingPendingMoneyAndNoTicketBalanceArePreserved() {
         long station = createStation("原款站"), customer = createCustomer("原款客户", "fence-pending");
-        long product = createProduct("原款水", 2, "20.00", "0.00", 1, "8.00");
+        long product = createProduct("原款水", 1, "20.00", "30.00", 1, "8.00");
         createInventoryFull(station, product, 20, 1, "8.00"); String token = customerToken(customer);
         Api first = post("/api/tickets/purchase", token, purchase(station, product, "existing")); assertEquals(0, first.code());
         long id = first.data().path("paymentId").asLong(); Api closed = close(token, "existing");
@@ -43,7 +43,7 @@ class TicketPurchaseFenceIntegrationTest extends AbstractIntegrationTest {
     }
     @Test void sealAndCreateRaceHasOnlyOneAllowedOutcome() throws Exception {
         long station = createStation("并发站"), customer = createCustomer("并发客户", "fence-race");
-        long product = createProduct("并发水", 2, "20.00", "0.00", 1, "8.00");
+        long product = createProduct("并发水", 1, "20.00", "30.00", 1, "8.00");
         createInventoryFull(station, product, 20, 1, "8.00"); String token = customerToken(customer);
         for (int i = 0; i < 4; i++) {
             String key = "race-" + i;
@@ -69,7 +69,7 @@ class TicketPurchaseFenceIntegrationTest extends AbstractIntegrationTest {
     @Test void sealedTrimmedKeyAndEquivalentCollationArePermanentAndCustomerScoped() {
         long station = createStation("编号站"), customer = createCustomer("编号客户", "fence-key");
         long other = createCustomer("其他客户", "fence-other");
-        long product = createProduct("编号水", 2, "20.00", "0.00", 1, "8.00"); createInventoryFull(station, product, 20, 1, "8.00");
+        long product = createProduct("编号水", 1, "20.00", "30.00", 1, "8.00"); createInventoryFull(station, product, 20, 1, "8.00");
         String token = customerToken(customer); assertTrue(close(token, " Key ").data().path("closed").asBoolean());
         assertTrue(close(token, "KEY").data().path("closed").asBoolean());
         assertEquals(1, intOf("select count(*) from ticket_purchase_fence where customer_id=?", customer));

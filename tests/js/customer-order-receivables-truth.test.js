@@ -264,7 +264,17 @@ async function test(name, fn) {
     assert.strictEqual(data.payStatusClass, 'default')
     assert.ok(statusBorder(5).includes('var(--text-secondary)'))
     assert.ok(!statusBorder(5).includes('var(--success-color)'))
-    assert.ok(orderWxml.includes('wx:if="{{order.status === 5}}" class="af-action af-action--secondary" bindtap="onReorder"'))
+    assert.strictEqual(data.canReorder, true)
+    assert.ok(orderWxml.includes('wx:if="{{canReorder}}" class="af-action af-action--secondary" bindtap="onReorder"'))
+  })
+  await test('送达和完成的原单可以再订，仍在配送的单不显示再订', async () => {
+    for (const status of [1, 2, 3, 4, 5]) {
+      const data = await showDetail({ status, statusText: ['待配送', '配送中', '已送达', '已完成', '已取消'][status - 1], payStateText: '已付款' })
+      assert.strictEqual(data.canReorder, [3, 4, 5].includes(status))
+    }
+    detail.onReorder()
+    assert.strictEqual(detail.__wx.__calls.nav.at(-1).url, '/pages/order/create?reorderId=71')
+    assert.strictEqual(detailMutationCalls, 0)
   })
   await test('已付款待配送仍展示待配送与已付款，不误显示收款横幅', async () => {
     const data = await showDetail({ status: 1, statusText: '待配送', paymentStatus: 2, payState: 'PAID', payStateText: '已付款', needCollect: false, canCancel: true, payHint: '已付款' })

@@ -1,5 +1,5 @@
 <page-meta page-style="{{showStationPicker ? 'overflow: hidden;' : ''}}"></page-meta>
-<view class="container">
+<view class="approved-ui container customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-catalog">
   <loading wx:if="{{loading}}"></loading>
   <block wx:else>
     <!--
@@ -30,7 +30,7 @@
     <view class="load-error" wx:if="{{loadError}}">{{loadError}}<button class="af-action af-action--quiet" bindtap="onRetryProducts"><text class="af-action__face">重新加载商品</text></button></view>
 
     <view class="station-bar" wx:if="{{isLogin}}" bindtap="onOpenStationPicker">
-      <icon name="location" size="32rpx" color="#1677FF" />
+      <icon name="location" size="32rpx" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
       <text class="station-bar-label" wx:if="{{currentStation}}">{{currentStation.name}}</text>
       <text class="station-bar-label station-bar-empty" wx:else>请选择水站查看商品</text>
       <view class="station-bar-switch">
@@ -40,8 +40,8 @@
 
     <view class="search-bar">
       <view class="search-input-wrap">
-        <icon name="search" size="32rpx" color="#94A3B8" />
-        <input class="search-input" placeholder="搜索商品" value="{{keywords}}" bindinput="onSearch" focus="{{focusSearch}}" />
+        <icon name="search" size="32rpx" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" />
+        <input class="search-input" placeholder="搜索商品" confirm-type="search" value="{{keywords}}" bindinput="onSearch" focus="{{focusSearch}}" />
         <text class="search-clear" wx:if="{{keywords}}" bindtap="onClearSearch">×</text>
       </view>
     </view>
@@ -49,33 +49,37 @@
     <view class="section">
       <!-- 商品目录：入口在首页「更多商品 ›」/「搜索 ›」（两者都落到本页，?focus=1 时自动聚焦搜索框） -->
       <text class="section-title">商品目录</text>
-      <text class="catalog-note">本站零售价，水票抵扣、配送及楼层费、新增押金在确认页核算。</text>
+      <text class="catalog-note">商品按本站零售价展示。水票抵扣、配送费、楼层费和新增押金在结算时核对。</text>
       <view class="product-grid">
         <view class="product-card"
           wx:for="{{visibleProducts}}" wx:key="id">
           <view class="product-img" wx:if="{{item.imageUrl}}">
             <image src="{{item.imageUrl}}" mode="aspectFit" style="width:100%;height:100%;" data-id="{{item.id}}" data-url="{{item.imageUrl}}" binderror="onProductImageError" />
           </view>
-          <view class="product-img product-img-placeholder" wx:else><icon name="products" size="30px" color="#244F82" variant="duotone" /></view>
+          <view class="product-img product-img-placeholder" wx:else><icon name="products" size="30px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" /></view>
           <view class="product-info">
             <view class="name-row">
               <text class="product-name">{{item.name}}</text>
             </view>
             <text class="product-image-note" wx:if="{{item.imageUrl === '/assets/product/barrel-neutral-template.webp'}}">商品示意图 · 包装以实物为准</text>
             <text class="product-brand" wx:if="{{item.brand || item.spec}}">{{item.brand}}{{item.brand && item.spec ? ' · ' : ''}}{{item.spec}}</text>
+            <text class="retail-tier-note" wx:if="{{item.groupProgress}}">{{item.groupProgress}}</text>
+            <text class="retail-tier-note" wx:if="{{item.tierText}}">{{item.tierText}}</text>
             <view class="info-row">
               <!-- 本站有效价（站级覆盖 → 通用库参考价），后端下发，前端不再自己拼价 -->
-              <text class="product-price">¥{{item.effectivePrice}}</text>
+              <text wx:if="{{item.priceIsPromotional}}" class="retail-promotion-label">促销价</text>
+              <text class="product-price customer-metric">¥{{item.displayPrice}}</text>
               <text class="product-deposit" wx:if="{{item.effectiveDeposit > 0}}">桶押金参考 ¥{{item.effectiveDeposit}}</text>
             </view>
           </view>
           <view class="btn-row">
+              <button class="product-ticket-link af-action af-action--quiet" wx:if="{{item.canBrowseTickets}}" data-id="{{item.id}}" bindtap="onProductTickets"><text class="af-action__face">{{item.promotionGroupId ? '混选水票' : '看水票套餐'}} ›</text></button>
               <!-- [2026-10-07 #12] 术语统一为「订水清单」（与首页"加入清单/去结算"同链，
                    正本 docs/design/36 §4）；JS 侧 toast 随 GPT 的购物车持久化一起改。 -->
               <integer-stepper class="catalog-quantity-shared" value="{{item.quantityDraft}}" min="{{0}}" max="{{9007199254740991}}" label="{{item.name + '数量'}}" data-id="{{item.id}}" bind:change="onProductQuantityInput" disabled="{{loading || loadError}}" />
               <text class="quantity-error" wx:if="{{item.quantityError}}">{{item.quantityError}}</text>
               <view class="buy-link af-action af-action--quiet {{isLogin ? '' : 'login-required'}}" bindtap="onBuyNow" data-id="{{item.id}}">
-                <text class="af-action__face">单品选购 ›</text>
+                <text class="af-action__face">{{item.category == 2 && item.promotionGroupId ? (item.selectedQuantity ? '清单结算' : '加入清单') : '单品选购'}} ›</text>
               </view>
           </view>
         </view>
@@ -96,7 +100,7 @@
   <view class="station-picker-mask" wx:if="{{showStationPicker}}" bindtap="onCloseStationPicker"></view>
   <view class="station-picker {{showStationPicker ? 'show' : ''}}">
     <view class="station-picker-header">
-      <text class="station-picker-title">选择水站</text>
+      <text class="station-picker-title customer-section">选择水站</text>
       <view class="station-picker-close" bindtap="onCloseStationPicker">
         <text>关闭</text>
       </view>
@@ -129,4 +133,4 @@
   </view>
   </page-container>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

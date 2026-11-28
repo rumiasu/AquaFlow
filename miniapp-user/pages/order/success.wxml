@@ -1,5 +1,5 @@
-<view class="page">
-  <view class="result-loading" wx:if="{{loadState === 'loading'}}"><text class="success-title">正在核对订单结果</text><text class="success-desc">请稍候…</text></view>
+<view class="approved-ui page customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-orders">
+  <view class="result-loading" wx:if="{{loadState === 'loading'}}"><text class="success-title customer-title">正在核对订单结果</text><text class="success-desc">请稍候…</text></view>
   <!-- 加载失败（契约 A3）：**不走"下单成功/尽快配送"的兜底** ——
        订单可能压根不存在（比如上次那个把响应对象当订单号的旧版本），
        说"尽快配送"就是拿一个没查到的事实去承诺。 -->
@@ -7,7 +7,7 @@
     <view class="success-circle warn">
       <icon name="warn" size="56rpx" color="#FFFFFF" />
     </view>
-    <text class="success-title">订单信息未能加载</text>
+    <text class="success-title customer-title">订单信息未能加载</text>
     <text class="success-desc">{{loadErrorText}}</text>
     <view class="af-action af-action--quiet" bindtap="onReload">
       <text class="af-action__face">重新查询</text>
@@ -20,16 +20,45 @@
        [2026-09-26] 文案一律来自后端（statusText / payHint / payStateText）：
        原来前端自己把 1/2/3 翻成中文，与同一屏渲染的 statusText 是两套说法，已拆掉。 -->
   <view class="success-hero" wx:if="{{loadState === 'ok'}}">
-    <view class="success-circle {{heroTone === 'warn' ? 'warn' : ''}}">
-      <icon name="{{heroTone === 'warn' ? 'warn' : 'check'}}" size="56rpx" color="#FFFFFF" />
+    <view class="success-circle {{heroTone}}">
+      <image wx:if="{{heroTone === 'delivery'}}" class="result-truck-art" src="/assets/ui/commercial/delivery-truck.webp" mode="aspectFit" aria-hidden="true" />
+      <icon wx:else name="{{heroTone === 'warn' ? 'warn' : 'check'}}" size="56rpx" color="#FFFFFF" />
     </view>
     <!-- 标题 = 后端下发的 statusText（待配送 / 配送中 / 已送达 / 已完成 / 已取消）。
          后端没给状态文案时这条不渲染 —— 宁可少一句话，也不自己编一句"下单成功"。
          此时状态由下面的付款说明行承载（同一事实只出现一次）。 -->
-    <text class="success-title" wx:if="{{heroTitle}}">{{heroTitle}}</text>
+    <text class="success-title customer-title" wx:if="{{heroTitle}}">{{heroTitle}}</text>
     <text class="success-desc" wx:else>订单状态尚未核实，请重新查询原订单。</text>
-    <text class="success-desc" wx:if="{{heroDesc}}">{{heroDesc}}</text>
-    <text class="success-amount" wx:if="{{heroTitle && amountText}}">{{amountLabel}} {{amountText}}</text>
+    <text class="success-desc" wx:if="{{heroDesc && (heroTone !== 'delivery' || orderPaymentMethod === 3)}}">{{heroDesc}}</text>
+    <text class="success-desc" wx:if="{{deliveryDeadlineText}}">最迟送达 {{deliveryDeadlineText}}</text>
+    <view class="success-amount customer-metric" wx:if="{{heroTitle && amountText}}"><text class="success-amount-label">{{amountLabel}}</text><text>{{amountText}}</text></view>
+  </view>
+
+  <view class="result-products" wx:if="{{orderProducts.length}}">
+    <text class="result-products-title">本单商品</text>
+    <view class="result-product" wx:for="{{orderProducts}}" wx:key="key">
+      <image wx:if="{{item.imageUrl}}" class="result-product-picture" src="{{item.imageUrl}}" mode="aspectFit" data-key="{{item.key}}" data-src="{{item.imageUrl}}" binderror="onProductPhotoError" />
+      <view wx:elif="{{item.unit === '桶'}}" class="result-product-illustration">
+        <image class="result-product-picture" src="/assets/ui/commercial/water-barrel.webp" mode="aspectFit" aria-hidden="true" />
+        <text>水桶示意</text>
+      </view>
+      <view wx:else class="result-product-picture result-product-placeholder"><icon name="products" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" /></view>
+      <view class="result-product-description">
+        <text class="result-product-name">{{item.name}}</text>
+        <text class="result-product-spec" wx:if="{{item.spec}}">{{item.spec}}</text>
+        <text class="result-product-spec" wx:if="{{item.imageUrl === '/assets/product/barrel-neutral-template.webp' || item.imageUrl === '/assets/product/barrel-water.webp'}}">水桶示意</text>
+      </view>
+      <text class="result-product-quantity" wx:if="{{item.quantity != null}}">{{item.quantity}} {{item.unit}}</text>
+    </view>
+  </view>
+
+  <view class="result-progress" wx:if="{{deliveryProgress != null}}">
+    <text class="result-products-title">配送进度</text>
+    <view class="result-progress-steps">
+      <view class="result-progress-step {{deliveryProgress >= 1 ? 'result-progress-reached' : ''}}"><text class="result-progress-marker">{{deliveryProgress >= 1 ? '✓' : '1'}}</text><text>已提交订单</text></view>
+      <view class="result-progress-step {{deliveryProgress >= 2 ? 'result-progress-reached' : ''}}"><text class="result-progress-marker">{{deliveryProgress >= 2 ? '✓' : '2'}}</text><text>配送</text></view>
+      <view class="result-progress-step {{deliveryProgress >= 3 ? 'result-progress-reached' : ''}}"><text class="result-progress-marker">{{deliveryProgress >= 3 ? '✓' : '3'}}</text><text>送达</text></view>
+    </view>
   </view>
 
   <!-- 付款说明区：两种形态二选一 ——
@@ -38,24 +67,24 @@
        ② 不能在线付：把后端下发的 payHint（"货到付款，配送员送达时收款" 这类"钱怎么付"）
           连同后端订单状态一起显示出来，金额也在这一行 —— 原来 payHint 只在 ① 里被读，
           现金单反而看不到"送到再付"，只能靠前端自己拼一句。 -->
-  <view class="pay-section">
+  <view class="pay-section" wx:if="{{canRepay}}">
     <view class="af-action af-action--primary af-action--block" wx:if="{{canRepay}}" bindtap="onPayNow">
       <text>{{paying ? '正在核对付款…' : repayLabel}}</text>
     </view>
 
   </view>
 
-  <button class="af-action af-action--secondary af-action--block" bindtap="onViewCurrentOrder">查看本单详情</button>
+  <button class="af-action {{canRepay ? 'af-action--secondary' : 'af-action--primary'}} af-action--block" bindtap="onViewCurrentOrder">查看这单</button>
 
   <!-- 常用订单保存区 -->
   <view class="template-section" wx:if="{{!isDefaultSet}}">
     <view class="template-card" bindtap="onSaveTemplate">
       <view class="template-left">
         <view class="template-icon-wrap">
-          <icon name="zap" size="40rpx" color="#1677FF" />
+          <icon name="zap" size="40rpx" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
         </view>
         <view class="template-text">
-          <text class="template-title">{{savingTemplate ? '正在保存…' : '存为常用订单'}}</text>
+          <text class="template-title">{{savingTemplate ? '正在保存…' : '存为订水清单'}}</text>
         </view>
       </view>
       <text class="template-arrow">›</text>
@@ -67,10 +96,10 @@
     <view class="template-card saved">
       <view class="template-left">
         <view class="template-icon-wrap saved">
-          <icon name="check" size="40rpx" color="#10B981" />
+          <icon name="check" size="40rpx" color="{{appearance === 'dark' ? '#A2E6CE' : '#10B981'}}" />
         </view>
         <view class="template-text">
-          <text class="template-title saved">已存为常用订单</text>
+          <text class="template-title saved">已存为订水清单</text>
         </view>
       </view>
     </view>
@@ -79,19 +108,19 @@
   </block>
   <view class="load-error" wx:if="{{actionError}}"><text>{{actionError}}</text><button class="af-action af-action--quiet" bindtap="onReload"><text class="af-action__face">重新查询原订单</text></button></view>
   <!-- 失败和加载时也保留离开与核对入口。 -->
-  <view class="actions">
+  <view class="actions {{loadState === 'ok' ? 'result-links' : ''}}">
     <view class="action-row">
       <view class="action-card primary" bindtap="onViewOrders">
         <view class="action-icon-wrap primary">
-          <icon name="order" size="44rpx" color="#1677FF" />
+          <icon name="order" size="44rpx" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
         </view>
         <view class="action-info">
-          <text class="action-title">查看订单</text>
+          <text class="action-title">全部订单</text>
         </view>
       </view>
       <view class="action-card secondary" bindtap="onBackHome">
         <view class="action-icon-wrap secondary">
-          <icon name="home" size="44rpx" color="#475569" />
+          <icon name="home" size="44rpx" color="{{appearance === 'dark' ? '#C1D5C9' : '#475569'}}" />
         </view>
         <view class="action-info">
           <text class="action-title">返回首页</text>
@@ -100,11 +129,5 @@
     </view>
   </view>
 
-  <!-- 底部提示：**不再承诺"30 分钟内送达"** ——
-       没有任何时间来源（水站没配时效、系统也没有排班），写一个具体分钟数就是在替水站承诺。
-       想知道进度就点上面的「查看订单」。 -->
-  <view class="bottom-tip">
-    <text class="tip-text">配送时间以水站安排为准</text>
-  </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

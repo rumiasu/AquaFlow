@@ -1,3 +1,5 @@
+@import "../../../styles/commercial-review.wxss";
+@import "../station-atlas.wxss";
 /* Financial page presentation consumes visual-v2-V0-3. Business controls stay in actions.wxss. */
 page { background:var(--af2-page); color:var(--af2-ink); }
 .finance-page { box-sizing:border-box; padding:16px 16px calc(24px + env(safe-area-inset-bottom)); font-size:14px; line-height:1.5; }
@@ -50,7 +52,7 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 .hero-income,.hero-cost,.hero-wage { flex-basis:0; }
 .income-only-note { display:block; padding:0 4px 16px; color:var(--af2-muted); font-size:14px; line-height:22px; }
 .report-period-note { display:block; padding:0 4px 12px; color:var(--af2-muted); font-size:13px; line-height:20px; }
-.period-card { display:flex; flex-wrap:wrap; gap:8px 12px; }.period-toggle { width:100%; min-height:48px; display:flex; flex-direction:column; justify-content:center; gap:2px; }.period-toggle-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }.period-action { flex:none; font-size:14px; color:var(--af-primary); }.period-current { display:block; font-size:14px; line-height:21px; color:var(--af2-muted); overflow-wrap:anywhere; }.period-note { display:block; width:100%; font-size:13px; color:var(--af2-muted); }.period-card > picker { flex:1; min-width:100px; }.period-card .picker { font-size:14px; min-height:44px; padding:10px; }
+.period-card { display:flex; flex-wrap:wrap; gap:8px 12px; }.period-toggle { width:100%; min-height:48px; display:flex; flex-direction:column; justify-content:center; gap:2px; }.period-toggle-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }.period-action { flex:none; font-size:14px; color:var(--spring-link); }.period-current { display:block; font-size:14px; line-height:21px; color:var(--af2-muted); overflow-wrap:anywhere; }.period-note { display:block; width:100%; font-size:13px; color:var(--af2-muted); }.period-card > picker { flex:1; min-width:100px; }.period-card .picker { font-size:14px; min-height:44px; padding:10px; }
 .chips { display:flex; gap:2px; width:100%; background:var(--af2-surface-neutral); padding:4px; margin-top:4px; border-radius:10px; box-sizing:border-box; }.chips .af-choice { flex:1; min-width:0; }.chips .af-choice__face { padding:5px 6px; white-space:nowrap; overflow-wrap:normal; }
 .analysis-entry { padding:12px; margin-bottom:12px; border-radius:12px; background:var(--af2-surface); }.card .analysis-entry { padding:0; margin:0; }.analysis-entry .af-entry__body { font-size:16px; font-weight:600; }.analysis-entry .af-entry__arrow { font-size:14px; }
 .ledger-row { display:flex; align-items:flex-start; gap:12px; padding:12px 0; border-bottom:1px solid var(--af2-line); font-size:14px; line-height:22px; }.ledger-label { flex:1; min-width:0; color:var(--af2-muted); }.ledger-value { max-width:55%; text-align:right; font-size:16px; color:var(--af2-ink); overflow-wrap:anywhere; }.ledger-strong { font-weight:600; }.ledger-strong .ledger-label { color:var(--af2-ink); }
@@ -61,10 +63,16 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 @media screen and (max-width: 359px) { .ledger-value { max-width:55%; }.period-card > picker { flex-basis:100%; }.chips { flex-wrap:wrap; gap:4px; }.chips .af-choice { flex:1 1 calc(50% - 4px); } }
 
 /* K3.1: page-specific reading hierarchy; business bindings stay unchanged. */
-.gross-profit-page .hero-num { font-size:40rpx; line-height:1.4; font-weight:700; overflow-wrap:anywhere; }
+.gross-profit-page .hero-num { font-size:20px; line-height:1.4; font-weight:500; overflow-wrap:anywhere; }
 .gross-profit-page .hero-label { font-size:26rpx; line-height:1.6; }
 .ledger-row { padding:24rpx 0; gap:24rpx; align-items:flex-start; border-bottom:1rpx solid var(--border-light); }
 .ledger-label { flex:1; min-width:0; overflow-wrap:anywhere; }
 .ledger-value { max-width:65%; overflow-wrap:anywhere; text-align:right; }
 .gross-profit-page .profit-chart-label { font-size:26rpx; color:var(--text-regular); }
 .gross-profit-page .ui-state { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .hero { border: 1px solid var(--spring-line); border-radius: 8px; }
+.approved-ui .hero .hero-profit { background: var(--approved-selected); color: white; border-radius: 7px; padding: 10px; }
+.approved-ui .hero .hero-profit text { color: white; }
+.approved-ui .profit-chart-card { background: var(--spring-card); border-radius: 8px; box-shadow: none; }

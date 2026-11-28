@@ -157,6 +157,7 @@
 | `POST` | `/api/auth/dev-login` | — | `DevLoginController.devLogin` |
 | `POST` | `/api/auth/login` | — | `LoginController.login` |
 | `POST` | `/api/auth/test-login` | — | `LoginController.testLogin` |
+| `POST` | `/api/auth/test-register` | — | `LoginController.testRegister`，仅配置邀请码的隔离体验环境可注册 |
 | `POST` | `/api/auth/logout` | — | `LoginController.logout` |
 | `GET` | `/api/auth/me` | — | `LoginController.me` |
 | `POST` | `/api/auth/refresh` | — | `LoginController.refresh` |
@@ -222,6 +223,9 @@
 | `GET` | `/api/manager/catalog/preset-images` | "STATION_MANAGER" | `ManagerCatalogController.presetImages` |
 | `DELETE` | `/api/manager/catalog/{productId}` | "STATION_MANAGER" | `ManagerCatalogController.remove` |
 | `PUT` | `/api/manager/catalog/{productId}` | "STATION_MANAGER" | `ManagerCatalogController.updateSetting` |
+| `GET` | `/api/manager/catalog/promotion-groups` | "STATION_MANAGER" | `ManagerCatalogController.promotionGroups`，查询本站混款活动 |
+| `PUT` | `/api/manager/catalog/promotion-groups` | "STATION_MANAGER" | `ManagerCatalogController.saveGroup`，新建或更新本站活动及档位 |
+| `PUT` | `/api/manager/catalog/promotion-groups/{id}/end` | "STATION_MANAGER" | `ManagerCatalogController.endGroup`，结束本站活动 |
 | `POST` | `/api/manager/catalog/{productId}/select` | "STATION_MANAGER" | `ManagerCatalogController.select` |
 | `POST` | `/api/manager/catalog/{productId}/stock` | "STATION_MANAGER" | `ManagerCatalogController.setStock` |
 | `GET` | `/api/manager/my-products` | "STATION_MANAGER" | `ManagerMyProductController.list` |
@@ -236,9 +240,11 @@
 | `GET` | `/api/products/with-stock` | {"STATION_MANAGER"} | `ProductController.listWithStock` |
 | `GET` | `/api/products/{id}` | {"STATION_MANAGER"} | `ProductController.getById` |
 
-本站商品设置沿用 `PUT /api/manager/catalog/{productId}`。日常售价使用 `salePrice`（0 恢复参考价）。开启或调整促销传 `promotionActive: true` 和 `promotionPrice`，价格须大于 0、低于日常价，最多两位小数。结束传 `promotionActive: false`；省略两项则保留当前促销。同一请求可一起修改日常价和促销。票价与押金沿用原规则。
+本站商品设置沿用 `PUT /api/manager/catalog/{productId}`。日常售价使用 `salePrice`（0 恢复参考价）。一次性包装商品（category=2）通过 `promotionTiers: [{"minQty": 10, "unitPrice": 8}, {"minQty": 20, "unitPrice": 7}]` 保存整套数量促销，起购数量为至少 2 的整数且各不相同，有单笔限购时须在限购数量以内，单价随件数严格下降并低于日常价。购买同款数量达到某档后，该行全部按最高达到档的单价成交。多件装的一件按一个销售包装计。单品活动按该款数量计算。空数组或 `promotionActive:false` 结束，未传保留。存量单件直降的 `promotionPrice` 可读可结束，替换为新档位时清除。循环桶的数量优惠由原水票套餐按购票张数和套餐总价办理。非循环桶不再新增售票或向顾客展示可购水票档位；已购水票的核销、退款、已建购票款重放仍按原凭据。
 
-已选共享商品可传 `stationProductName` 和 `stationProductSpec` 保存本站展示资料，各最多 100 字，空串恢复模板。员工列表的 `platformName`、`platformSpec` 是原始资料。员工商品清单与顾客本站商品清单、详情均按站下发 `name`、`spec`、`regularPrice`、`promotionActive`、`promotionPrice`、`effectivePrice`；新单保存当时的名称、规格和成交价。
+站长可用 `GET /api/manager/catalog/promotion-groups` 查询本站活动。用 `PUT` 同一路径提交 `{id?,name,members:[{productId,promotionTiers:[{minQty,unitPrice}]}]}`，新建不传 id；返回包含字符串 id 和商品类别 category。每组至少两款本站上架且同类的商品，组内门槛一致，各款各设单价。循环桶购票的门槛最高为 5000 张。一款商品同时只参加一组。普通单只合计一次性商品组的销售件数，循环桶组仅在购买水票时合计张数。一次性商品未达首档时按日常价购买；混款水票尚未达到首档时可以继续选票。目录下发 `promotionGroupId`、`promotionGroupName` 和该款的 `promotionTiers`。单独档位在成组期间保留，移出或用 `PUT /api/manager/catalog/promotion-groups/{id}/end` 结束后恢复。
+
+已选共享商品可传 `stationProductName` 和 `stationProductSpec` 保存本站展示资料，各最多 100 字，空串恢复模板。员工列表的 `platformName`、`platformSpec` 是原始资料。员工商品清单与顾客本站商品清单、详情均按站下发 `name`、`spec`、`regularPrice`、`promotionActive`、`promotionPrice`、升序 `promotionTiers` 和单件价 `effectivePrice`；新单保存当时的名称、规格和成交价。顾客目录、详情包含 `hasTicketPackages`，表示本站当前是否有这款循环桶可购的多张水票档位（至少2张，适用商品专属套餐优先，否则统一折扣）。
 
 ### 订单
 
@@ -246,6 +252,7 @@
 |---|---|---|---|
 | `GET` | `/api/manager/order-assist/customers` | {"STATION_MANAGER"} | `ManagerOrderAssistController.customers` |
 | `GET` | `/api/manager/order-assist/customers/{customerId}/addresses` | {"STATION_MANAGER"} | `ManagerOrderAssistController.addresses` |
+| `GET` | `/api/manager/order-assist/customers/{customerId}/last-order` | {"STATION_MANAGER"} | 上一张归属本站且已送达或已完成的订单，返回门牌快照、商品与数量。代单重新核价。 |
 | `POST` | `/api/manager/order-assist/quote` | {"STATION_MANAGER"} | `ManagerOrderAssistController.quote` |
 | `GET` | `/api/order-images/by-order/{orderId}` | {"STATION_MANAGER","DELIVERY","customer"} | `OrderImageController.getByOrderId` |
 | `POST` | `/api/order-images/upload` | {"STATION_MANAGER","DELIVERY","customer"} | `OrderImageController.upload` |
@@ -271,7 +278,9 @@
 | `GET` | `/api/delivery/earnings/payrolls` | {"DELIVERY","STATION_MANAGER"} | `DeliveryEarningController.payrolls` |
 | `GET` | `/api/delivery/earnings/payrolls/{id}` | {"DELIVERY","STATION_MANAGER"} | `DeliveryEarningController.payrollDetail` |
 | `GET` | `/api/delivery/history` | {"DELIVERY","STATION_MANAGER"} | `DeliveryTaskController.getDeliveryHistory` |
-| `GET` | `/api/delivery/my-problem-receipts` | {"DELIVERY","STATION_MANAGER"} | `DeliveryProblemReadController.listMine`；本人配送反馈只读回执 |
+| `GET` | `/api/delivery/my-problem-receipts` | {"DELIVERY","STATION_MANAGER"} | `DeliveryProblemReadController.listMine`；本人配送反馈只读回执，可传 partialCashOrderId 核对本人在该单最近一次部分报收 |
+| `GET` | `/api/delivery/my-handover` | DELIVERY | `DeliveryProblemReadController.handover`；营业日期及本人在当前履约站尚待跟进的现场回执 |
+| `GET` | `/api/delivery/transfer-candidates` | {"DELIVERY","STATION_MANAGER"} | `DeliveryTaskController.getTransferCandidates`；本站在职接手人编号和姓名，排除本人 |
 | `POST` | `/api/delivery/orders/assign/{id}` | "STATION_MANAGER" | `StationDeliveryConsoleController.assignOrder` |
 | `GET` | `/api/delivery/orders/assigned-to-me` | {"DELIVERY","STATION_MANAGER"} | `DeliveryTaskController.getAssignedToMeOrders` |
 | `POST` | `/api/delivery/orders/cancel-request/{id}/approve` | "STATION_MANAGER" | `StationDeliveryConsoleController.approveCancelRequest` |
@@ -384,6 +393,8 @@
 | `POST` | `/api/tickets/purchase` | 客户会话 | `TicketAccountController.purchase`；同客户同编号必须保持站、商品、数量、方式、档位不变。摘要不含现价；命中原款先验内容，再跳过商品/价格现状校验。 |
 | `GET` | `/api/tickets/purchase-result` | 客户会话 | `TicketAccountController.purchaseResult`；`idempotencyKey` 必传，只查当前客户原购票款。`data=null` 表示当次未查到，不授权换编号重付；有结果含 `paymentId/amount/status/statusText/stationId/productId/quantity/paymentMethod/packageId/unifiedQty`，不发起/确认收款。 |
 | `POST` | `/api/tickets/purchase-intent/close` | 客户会话 | `TicketAccountController.closePurchaseIntent`；请求 `{idempotencyKey}`，只结束尚未登记任何款项的原编号，客户身份取登录态；不取消或退款已有款。 |
+| `POST` | `/api/tickets/group-quote` | 客户会话 | 传 `{stationId,groupId,items:[{productId,quantity}]}`。按同组张数选档，检查每款可售与桶押金，返回 `minQty`、`quantity`、`amount` 及各款数量、单价、小计。 |
+| `POST` | `/api/tickets/group-purchase` | 客户会话 | 在原选购内容上加 `paymentMethod`、`idempotencyKey`、`expectedAmount` 和 `expectedItems:[{productId,quantity,unitPrice}]`。服务端复核报价，生成一笔原款，收款后分款出票。可通过原购票结果接口查回活动和逐款快照。站长待收款、收款流水及客户收款记录以 `ticketGroupItems` 展示原明细。 |
 
 购票恢复：普通错误、超时、一次空查询与本地缓存均不证明原请求已结束。结束接口在事务内与建款共用同客户/编号锁，当前读无任何原款才返回 `{idempotencyKey,closed:true,payment:null}` 并永久封锁此编号；已有购票原款返回 `{idempotencyKey,closed:false,payment:<原款结果>}`，已有非购票款则业务拒绝。已有款的金额、状态和资产不因该端点改变。客户端须核原编号、内容与会话周期，存储保存/删除失败继续保留原凭据；`unifiedQty` 区分统一档与同数量散买。部署协议及结构前提见运维说明，不能把未查到或失败文案当作可换键依据。
 

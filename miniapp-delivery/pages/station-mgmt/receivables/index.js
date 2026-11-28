@@ -71,6 +71,8 @@ function selectedReceivables(orders, customer) {
  *     否则中间失败会留下「钱收了、账没销」。
  *   · 「已核销」的订单会被服务端跳过而不是报错（幂等重放），所以重复点不该当成失败。
  */
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   data: {
     loading: true,
@@ -117,6 +119,7 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     this._hidden = false
     const app = getApp()
     if (!app.canAccessStationBusiness()) {
@@ -143,6 +146,7 @@ Page({
   },
 
   onHide() {
+    appearance.hide(this)
     navigation.hide(this)
     // Backgrounding invalidates old callbacks/confirmations, but keeps the unsaved draft.
     this._termsRevision = (this._termsRevision || 0) + 1
@@ -153,6 +157,7 @@ Page({
     if (this._settleFlight && this._settleFlight.cancelConfirmation) this._settleFlight.cancelConfirmation()
   },
   onUnload() {
+    appearance.hide(this)
     this.onHide()
     navigation.dispose(this)
     this._unloaded = true
@@ -230,6 +235,10 @@ Page({
           overdueAmount: 0, overdueOrderCount: 0, maxOverdueDays: 0, earliestDueDate: null, earliestDueDateText: '' }))
       // WXML 解析器不支持 {{ (''+x).length }}（Bad attr: unexpected token `.`），长度判断在这里算好再下发
       d.outstandingAmountLong = String(d.outstandingAmount == null ? '' : d.outstandingAmount).length > 11
+      // 图条只表示同一份全站总览里的金额占比，不随下方客户筛选而改变。
+      const total = amountCents(d.outstandingAmount), overdue = amountCents(d.overdueAmount)
+      d.overduePercent = total > 0 && overdue !== null && overdue >= 0 && overdue <= total
+        ? Math.round(overdue / total * 1000) / 10 : null
       this.setData({
         overview: d,
         customer,

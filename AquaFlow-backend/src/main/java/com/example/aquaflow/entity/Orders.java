@@ -529,6 +529,10 @@ public class Orders {
     /** 首个商品名称(列表联查字段) */
     private String firstProductName;
 
+    /** 仅承接顾客列表首明细的归属站商品图，原始对象键不能随实体序列化。 */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private transient String listImageObjectName;
+
     /**
      * 本单**逐明细**摘要，服务端算好（含单位），列表卡直接用。
      *

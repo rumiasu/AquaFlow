@@ -142,12 +142,13 @@ public class BarrelServiceImpl implements BarrelService {
         com.example.aquaflow.util.AuthContext.requireManager();
         if (stationId == null || !stationId.equals(com.example.aquaflow.util.AuthContext.requireStationId()))
             throw new BusinessException("只能读取当前水站的退还申请");
-        if (!Set.of("ACTIVE", "ALL").contains(scope) || beforeId != null && beforeId <= 0)
+        if (!Set.of("ACTIVE", "ALL", "REVIEW", "HANDOVER").contains(scope) || beforeId != null && beforeId <= 0)
             throw new BusinessException("退还清单筛选或分页编号不合法");
         int limit = 50;
         List<BarrelRecord> found = barrelPolicy.hasSchema()
-                ? businessWaitingMapper.returnApplications(stationId, beforeId, "ACTIVE".equals(scope), limit + 1)
-                : businessWaitingMapper.legacyReturnApplications(stationId, beforeId, "ACTIVE".equals(scope), limit + 1);
+                ? businessWaitingMapper.returnApplications(stationId, beforeId, scope, limit + 1)
+                : "REVIEW".equals(scope) ? List.of()
+                : businessWaitingMapper.legacyReturnApplications(stationId, beforeId, scope, limit + 1);
         boolean more = found.size() > limit;
         List<BarrelRecord> records = new ArrayList<>(found.subList(0, Math.min(limit, found.size())));
         displayNames.barrels(stationId, records);

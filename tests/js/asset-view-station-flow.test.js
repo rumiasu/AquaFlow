@@ -29,7 +29,8 @@ function page(rel, api={}, env=context()) {
       getBarrelSummaryByType: api.holdings || (async () => ok([holding])), getBarrelRecords: api.records || (async () => ok([])),
       previewBarrelReturn: api.preview || (async () => ok({ refundAmount:60 })), requestBarrelReturn: api.submit || (async () => ok(null)) },
     'api/ticket': { getTicketAccounts: api.accounts || (async () => ok([{remainQuantity:4}])),
-      getTicketRecords: api.records || (async () => ok([])), getTicketPackages: api.packages || (async () => ok([])) },
+      getTicketRecords: api.records || (async () => ok([])), getTicketPackages: api.packages || (async () => ok([])),
+      quoteTicketGroup:api.groupQuote, purchaseTicketGroup:api.groupPurchase, getTicketPurchaseResult:api.result },
     'api/product': { getStationProducts: api.products || (async () => ok([{id:5,category:1,name:'水',price:20}])) },
     'api/company': { getCompanyInfo: async () => ok(null) },
     'utils/request': { get: api.deposit || (async () => ok([])) }
@@ -39,6 +40,111 @@ function page(rel, api={}, env=context()) {
 }
 const select = (p, station=B) => p.onAssetStationChange({detail:station})
 
+test('product ticket link opens the selected barrel packages without buying or changing its draft; old bottle assets remain visible', async () => {
+  const reads = []
+  const {p} = page('ticket/index',{
+    products:async () => ok([{id:5,category:1,ticketEnabled:0,hasTicketPackages:true,name:'循环桶'}, {id:6,category:2,ticketEnabled:1,name:'一次性水'}]),
+    accounts:async () => ok([{productId:6,remainQuantity:2,rightAmount:18}]),
+    packages:async (stationId,productId) => {
+      reads.push([stationId,productId])
+      return ok([{source:'CUSTOM',packageId:70,qty:10,price:150,unitPrice:15},
+        {source:'CUSTOM',packageId:71,qty:20,price:280,unitPrice:14}])
+    }
+  })
+  const set = p.setData.bind(p)
+  p.setData = (patch,cb) => {
+    for (const [key,value] of Object.entries(patch)) if (key.startsWith('buyForm.')) p.data.buyForm[key.slice(8)] = value
+    set(patch,cb)
+  }
+  p.refreshOnlineChannel = () => {}
+  p.onLoad({stationId:String(A.id),purchase:'1',productId:'5'})
+  await p.loadData()
+  assert.deepStrictEqual(reads,[[A.id,5]])
+  assert.deepStrictEqual(p.data.buyProducts.map(item => item.id),[5])
+  assert.deepStrictEqual(p.data.buyPackages.map(item => [item.qty,item.price]),[[10,150],[20,280]])
+  assert.equal(p.data.buyForm.selectedTierKey,''); assert.equal(p._uiDraftEdited,false)
+  assert.equal(p.data.accounts[0].productId,6); assert.equal(p.data.totalTickets,2)
+})
+
+test('a disabled multi-ticket offer closes its obsolete link without removing single ticket sales', async () => {
+  const {p} = page('ticket/index',{products:async () => ok([{id:7,category:1,hasTicketPackages:false,ticketEnabled:1}])})
+  p.refreshOnlineChannel = () => {}
+  p.onLoad({stationId:String(A.id),purchase:'1',productId:'7'})
+  await p.loadData()
+  assert.equal(p.data.showPurchase,false); assert(p.data.purchaseNotice.includes('暂无可购水票套餐'))
+  assert.deepStrictEqual(p.data.buyProducts.map(row => row.id),[7])
+})
+
+const mixedProducts = [
+  {id:5,name:'甲',category:1,promotionGroupId:'G',promotionGroupName:'任选水票',hasTicketPackages:false,promotionTiers:[{minQty:10,unitPrice:16},{minQty:20,unitPrice:14}]},
+  {id:8,name:'乙',category:1,promotionGroupId:'G',hasTicketPackages:false,promotionTiers:[{minQty:10,unitPrice:10},{minQty:20,unitPrice:8}]},
+  {id:9,name:'一次性',category:2,promotionGroupId:'G',promotionTiers:[{minQty:10,unitPrice:5}]}]
+const selectQty = (p,id,quantity) => p.onGroupQuantity({currentTarget:{dataset:{id}},detail:{value:String(quantity)}})
+function mixedQuote(body) {
+  const quantity = body.items.reduce((sum,row) => sum+row.quantity,0), minQty = quantity >= 20 ? 20 : 10
+  const items = body.items.map(row => {
+    const unitPrice = mixedProducts.find(p => p.id === row.productId).promotionTiers.find(t => t.minQty === minQty).unitPrice
+    return {...row,unitPrice,amount:unitPrice*row.quantity}
+  })
+  return {...body,quantity,minQty,amount:items.reduce((sum,i)=>sum+i.amount,0),items}
+}
+async function openMixed(api = {}) {
+  const {p,env} = page('ticket/index',{products:async()=>ok(mixedProducts),...api})
+  p.refreshOnlineChannel = () => {}
+  p.onLoad({stationId:String(A.id),purchase:'1',productId:'8'}); await p.loadData()
+  return {p,env}
+}
+test('mixed ticket deep link quotes selected barrel products together and recovers the same cash payment', async () => {
+  const sent = [],quotes = []
+  let payment
+  const {p} = await openMixed({
+    groupQuote:async body => { quotes.push(body); return ok(mixedQuote(body)) },
+    groupPurchase:async body => {
+      sent.push(body); const q = mixedQuote(body)
+      payment = {...q,paymentId:608,status:1,paymentMethod:2,items:q.items.slice().reverse()}
+      return ok(payment)
+    },
+    result:async () => ok({...payment,status:2})
+  })
+  assert.equal(p.data.ticketGroup.id,'G'); assert.deepStrictEqual(p.data.groupSelection.rows.map(r=>r.id),[5,8])
+  selectQty(p,5,6); selectQty(p,8,3); await p.loadGroupQuote()
+  assert.match(p.data.groupSelection.hint,/再选 1 张/); assert.equal(quotes.length,0)
+  selectQty(p,8,4); await p.loadGroupQuote()
+  assert.equal(p.data.groupQuote.amount,136); assert.equal(p.data.groupSelection.rows[1].line.amount,40)
+  p.onGroupPaymentMethod({currentTarget:{dataset:{id:2}}})
+  await p.onGroupSubmit()
+  assert.equal(sent.length,1); assert.equal(sent[0].expectedAmount,136)
+  assert.deepStrictEqual(sent[0].expectedItems,[{productId:5,quantity:6,unitPrice:16},{productId:8,quantity:4,unitPrice:10}])
+  const saved = p.restorePurchaseIntent()
+  assert.equal(saved.result.status,1); assert(p.data.purchaseRecoveryText.includes('10 张'))
+  assert.equal(p.validPurchaseResult(saved,{...payment,items:payment.items.map(i=>({...i,unitPrice:i.productId===8?16:10}))}),false)
+  await p.onQueryPurchaseResult()
+  assert.equal(p.data.pendingPurchase,null); assert.equal(sent.length,1)
+})
+test('a late group quote cannot restore a previous selection or charge a missing member', async () => {
+  const slow = deferred(),sent = []
+  let request
+  const {p} = await openMixed({groupQuote:body=>{request=body;return slow.promise},groupPurchase:b=>sent.push(b)})
+  selectQty(p,5,6); selectQty(p,8,4)
+  const pending = p.loadGroupQuote()
+  selectQty(p,8,3); slow.resolve(ok(mixedQuote(request))); await pending
+  assert.equal(p.data.groupQuote,null); await p.onGroupSubmit(); assert.equal(sent.length,0)
+  selectQty(p,8,''); assert.equal(p.data.groupSelection.eligible,false)
+  selectQty(p,8,5000); assert.equal(p.data.groupSelection.eligible,false)
+  p.onClosePurchase()
+})
+test('ticket balance opens redemption after its group and individual sales close, only for available tickets sold here', async () => {
+  const {p,env} = page('ticket/index',{
+    products:async () => ok([{id:5,category:1,ticketEnabled:0,hasTicketPackages:false},{id:8,category:1}]),
+    accounts:async () => ok([{productId:5,remainQuantity:6,availableQuantity:6},{productId:8,remainQuantity:4,availableQuantity:0},
+      {productId:9,remainQuantity:3,availableQuantity:3}])
+  })
+  p.onLoad({stationId:String(B.id)}); await p.loadData()
+  assert.deepStrictEqual(p.data.accounts.map(a=>a.canRedeem),[true,false,false])
+  for (const id of [8,9,5]) p.onRedeem({currentTarget:{dataset:{id}}})
+  assert.deepStrictEqual(env.wx.__calls.nav.map(n=>n.url),['/pages/order/create?source=ticket&stationId=22&productId=5'])
+  assert.equal(env.wx.__storage.get('selectedStation').id,11)
+})
 test('view station changes never write global order station', async () => {
   const {p,env} = page('barrel/index')
   p.onLoad({}); await p.onShow(); await select(p)

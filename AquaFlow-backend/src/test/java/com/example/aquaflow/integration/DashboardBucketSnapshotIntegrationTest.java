@@ -78,6 +78,28 @@ class DashboardBucketSnapshotIntegrationTest extends AbstractIntegrationTest {
         both(36L,0);quantity(dashboard.summary(other,start,end),null,1);
     }
     @Test void emptyAndOnlyCancelledAreKnownZero(){seed();quantity(dashboard.summary(station,start,end),0L,0);assertTrue(dashboard.staffPerformance(station,start,end).isEmpty());order(null,5,start);both(0L,0);}
+    @Test void defaultTrendKeepsUnknownPeriodsSeparateFromZeroAndKnownBuckets(){
+        TestBusinessClock.freezeAt(start.plusHours(12));
+        seed();
+        order(5,4,start);
+        order(null,1,start.plusHours(1));
+        order(null,5,start.plusHours(2));
+        long manager=createStaff("合成站长","STATION_MANAGER",station,1);
+        String token=staffToken(manager,"STATION_MANAGER",station);
+        Api current=get("/api/dashboard/report?range=today",token);
+        assertEquals(0,current.code(),current.toString());
+        var hours=current.data().path("hourDistribution");
+        assertEquals(5,hours.get(0).path("deliveryBucketQty").asInt());
+        assertTrue(hours.get(1).path("deliveryBucketQty").isNull());
+        assertEquals(1,hours.get(1).path("deliveryBucketUnknownOrders").asInt());
+        assertEquals(0,hours.get(2).path("deliveryBucketQty").asInt(-1));
+        assertEquals(0,hours.get(3).path("deliveryBucketQty").asInt(-1));
+        Api week=get("/api/dashboard/report?range=7d",token);
+        assertEquals(0,week.code(),week.toString());
+        var days=week.data().path("trend");
+        assertEquals(0,days.get(days.size()-2).path("deliveryBucketQty").asInt(-1));
+        assertTrue(days.get(days.size()-1).path("deliveryBucketQty").isNull());
+    }
     @ParameterizedTest @ValueSource(booleans={false,true})
     void realCreationPersistsKnownZeroOrMixedBarrelSnapshot(boolean mixed){
         seed();createInventory(station,barrel,50);long bottle=createProduct("合成瓶装水",2,"4","0",0,"0");createInventory(station,bottle,50);createCustomerStationConfig(customer,station,1);

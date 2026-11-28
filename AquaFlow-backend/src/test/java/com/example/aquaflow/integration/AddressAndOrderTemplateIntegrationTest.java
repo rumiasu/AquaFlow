@@ -243,6 +243,13 @@ class AddressAndOrderTemplateIntegrationTest extends AbstractIntegrationTest {
         Api mine = post("/api/order-templates/from-order?orderId=" + aliceOrder + "&stationId=" + stationA,
                 customerToken(alice), null);
         assertTrue(mine.isSuccess(), "用自己的订单建模板应成功，实际=" + mine);
+        assertEquals(aliceAddr, mine.data().path("addressId").asLong());
+        assertEquals(aliceAddr, get("/api/order-templates?stationId=" + stationA, customerToken(alice))
+                .data().get(0).path("addressId").asLong());
+        assertFalse(post("/api/order-templates/from-order?orderId=" + aliceOrder + "&stationId=" + stationB,
+                customerToken(alice), null).isSuccess());
+        assertFalse(post("/api/order-templates?stationId=" + stationA, customerToken(bob),
+                "{\"name\":\"店里\",\"addressId\":" + aliceAddr + "}").isSuccess());
 
         Api others = post("/api/order-templates/from-order?orderId=" + aliceOrder + "&stationId=" + stationA,
                 customerToken(bob), null);

@@ -24,8 +24,8 @@ const esc = v => String(v ?? '—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 const money = v => v == null ? '—' : Number.isFinite(Number(v)) ? '¥'+Number(v).toFixed(2) : '—';
 const labels={home:'经营看板',pending:'待办汇总',orders:'订单查询',placeOrder:'代客下单',dispatch:'本站派单',coordination:'配送协作',payments:'收款确认',receivables:'应收账款',settlements:'站间结算',payroll:'计件工资',profit:'利润报表',customers:'客户查询',owed:'欠桶台账',returns:'退桶申请',claims:'历史资产认领',adjustments:'客户资产调整',inventory:'商品库存',tickets:'水票档位',staff:'员工管理',exceptions:'异常处理',feedback:'客户反馈',station:'营业与公告',account:'我的账号'};
 const modules={pending:pendingSummary,dispatch:operations,payments:operations,exceptions:cases,feedback:cases,placeOrder,owed:owedBarrels,returns:barrelReturns,settlements,payroll,tickets,claims:assetClaims,adjustments,staff:employees,coordination,profit,receivables,station:stationStatus,inventory,account};
-function login(message='') { user=null; generation++; root.innerHTML=`<form class="login"><img src="assets/aiquan-mark.png" alt="艾泉"><h1>站长工作台</h1><p class="notice">使用已绑定水站的站长账号登录</p><label>账号<input name="username" autocomplete="username" required></label><label>密码<input name="password" type="password" autocomplete="current-password" required></label><p class="error" role="alert">${esc(message)}</p><button class="primary">登录</button></form>`;
- root.querySelector('form').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget, button=form.querySelector('button');button.disabled=true;try {const data=new FormData(form); user=await api.login(data.get('username'),data.get('password'));view='home';shell();}catch(error){login(error.message);} }; }
+function login(message='', username='') { user=null; generation++; root.innerHTML=`<form class="login"><img src="assets/aiquan-mark.png" alt="艾泉"><h1>站长工作台</h1><p class="notice">使用已绑定水站的站长账号登录</p><label>账号<input name="username" autocomplete="username" value="${esc(username)}" required></label><label>密码<input name="password" type="password" autocomplete="current-password" required></label><p class="error" role="alert">${esc(message)}</p><button class="primary">登录</button></form>`;
+ root.querySelector('form').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget, button=form.querySelector('button');button.disabled=true;const attempt=generation, data=new FormData(form);try { user=await api.login(data.get('username'),data.get('password'));if(attempt!==generation)return;view='home';shell();}catch(error){if(attempt===generation)login(error.message,String(data.get('username')??''));} }; }
 function shell(){root.innerHTML=`<aside><a class="brand" href="#"><img class="brand-mark" src="assets/aiquan-mark.png" alt=""><span>艾泉<small>AquaFlow</small></span></a><div class="station">水站 ${esc(user.stationId)}</div><nav>${Object.entries(labels).map(([key,name])=>`<button data-view="${key}" class="${view===key?'active':''}">${name}</button>`).join('')}</nav></aside><div class="shell"><header><span>${labels[view]}</span><div>${esc(user.nickname)} <button id="logout">退出</button></div></header><main><h1>${labels[view]}</h1><div id="controls"></div><div id="content" aria-live="polite"></div></main><footer>当前水站 · 站长工作台</footer></div>`;
  root.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;page=1;shell();});
  root.querySelector('#logout').onclick=async()=>{const task=api.logout();login();const alert=root.querySelector('[role=alert]');try{await task;}catch{if(alert.isConnected)alert.textContent='已退出当前页面，服务端退出待核实。';}};
@@ -42,7 +42,7 @@ function table(headers,rows){return `<div class="panel"><table><thead><tr>${head
 async function load(){const seq=++generation,content=root.querySelector('#content');content.innerHTML='<p>加载中…</p>';const value=id=>root.querySelector('#'+id)?.value;try {
  let html;
  const context={api,view,user,container:content,current:()=>seq===generation,onSessionLost:login,
-   openInventory:()=>{view='inventory';page=1;shell();},openOrder:(id,back)=>detail(id,back,context),openAssets:(id,back)=>customerAssets(context,id,back)};
+   openInventory:()=>{view='inventory';page=1;shell();},openOrder:(id,back,options)=>detail(id,back,context,options),openAssets:(id,back)=>customerAssets(context,id,back)};
  if(modules[view]){await modules[view](context);return;}
  if(view==='orders' && value('order-scope')==='cross'){
    const cross=await api.get('/api/delivery/orders/cross-station');
@@ -63,17 +63,18 @@ async function load(){const seq=++generation,content=root.querySelector('#conten
  if(seq!==generation)return;content.innerHTML=html;content.querySelector('#prev')?.addEventListener('click',()=>{page--;load();});content.querySelector('#next')?.addEventListener('click',()=>{page++;load();});content.querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>context.openOrder(b.dataset.order,load).catch(e=>{if(context.current()){const note=document.createElement('p');note.className='error';note.textContent=e.message;content.prepend(note);}}));
  content.querySelectorAll('[data-customer-assets]').forEach(b=>b.onclick=()=>context.openAssets(b.dataset.customerAssets,load).catch(e=>{if(context.current()){const error=document.createElement('p');error.className='error';error.setAttribute('role','alert');error.textContent=e.message;content.prepend(error);}}));
  }catch(e){if(seq!==generation)return;if(!api.tokens){login(e.message);return;} content.innerHTML=`<p role="alert" class="error">${esc(e.message)}</p><button id="retry">重试</button>`;content.querySelector('#retry').onclick=load;}}
-async function detail(id,back,context){
+async function detail(id,back,context,{readOnly=false,canShow=()=>true}={}){
  const {container,current}=context;
  const r=await api.get('/api/delivery/orders/'+encodeURIComponent(id));
- if(!current())return;
+ if(!current() || !canShow())return;
  const items=Array.isArray(r.items)?r.items:null;
  container.innerHTML=`<button id="back">返回</button><section class="panel"><h2>订单 ${esc(r.orderNo||r.id)}</h2>${facts([
    ...deliveryCommitmentFacts(r), ['订单状态',r.statusText],['付款方式',r.payMethodText],['付款状态',r.payStateText],['订单金额',money(r.totalAmount)],
    ['水费',money(r.waterAmount)],['押金',money(r.depositAmount)],['配送费',money(r.deliveryFee)],['楼层费',money(r.floorFee)],
    ['订单联系人',r.receiverName],['电话',r.receiverPhone],['订单地址',r.addressSnapshot || '本单地址待核实'],['配送员',r.deliveryStaffName],['顾客备注',r.customerNote]
  ])}</section>${items?table(['商品','数量','应回桶'],items.map(row=>[esc(row.productNameSnapshot??row.productName),esc(row.quantity),row.barrelItem===true?esc(row.suggestedReturnQty):'—'])):'<p>商品明细待核实。</p>'}<div id="fulfillment"></div>`;
- fulfillment(context,r,()=>detail(id,back,context));
+ // Receivable drill-down is read-only; returning must revalidate the selected rows.
+ if(!readOnly) fulfillment(context,r,()=>detail(id,back,context));
  container.querySelector('#back').onclick=()=>Promise.resolve(back()).catch(e=>{if(current()){const note=document.createElement('p');note.className='error';note.textContent=e.message;container.prepend(note);}});
 }
 login();

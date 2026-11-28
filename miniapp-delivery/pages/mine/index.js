@@ -6,7 +6,11 @@ const { API, BINDING_STATUS } = require('../../config/api')
 // 自绘底栏（tabBar.custom=true）：本页是 tab 页，onShow 必须同步一次（见 utils/tabbar.js）
 const { syncTabBar } = require('../../utils/tabbar')
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
+  onUnload() { appearance.hide(this) },
+  onHide() { appearance.hide(this) },
   behaviors: [imageDisplay],
   onDisplayImageError(e) { return imageDisplay.methods.onDisplayImageError.call(this, e) },
   data: {
@@ -57,6 +61,7 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     // 自绘底栏：角色变了（站长 ↔ 配送员）底栏项数也跟着变，所以每次 onShow 都重算一遍
     syncTabBar(this, '/pages/mine/index')
     if (!this._initialized) {
@@ -444,8 +449,9 @@ Page({
     wx.navigateTo({ url: '/pages/mine/edit' })
   },
 
-  onMyProblemReceipts() {
-    wx.navigateTo({ url: '/pages/my-problem-receipts/index' })
+  onMyProblemReceipts(e) {
+    const handover = !this.data.isManager && e && e.currentTarget.dataset.view === 'handover'
+    wx.navigateTo({ url: '/pages/my-problem-receipts/index' + (handover ? '?view=handover' : '') })
   },
 
   onHistory() {

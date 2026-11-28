@@ -1,7 +1,11 @@
 // One source of text and version IDs; the offline fallback can only display an explicitly unactivated draft.
 const api = require('../../../api/agreements')
 const { drafts, validDocument, validCatalog, find } = require('../../../utils/agreements')
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
+  onHide() { appearance.hide(this) },
+  onShow() { appearance.show(this) },
   data: { doc: null, loading: false, error: '', fallbackNotice: '' },
   onLoad(options) {
     this._type = options && options.type === 'privacy' ? 'privacy' : 'user'
@@ -11,7 +15,7 @@ Page({
     wx.setNavigationBarTitle({ title: this._type === 'privacy' ? '隐私政策' : '用户协议' })
     this.onRetry()
   },
-  onUnload() { this._unloaded = true; this._readEpoch = (this._readEpoch || 0) + 1 },
+  onUnload() { appearance.hide(this); this._unloaded = true; this._readEpoch = (this._readEpoch || 0) + 1 },
   async onRetry() {
     if (this._unloaded || this.data.loading) return
     const epoch = this._readEpoch = (this._readEpoch || 0) + 1

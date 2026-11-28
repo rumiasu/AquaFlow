@@ -1,7 +1,19 @@
 <import src="../../templates/station-navbar.wxml" />
-<page-meta page-style="{{showGuide || showAssignModal ? 'overflow: hidden;' : ''}}" />
+<page-meta page-style="{{showGuide || showAssignModal || colleaguePickerOpen ? 'overflow: hidden;' : ''}}" />
 
-<view class="container custom-tabbar-page b2-page b2-d12 af2-page v2-workbench">
+<import src="../../templates/colleague-picker.wxml" />
+<template name="dispatcherStaffRows">
+  <button class="modal-item" wx:for="{{staffList}}" wx:key="id" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="onConfirmAssign">
+    <view class="modal-item-info">
+      <text class="modal-item-name">{{item.name}}</text>
+      <text class="assign-workload">{{item.workloadKnown ? '待接 ' + item.assignedOrderCount + ' · 在送 ' + item.deliveringOrderCount : '单量待核实'}}</text>
+      <text class="modal-item-phone" wx:if="{{item.phone}}">{{item.phone}}</text>
+    </view>
+    <text class="modal-item-arrow" aria-hidden="true">›</text>
+  </button>
+</template>
+
+<view class="delivery-ref approved-ui container custom-tabbar-page b2-page b2-d12 af2-page v2-workbench spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} {{showAssignModal ? 'assignment-open' : ''}}">
   <!--
     自绘导航栏（b 方案）：**水站营业状态就在「首页」字样的左边**。
     为什么自绘：原生导航栏塞不进任何东西，而站长/配送员要在最上面一眼看到"今天休息 / 配送延迟"。
@@ -9,7 +21,7 @@
     数据与方法 behaviors/stationNavbar.js）—— 与「配送」页同一份实现。
   -->
   <template is="stationNavbar"
-            data="{{title: '首页', statusBarHeight: statusBarHeight, navBarHeight: navBarHeight, navTitleRight: navTitleRight, navTitleLeft: navTitleLeft, navLeftMax: navLeftMax, stationStatusText: stationStatusText, stationStatusNote: stationStatusNote, stationStatusHint: stationStatusHint, stationStatusError: stationStatusError, stationPendingCount: stationPendingCount, rightPad: true, stationPanelShow: stationPanelShow, stationPanelLoading: stationPanelLoading, stationPanelItems: stationPanelItems, stationPanelPending: stationPanelPending, stationPanelDone: stationPanelDone, stationPanelShowAll: stationPanelShowAll, stationPanelSummary: stationPanelSummary, stationPanelOnlineHint: stationPanelOnlineHint, stationPanelError: stationPanelError, stationPanelReadReady: stationPanelReadReady, stationPanelRefreshing: stationPanelRefreshing}}" />
+            data="{{title: '首页', allowStationQuickLaunch: true, stationLaunchChecklistReady: stationLaunchChecklistReady, stationLaunchSaving: stationLaunchSaving, stationLaunchError: stationLaunchError, stationHardStatus: stationHardStatus, statusBarHeight: statusBarHeight, navBarHeight: navBarHeight, navTitleRight: navTitleRight, navTitleLeft: navTitleLeft, navLeftMax: navLeftMax, stationStatusText: stationStatusText, stationDeliveryHours: stationDeliveryHours, stationStatusNote: stationStatusNote, stationStatusHint: stationStatusHint, stationStatusError: stationStatusError, stationPendingCount: stationPendingCount, rightPad: true, stationPanelShow: stationPanelShow, stationPanelNext: stationPanelNext, setupRequiredPending: setupRequiredPending, stationOperatingStatus: stationOperatingStatus, stationPanelLoading: stationPanelLoading, stationPanelItems: stationPanelItems, stationPanelPending: stationPanelPending, stationPanelDone: stationPanelDone, stationPanelShowAll: stationPanelShowAll, stationPanelSummary: stationPanelSummary, stationPanelOnlineHint: stationPanelOnlineHint, stationPanelError: stationPanelError, stationPanelReadReady: stationPanelReadReady, stationPanelRefreshing: stationPanelRefreshing}}" />
   <!-- 无权限提示 -->
   <view class="no-auth" wx:if="{{!isManager}}">
     <text class="no-auth-title">仅站长可访问</text>
@@ -18,19 +30,37 @@
   </view>
 
   <view wx:else>
+    <template is="colleaguePicker" data="{{colleaguePickerOpen: colleaguePickerOpen, colleagueNames: colleagueNames, colleaguePickerTitle: colleaguePickerTitle}}" />
     <!-- 准备进度只用同一份后端清单；已营业或必填齐全时收为查看入口。 -->
     <view class="setup-launch-entry" wx:if="{{stationOperatingStatus === 3}}" bindtap="openStationPanel">
       <text class="setup-launch-dot"></text>
       <view class="setup-launch-main"><text wx:if="{{setupProgressKnown}}">{{setupRequiredPending > 0 ? '还需完成 ' + setupRequiredPending + ' 项必填' : '已具备上线条件'}}</text><text wx:else>上线准备：进度待核实</text><text class="setup-launch-state">{{stationStatusText || '营业状态待核实'}}</text></view>
-      <text>查看 ›</text>
+      <text>{{stationLaunchChecklistReady && stationHardStatus === 1 && !stationPanelRefreshing ? '预览开业 ›' : '查看 ›'}}</text>
     </view>
 
-    <view class="v2-work-overview af2-scene">
-      <view class="v2-overview-copy"><text class="v2-overview-title">配送调度</text>
-        
+    <view class="approved-dispatch-heading">
+      <view class="approved-dispatch-station">
+        <text class="v2-overview-title">{{workbenchStationName || '本站'}}</text>
+        <text class="approved-station-state" wx:if="{{stationStatusText}}">{{stationStatusText}}</text>
       </view>
-      <image class="v2-delivery-scene" wx:if="{{!v2SceneFailed}}" src="/assets/ui/scene-station-delivery.webp" mode="aspectFit" binderror="onV2SceneError" aria-hidden="true" />
-      <view class="v2-scene-fallback" wx:else><icon name="truck" variant="duotone" size="32px" color="#526D89" fill-color="#EDF1F5" /></view>
+      <view class="approved-dispatch-guide" wx:if="{{canOpenWorkbench}}">
+        <button wx:if="{{guideContinue}}" bindtap="onResumeGuide" class="af-action af-action--quiet manager-guide-resume"><text class="af-action__face">继续使用教程</text></button>
+        <button wx:else bindtap="onOpenGuide" class="af-action af-action--quiet manager-guide-replay"><text class="af-action__face">使用教程 ›</text></button>
+      </view>
+    </view>
+    <view class="manager-shortcuts" wx:if="{{canOpenWorkbench}}">
+      <button bindtap="onFocusPending" class="approved-pending-shortcut" aria-label="查看待分配订单">
+        <icon name="order" size="22px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" />
+        <view><text>待分配</text><text class="approved-pending-number">{{sectionRead.pending && lists.pending ? lists.pending.length + ' 单' : queuesLoading ? '…' : '待核实'}}</text></view>
+      </button>
+      <button class="af-entry manager-shortcut manager-shortcut-stock" bindtap="onGoProducts" hover-class="af-action--pressed">
+        <icon name="products" variant="duotone" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
+        <view class="af-entry__body"><text class="manager-shortcut-title">商品库存</text></view>
+      </button>
+      <button class="af-entry v2-management-link manager-shortcut" bindtap="onGoStationMgmt" hover-class="af-action--pressed" aria-label="{{workbenchPendingDot ? '进入工作台，有客户资产待办' : '进入工作台'}}">
+        <icon name="settings" variant="duotone" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
+        <view class="af-entry__body"><view class="workbench-label"><text class="manager-shortcut-title">工作台</text><view wx:if="{{workbenchPendingDot}}" class="workbench-pending-dot" aria-hidden="true" /></view></view>
+      </button>
     </view>
     <view class="ui-state" wx:if="{{queuesLoading}}"><text class="ui-state-copy">正在核对调度清单…</text></view>
 
@@ -41,45 +71,18 @@
       样式复用 app.wxss 的 .load-error（全局，不要在本页再写一份）。
     -->
     <view class="load-error" wx:if="{{loadError}}"><text>{{loadError}}</text><button bindtap="onRetryVisibleData" class="af-action af-action--quiet"><view class="af-action__face">重新加载</view></button></view>
-    <!-- 2026-11-04：旧模板只留入口注释，实际按钮已缺失；零待办或读取失败时也保留工作台。 -->
-    <button wx:if="{{canOpenWorkbench}}" class="af-entry v2-management-link" bindtap="onGoStationMgmt" hover-class="af-action--pressed" aria-label="进入工作台">
-      <icon name="products" variant="duotone" size="24px" color="#1264D6" />
-      <view class="af-entry__body">工作台</view><text class="af-entry__arrow" aria-hidden="true">›</text>
-    </button>
-    <!--
-      「其他待处理」——**只列不在本页 tab 里的那几项**。
-      [2026-09-19 收敛，当天两次修订] 这里先加过一张 15 项、按 P0/P1/P2 三级铺开的大卡（密度过高），
-      随后被整张删掉 —— **但那是删过头**：15 项里有 8 项本来就不在订单页，它们不是冗余。
-      现在的口径是"**只留 tab 覆盖不到的**"：
-        · 删掉的 7 项 = 待分配 / 转单 / 客户取消 / 站内取消 / 抢单池 / 指定外派待确认 / 退桶审批
-          —— 它们要么就是本页页签（角标已给数），要么已在「水站管理」宫格里有卡；
-          ⚠️ 这 7 项里**有 6 项是 P0**（只有「抢单池」是 P2），从级别看它们"应该"在这儿，
-             但它们各自的页签/页面上一眼就能看到数，再报一遍就是本卡要消除的那种重复。
-             **P0 没丢**：tab 红点算的是完整 payload 的 p0Total（这 6 项都在内），
-             只是换成"一个红点"而不是"6 个数字"。
-        · 留下的 8 项 = 只活在「水站管理」里的那些（钱 / 人 / 质量）= 5 项 P1 + 3 项 P2。
-      ⚠️ [2026-09-27 走查 M02 修] **零计数不再占位**：`decorateTodo` 只把 count>0 的项放进
-      `todo.items`，全为零时 `todo.items.length === 0` ⇒ 整张卡不渲染（下面的显隐条件没改）。
-      原来 8 项零值常驻、两行八格，把「待分配」挤到半屏以下（走查截图 04 / 06）——
-      站长打开首页要的是"今天给谁派水"，先看到的却是一堆 0。
-      三条不能被改坏：
-        ① **P0 红点**由 `loadTodo` 的 `applyRedDot(d)` 按完整 payload 的 `p0Total` 算，
-           与本卡内容**无关**（别改成拿 todo.items 推）；
-        ② **功能没删**：完整功能目录从首页或「我的」工作台进入，零值照样进得去；
-        ③ 同一身份/水站读取失败时保留上次卡并显示未核对提示；切换身份不借用旧卡，首次失败也能重试。
-      数量非零的项标红（`hasCount`）—— 现在能进卡的项恒为非零，这个类是"提醒色"不是"等级色"。
-    -->
+    <!-- 本站待办只展示正数。工作台红点提示退桶和历史资产认领。 -->
     <view class="todo-card v2-todo" wx:if="{{todoError || todoLoading || (todo && todo.items.length)}}">
       <view class="v2-todo-summary">
         <text class="todo-title">本站待办</text>
-        <view class="v2-todo-first" wx:if="{{todo && todo.items.length}}"><text>{{todo.items[0].label}}</text><text class="v2-todo-first-count">{{todo.items[0].count}}</text><text wx:if="{{todo.items.length > 1}}">等</text></view>
-        <button class="af-action af-action--quiet v2-todo-toggle" wx:if="{{todo && todo.items.length}}" bindtap="onToggleV2Todo" aria-expanded="{{v2TodoExpanded}}"><text class="af-action__face">{{v2TodoExpanded ? '收起' : '展开'}}</text></button>
+        <button class="v2-todo-first" wx:if="{{todo && todo.items.length}}" bindtap="onTodoTap" data-key="{{todo.items[0].key}}"><text>{{todo.items[0].label}}</text><text class="v2-todo-first-count">{{todo.items[0].count}}</text><text wx:if="{{todo.items[0].amountText}}">¥{{todo.items[0].amountText}}</text><text aria-hidden="true">›</text></button>
+        <button class="af-action af-action--quiet v2-todo-toggle" wx:if="{{todo && todo.items.length > 1}}" bindtap="onToggleV2Todo" aria-expanded="{{v2TodoExpanded}}"><text class="af-action__face">{{v2TodoExpanded ? '收起' : '更多待办'}}</text></button>
       </view>
       <text class="v2-todo-read-state" wx:if="{{todoLoading}}">正在核对待办…</text>
       <text class="v2-todo-read-state" wx:if="{{todoError}}">{{todoError}}</text>
       <button wx:if="{{todoError}}" bindtap="onRetryTodo" disabled="{{todoLoading}}" class="af-action af-action--quiet"><view class="af-action__face">重新核对</view></button>
-      <view class="todo-row {{todo.items.length === 1 ? 'todo-row-single' : ''}}" wx:if="{{v2TodoExpanded}}">
-        <view class="todo-item {{item.hasCount ? 'todo-item-on' : ''}}" wx:for="{{todo.items}}" wx:key="key" bindtap="onTodoTap" data-key="{{item.key}}">
+      <view class="todo-row" wx:if="{{v2TodoExpanded && todo && todo.items.length > 1}}">
+        <view class="todo-item {{item.hasCount ? 'todo-item-on' : ''}}" wx:for="{{todo.items}}" wx:key="key" wx:if="{{index > 0}}" bindtap="onTodoTap" data-key="{{item.key}}">
           <text class="todo-count">{{item.count}}</text><text class="todo-label">{{item.label}}</text><text class="todo-amount" wx:if="{{item.amountText}}">¥{{item.amountText}}</text>
         </view>
       </view>
@@ -90,7 +93,11 @@
 
     <scroll-view class="tab-bar v2-queues" scroll-x enable-flex>
       <view wx:for="{{tabs}}" wx:key="key" bindtap="switchTab" data-tab="{{item.key}}" class="af-choice b2-choice v2-queue-tab {{activeTab === item.key ? 'af-choice--selected' : ''}}" aria-selected="{{activeTab === item.key}}">
-        <view class="af-choice__face"><text class="tab-count">{{queuesLoading ? '…' : (!sectionRead || (item.key === 'pending' ? !sectionRead.pending : item.key === 'approval' ? (!sectionRead.approvalCustomer || !sectionRead.approvalStation) : item.key === 'pool' ? (!sectionRead.pool || !sectionRead.directedIncoming) : (!sectionRead.dispatchPool || !sectionRead.dispatchDirected))) ? '—' : item.count}}</text><text class="v2-queue-label">{{item.label}}</text><view class="v2-queue-indicator" wx:if="{{activeTab === item.key}}"></view></view>
+        <view class="af-choice__face">
+          <text class="tab-count" wx:if="{{item.key === 'approval'}}">{{queuesLoading || (todoLoading && (enterpriseApprovalCount === null || assetClaimApprovalCount === null)) ? '…' : (!sectionRead || !sectionRead.approvalCustomer || !sectionRead.approvalStation || enterpriseApprovalCount === null || assetClaimApprovalCount === null) ? '—' : item.count + enterpriseApprovalCount + assetClaimApprovalCount}}</text>
+          <text class="tab-count" wx:else>{{item.key === 'pending' && sectionRead && sectionRead.pending ? item.count : queuesLoading ? '…' : (!sectionRead || (item.key === 'pending' ? !sectionRead.pending : item.key === 'pool' ? (!sectionRead.pool || !sectionRead.directedIncoming) : (!sectionRead.dispatchPool || !sectionRead.dispatchDirected))) ? '—' : item.count}}</text>
+          <text class="v2-queue-label">{{item.label}}</text><view class="v2-queue-indicator" wx:if="{{activeTab === item.key}}"></view>
+        </view>
       </view>
     </scroll-view>
 
@@ -102,10 +109,13 @@
       </view>
       <view class="ui-state" wx:if="{{dispatchFocusMessage}}"><text class="ui-state-copy">{{dispatchFocusMessage}}</text></view>
       <view class="order-card {{item.showRisk ? item.riskClass : ''}}" wx:for="{{lists.pending}}" wx:key="id" data-id="{{item.id}}" bindtap="onOrderTap">
-        <view class="card-header">
+        <view class="info-row info-address">
+          <text class="approved-order-number">{{index + 1}}</text>
+          <text class="info-value">{{item.addressSnapshot || '本单地址待核实'}}</text>
+        </view>
+        <view class="card-header" wx:if="{{item.transferPending || item.showRisk || (dispatchFocusId && dispatchFocusId == item.id) || !item.addressSnapshot}}">
           <view class="tag-row">
             <text class="status-tag status-transfer" wx:if="{{item.transferPending}}">转单中</text>
-            <text class="status-tag status-pending" wx:else>待分配</text>
             <text class="status-tag" wx:if="{{dispatchFocusId && dispatchFocusId == item.id}}">刚查的订单</text>
             <!--
               客户信用标（2026-09-22）：徽标文字（riskText）与下面那句话（riskNote）
@@ -114,21 +124,23 @@
             -->
             <text class="risk-tag {{item.riskClass}}" wx:if="{{item.showRisk}}">{{item.riskText}}</text>
           </view>
-          <text class="order-id">#{{item.id}}</text>
+          <text class="order-id" wx:if="{{!item.addressSnapshot}}">#{{item.id}}</text>
         </view>
         <view class="risk-note {{item.riskClass}}" wx:if="{{item.showRisk}}">{{item.riskNote}}</view>
         <view class="info-row">
           <text class="info-label">客户</text>
           <text class="info-value">{{item.customerName || item.receiverName}}</text>
-          <text class="info-phone" wx:if="{{item.customerPhone || item.receiverPhone}}">{{item.customerPhone || item.receiverPhone}}</text>
         </view>
-        <view class="info-row">
+        <view class="info-row pending-order-goods">
           <text class="info-label">商品</text>
           <text class="info-value">{{item.goodsText}}</text>
+          <block wx:for="{{item.productPhotos}}" wx:for-item="photo" wx:key="*this">
+            <image wx:if="{{!pendingPhotoErrors[photo]}}" class="pending-goods-photo" src="{{photo}}" mode="aspectFit" lazy-load data-src="{{photo}}" binderror="onPendingPhotoError" />
+          </block>
         </view>
-        <view class="info-row info-address">
-          <text class="info-label">地址</text>
-          <text class="info-value">{{item.addressDetail || item.addressSnapshot}}</text>
+        <view class="info-row pending-order-timing" wx:if="{{item.pendingAgeText || item.deliveryDeadlineText}}">
+          <text class="pending-order-age" wx:if="{{item.pendingAgeText}}">{{item.pendingAgeText}}</text>
+          <text wx:if="{{item.deliveryDeadlineText}}" class="approved-delivery-deadline">要求 {{item.deliveryDeadlineText}} 送达</text>
         </view>
         <view class="customer-note-preview" wx:if="{{item.customerNotePreview}}">备注：{{item.customerNotePreview}}</view>
         <view class="card-actions">
@@ -150,7 +162,7 @@
           </block>
         </view>
       </view>
-      <view class="empty" wx:if="{{!queuesLoading && sectionRead && sectionRead.pending && lists.pending.length === 0}}"><image class="v2-empty-image" wx:if="{{!v2EmptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onV2EmptyImageError" aria-hidden="true" /><icon wx:else name="bill" variant="duotone" size="48px" color="#1F5EA8" />
+      <view class="empty" wx:if="{{sectionRead && sectionRead.pending && lists.pending.length === 0}}"><image class="v2-empty-image" wx:if="{{!v2EmptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onV2EmptyImageError" aria-hidden="true" /><icon wx:else name="bill" variant="duotone" size="48px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
         <text>暂无待分配/转单订单</text>
       </view>
     </view>
@@ -162,7 +174,7 @@
         <view
               bindtap="switchApprovalTab" data-tab="customer" class="af-choice b2-choice {{approvalTab === 'customer' ? 'af-choice--selected' : ''}}"><view class="af-choice__face"><text class="af-choice__mark" wx:if="{{approvalTab === 'customer'}}">✓</text>
           <text>客户</text>
-          <text class="tab-count" wx:if="{{lists.approvalCustomer.length > 0}}">{{lists.approvalCustomer.length}}</text>
+          <text class="tab-count" wx:if="{{sectionRead && sectionRead.approvalCustomer && enterpriseApprovalCount !== null && assetClaimApprovalCount !== null && (lists.approvalCustomer.length > 0 || enterpriseApprovalCount > 0 || assetClaimApprovalCount > 0)}}">{{lists.approvalCustomer.length + enterpriseApprovalCount + assetClaimApprovalCount}}</text>
         </view></view>
         <view
               bindtap="switchApprovalTab" data-tab="station" class="af-choice b2-choice {{approvalTab === 'station' ? 'af-choice--selected' : ''}}"><view class="af-choice__face"><text class="af-choice__mark" wx:if="{{approvalTab === 'station'}}">✓</text>
@@ -171,8 +183,20 @@
         </view></view>
       </view>
 
-      <!-- 客户发起：取消申请 -->
+      <!-- 客户发起：企业身份、历史资产认领、订单取消 -->
       <block wx:if="{{approvalTab === 'customer'}}">
+        <button class="af-entry approval-enterprise" wx:if="{{enterpriseApprovalCount > 0}}" bindtap="onOpenEnterpriseReview">
+          <view class="af-entry__body"><text class="approval-enterprise-title">企业身份申请</text><text class="approval-enterprise-count">{{enterpriseApprovalCount}} 条待审</text></view>
+          <text class="af-entry__arrow">去审核 ›</text>
+        </button>
+        <view class="ui-state" wx:elif="{{enterpriseApprovalError || (enterpriseApprovalCount === null && todoError)}}">
+          <text class="ui-state-copy">企业身份申请未能核对</text>
+          <button class="af-action af-action--quiet" bindtap="onRetryTodo" disabled="{{todoLoading}}">重新核对</button>
+        </view>
+        <button class="af-entry approval-enterprise" wx:if="{{assetClaimApprovalCount > 0 || (assetClaimApprovalCount === null && (todo || todoError))}}" bindtap="onOpenAssetClaimReview">
+          <view class="af-entry__body"><text class="approval-enterprise-title">历史资产认领</text><text wx:if="{{assetClaimApprovalCount > 0}}" class="approval-enterprise-count">{{assetClaimApprovalCount}} 条待核对</text><text wx:else class="approval-claim-unknown">数量未核对</text></view>
+          <text class="af-entry__arrow">去核对 ›</text>
+        </button>
         <view class="order-card" wx:for="{{lists.approvalCustomer}}" wx:key="id" data-id="{{item.id}}" bindtap="onOrderTap">
           <view class="card-header">
             <view class="tag-row">
@@ -191,7 +215,7 @@
           </view>
           <view class="info-row info-address">
             <text class="info-label">地址</text>
-            <text class="info-value">{{item.addressDetail || item.addressSnapshot}}</text>
+            <text class="info-value">{{item.addressSnapshot || '本单地址待核实'}}</text>
           </view>
           <view class="customer-note-preview" wx:if="{{item.customerNotePreview}}">备注：{{item.customerNotePreview}}</view>
           <view class="card-actions">
@@ -199,7 +223,7 @@
             <button catchtap="onRejectCancel" data-id="{{item.id}}" class="af-action af-action--secondary">驳回</button>
           </view>
         </view>
-        <view class="empty" wx:if="{{!queuesLoading && sectionRead && sectionRead.approvalCustomer && lists.approvalCustomer.length === 0}}"><image class="v2-empty-image" wx:if="{{!v2EmptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onV2EmptyImageError" aria-hidden="true" /><icon wx:else name="bill" variant="duotone" size="48px" color="#1F5EA8" />
+        <view class="empty" wx:if="{{!queuesLoading && sectionRead && sectionRead.approvalCustomer && lists.approvalCustomer.length === 0 && enterpriseApprovalCount === 0 && assetClaimApprovalCount === 0}}"><image class="v2-empty-image" wx:if="{{!v2EmptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onV2EmptyImageError" aria-hidden="true" /><icon wx:else name="bill" variant="duotone" size="48px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
           <text>暂无客户待审批申请</text>
         </view>
       </block>
@@ -224,7 +248,7 @@
           </view>
           <view class="info-row info-address">
             <text class="info-label">地址</text>
-            <text class="info-value">{{item.addressDetail || item.addressSnapshot}}</text>
+            <text class="info-value">{{item.addressSnapshot || '本单地址待核实'}}</text>
           </view>
           <view class="customer-note-preview" wx:if="{{item.customerNotePreview}}">备注：{{item.customerNotePreview}}</view>
           <view class="card-actions" wx:if="{{item.approvalAction === 'return'}}">
@@ -240,7 +264,7 @@
           </view>
           <view class="section-caption" wx:else>请打开订单查看申请</view>
         </view>
-        <view class="empty" wx:if="{{!queuesLoading && sectionRead && sectionRead.approvalStation && lists.approvalStation.length === 0}}"><image class="v2-empty-image" wx:if="{{!v2EmptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onV2EmptyImageError" aria-hidden="true" /><icon wx:else name="bill" variant="duotone" size="48px" color="#1F5EA8" />
+        <view class="empty" wx:if="{{!queuesLoading && sectionRead && sectionRead.approvalStation && lists.approvalStation.length === 0}}"><image class="v2-empty-image" wx:if="{{!v2EmptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onV2EmptyImageError" aria-hidden="true" /><icon wx:else name="bill" variant="duotone" size="48px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
           <text>暂无站内待审批申请</text>
         </view>
       </block>
@@ -293,7 +317,7 @@
           它们的提示在**提交前那一次确认弹窗**里给（见 index.js 的 _confirmRisk）。
         -->
         <view class="risk-box" wx:if="{{item.crossStationRiskNote}}">
-          <text class="risk-title">⚠️ 押金/桶权益风险</text>
+          <text class="risk-title">押金和桶权益风险</text>
           <text class="risk-text">{{item.crossStationRiskNote}}</text>
         </view>
         <view class="risk-box" wx:if="{{item.dispatchAgreement && item.dispatchAgreement.serviceAmount !== undefined}}">
@@ -319,14 +343,14 @@
         </view>
         <view class="info-row info-address">
           <text class="info-label">地址</text>
-          <text class="info-value">{{item.addressDetail || item.addressSnapshot}}</text>
+          <text class="info-value">{{item.addressSnapshot || '本单地址待核实'}}</text>
         </view>
         <view class="card-actions">
           <button catchtap="onSkipPool" data-id="{{item.id}}" class="af-action af-action--quiet"><view class="af-action__face">跳过</view></button>
           <button catchtap="onClaimPool" data-id="{{item.id}}" class="af-action af-action--primary">抢单</button>
         </view>
       </view>
-      <view class="empty" wx:if="{{!queuesLoading && sectionRead && sectionRead.pool && lists.pool.length === 0}}"><image class="v2-empty-image" wx:if="{{!v2EmptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onV2EmptyImageError" aria-hidden="true" /><icon wx:else name="bill" variant="duotone" size="48px" color="#1F5EA8" />
+      <view class="empty" wx:if="{{!queuesLoading && sectionRead && sectionRead.pool && lists.pool.length === 0}}"><image class="v2-empty-image" wx:if="{{!v2EmptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onV2EmptyImageError" aria-hidden="true" /><icon wx:else name="bill" variant="duotone" size="48px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
         <text>暂无可抢订单</text>
       </view>
       </block>
@@ -371,7 +395,7 @@
           </view>
           <view class="info-row info-address">
             <text class="info-label">地址</text>
-            <text class="info-value">{{item.addressDetail || item.addressSnapshot}}</text>
+            <text class="info-value">{{item.addressSnapshot || '本单地址待核实'}}</text>
           </view>
           <view class="dispatch-info" wx:if="{{item.feeStationName}}">
             <view class="dispatch-row">
@@ -385,7 +409,7 @@
             <button catchtap="onMediateReturn" data-id="{{item.id}}" wx:if="{{item.status === 1 || item.status === 2}}" class="af-action af-action--secondary">退回原水站</button>
           </view>
         </view>
-        <view class="empty" wx:if="{{!queuesLoading && sectionRead && sectionRead.directedIncoming && lists.directedIncoming.length === 0}}"><image class="v2-empty-image" wx:if="{{!v2EmptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onV2EmptyImageError" aria-hidden="true" /><icon wx:else name="bill" variant="duotone" size="48px" color="#1F5EA8" />暂无指定给本站的待接受任务</view>
+        <view class="empty" wx:if="{{!queuesLoading && sectionRead && sectionRead.directedIncoming && lists.directedIncoming.length === 0}}"><image class="v2-empty-image" wx:if="{{!v2EmptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onV2EmptyImageError" aria-hidden="true" /><icon wx:else name="bill" variant="duotone" size="48px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />暂无指定给本站的待接受任务</view>
         <view class="section-caption" wx:if="{{lists.directedAccepted.length}}">已接受 · 配送进度</view>
         <view class="order-card dispatch-card incoming-card" wx:for="{{lists.directedAccepted}}" wx:key="id" data-id="{{item.id}}" bindtap="onOrderTap">
           <view class="card-header">
@@ -426,7 +450,7 @@
           </view>
           <view class="info-row info-address">
             <text class="info-label">地址</text>
-            <text class="info-value">{{item.addressDetail || item.addressSnapshot}}</text>
+            <text class="info-value">{{item.addressSnapshot || '本单地址待核实'}}</text>
           </view>
           <view class="dispatch-info" wx:if="{{item.feeStationName}}">
             <view class="dispatch-row">
@@ -520,7 +544,7 @@
             <button catchtap="onReDispatch" data-id="{{item.id}}" wx:if="{{item.status === 1}}" class="af-action af-action--secondary">重新外派</button>
           </view>
         </view>
-        <view class="empty" wx:if="{{!queuesLoading && sectionRead && sectionRead.dispatchPool && lists.dispatchPool.length === 0}}"><image class="v2-empty-image" wx:if="{{!v2EmptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onV2EmptyImageError" aria-hidden="true" /><icon wx:else name="bill" variant="duotone" size="48px" color="#1F5EA8" />
+        <view class="empty" wx:if="{{!queuesLoading && sectionRead && sectionRead.dispatchPool && lists.dispatchPool.length === 0}}"><image class="v2-empty-image" wx:if="{{!v2EmptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onV2EmptyImageError" aria-hidden="true" /><icon wx:else name="bill" variant="duotone" size="48px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
           <text>暂无放进抢单池的订单</text>
         </view>
       </block>
@@ -567,7 +591,7 @@
           </view>
           <view class="info-row info-address">
             <text class="info-label">地址</text>
-            <text class="info-value">{{item.addressDetail || item.addressSnapshot}}</text>
+            <text class="info-value">{{item.addressSnapshot || '本单地址待核实'}}</text>
           </view>
           <view class="dispatch-info" wx:if="{{item.deliveryStationName}}">
             <view class="dispatch-row">
@@ -606,14 +630,13 @@
             <button catchtap="onReDispatch" data-id="{{item.id}}" wx:if="{{item.status === 1}}" class="af-action af-action--secondary">重新外派</button>
           </view>
         </view>
-        <view class="empty" wx:if="{{!queuesLoading && sectionRead && sectionRead.dispatchDirected && lists.dispatchDirected.length === 0}}"><image class="v2-empty-image" wx:if="{{!v2EmptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onV2EmptyImageError" aria-hidden="true" /><icon wx:else name="bill" variant="duotone" size="48px" color="#1F5EA8" />
+        <view class="empty" wx:if="{{!queuesLoading && sectionRead && sectionRead.dispatchDirected && lists.dispatchDirected.length === 0}}"><image class="v2-empty-image" wx:if="{{!v2EmptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onV2EmptyImageError" aria-hidden="true" /><icon wx:else name="bill" variant="duotone" size="48px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
           <text>暂无指定外派订单</text>
         </view>
       </block>
     </view>
 
   
-    <view bindtap="onOpenGuide" class="guide-entry af-entry">使用帮助 ›</view>
   </view>
 
 </view>
@@ -622,45 +645,52 @@
 <root-portal enable="{{true}}">
 
   <!-- 分配弹窗 -->
-  <view class="modal-overlay" wx:if="{{showAssignModal}}" style="padding-bottom: {{modalBottomInset}}px;">
+  <view class="modal-overlay assignment-sheet spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}" wx:if="{{showAssignModal}}" style="padding-bottom: {{modalBottomInset}}px;">
     <view class="modal-backdrop" catchtap="onCloseModal" catchtouchmove="stopPropagation"></view>
     <view class="modal-content" catchtap="stopPropagation">
       <text class="modal-title">选择配送员</text>
-      <scroll-view class="modal-list" scroll-y>
-        <view class="modal-item" wx:for="{{staffList}}" wx:key="id" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="onConfirmAssign">
-          <view class="modal-item-info">
-            <text class="modal-item-name">{{item.name}}</text>
-            <text class="modal-item-phone" wx:if="{{item.phone}}">{{item.phone}}</text>
-          </view>
-          <text class="modal-item-arrow">›</text>
-        </view>
+      <text class="assign-destination">{{assignAddress || ('订单 #' + currentOrderId)}}</text>
+      <scroll-view wx:if="{{staffList.length > 3}}" class="modal-list" scroll-y>
+        <template is="dispatcherStaffRows" data="{{staffList: staffList}}" />
+      </scroll-view>
+      <view wx:else class="short-list">
+        <template is="dispatcherStaffRows" data="{{staffList: staffList}}" />
         <!--
           [2026-09-20 真机联调] 空态分两种：staffList 为空可能是"本站没有配送员"，也可能是
           loadAllData 里那次 getStaffList 失败。原来只有「暂无配送员，请先添加配送员」一句，
           把后者说成前者 —— 站长会真的去建员工（人早就在库里）。见 onClaimPool 的同一判据。
         -->
         <view class="modal-empty" wx:if="{{staffList.length === 0}}">
-          <text wx:if="{{staffListError}}">名单尚未读取，请重试。</text><button wx:if="{{staffListError}}" bindtap="onRetryVisibleData" class="af-action af-action--quiet"><view class="af-action__face">重新读取名单</view></button>
-          <text wx:else>暂无配送员，请先添加配送员</text>
+          <text wx:if="{{staffListLoading}}">正在读取配送员名单…</text>
+          <block wx:elif="{{staffListError}}"><text>名单尚未读取，请重试。</text><button bindtap="onRetryVisibleData" class="af-action af-action--quiet"><view class="af-action__face">重新读取名单</view></button></block>
+          <block wx:else><text>暂无配送员</text><button bindtap="onManageAssignStaff" class="af-action af-action--primary">去管理员工</button></block>
         </view>
-      </scroll-view>
+      </view>
       <button bindtap="onCloseModal" class="af-action af-action--cancel">取消</button>
     </view>
   </view>
 
-  <view class="modal-overlay" wx:if="{{showGuide}}" style="padding-bottom: {{modalBottomInset}}px;">
+  <view class="modal-overlay spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}" wx:if="{{showGuide}}" style="padding-bottom: {{modalBottomInset}}px;">
     <view class="modal-backdrop" catchtap="onCloseGuide" catchtouchmove="stopPropagation"></view>
     <view class="modal-content guide-content" catchtap="stopPropagation">
-      <text class="modal-title">调度怎么用</text>
-      <scroll-view class="modal-list" scroll-y>
-        <view class="guide-step">待分配：安排本站配送员，或把本单外派。</view>
-        <view class="guide-step">接单：公开订单可抢；指定给本站的任务单独接受并分配。</view>
-        <view class="guide-step">外派：查看本站派出订单的接单和配送进度。</view>
-        <view class="guide-step">审批：处理退回和取消申请；同事之间的转单由双方处理。</view>
-        <view class="guide-step">桶折款：水站之间交接桶时，按约定折算的金额。</view>
+      <view class="guide-track" aria-hidden="true"><view wx:for="{{guideSteps}}" wx:key="target" class="guide-track-part {{index <= guideStep ? 'guide-track-on' : ''}}"></view></view>
+      <text class="manager-guide-count">使用教程 · {{guideStep + 1}} / {{guideSteps.length}}</text>
+      <text class="modal-title">{{guideSteps[guideStep].title}}</text>
+      <scroll-view class="manager-guide-body" scroll-y>
+        <view class="guide-illustration" aria-hidden="true">
+          <image wx:if="{{guideSteps[guideStep].target === 'orders' && !v2SceneFailed}}" class="guide-art" src="/assets/ui/scene-station-delivery.webp" mode="aspectFit" binderror="onV2SceneError" />
+          <icon wx:else name="{{guideSteps[guideStep].icon}}" size="40px" variant="duotone" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" />
+        </view>
+        <view class="guide-step">{{guideSteps[guideStep].text}}</view>
+        <view class="guide-detail">{{guideSteps[guideStep].detail}}</view>
       </scroll-view>
-      <button bindtap="onCloseGuide" class="af-action af-action--cancel">知道了</button>
+      <button bindtap="onGuideAction" class="af-action af-action--primary manager-guide-link">{{guideSteps[guideStep].action}} ›</button>
+      <view class="manager-guide-buttons">
+        <button wx:if="{{guideStep > 0}}" bindtap="onGuidePrevious" class="af-action af-action--cancel">上一步</button>
+        <button bindtap="onGuideNext" class="af-action af-action--secondary manager-guide-next">{{guideStep + 1 < guideSteps.length ? '下一步' : '看完了'}}</button>
+      </view>
+      <button bindtap="onCloseGuide" class="af-action af-action--quiet manager-guide-skip"><text class="af-action__face">稍后再看</text></button>
     </view>
   </view>
 </root-portal>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

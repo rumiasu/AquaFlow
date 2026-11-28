@@ -1,21 +1,22 @@
-<view class="container">
-  <privacy-popup />
-  <view class="state-card" wx:if="{{loading && !formReady}}"><text class="state-title">正在读取原地址</text><text class="state-note">加载完成后可编辑。</text></view>
+<view class="approved-ui container customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-form">
+  <privacy-popup appearance="{{appearance}}" />
+  <view class="state-card customer-panel" wx:if="{{loading && !formReady}}"><text class="state-title customer-section">正在读取原地址</text><text class="state-note">加载完成后可编辑。</text></view>
   <view class="state-banner" wx:if="{{loading && loaded}}">正在更新原地址，当前输入会保留。</view>
-  <view class="state-card state-error" wx:if="{{loadError}}">
-    <text class="state-title">{{accessDenied ? '暂时无法访问此地址' : '原地址读取失败'}}</text><text class="state-note">{{loadError}}</text>
+  <view class="state-card customer-panel state-error" wx:if="{{loadError}}">
+    <text class="state-title customer-section">{{accessDenied ? '暂时无法访问此地址' : '原地址读取失败'}}</text><text class="state-note">{{loadError}}</text>
     <view class="state-actions"><button class="af-action af-action--quiet" bindtap="onRetry" disabled="{{loading}}" loading="{{loading}}"><text class="af-action__face">重新读取</text></button><button wx:if="{{accessDenied}}" class="af-action af-action--secondary" bindtap="onLogin">去登录</button></view>
   </view>
-  <view class="state-card {{saveSucceeded ? 'state-success' : ''}}" wx:if="{{saveMessage}}">
+  <view class="state-card customer-panel {{saveSucceeded ? 'state-success' : ''}}" wx:if="{{saveMessage}}">
     <text class="state-note">{{saveMessage}}</text>
-    <button wx:if="{{saveSucceeded}}" class="af-action af-action--secondary" bindtap="onBackToList">返回地址列表</button>
+    <button wx:if="{{saveSucceeded}}" class="af-action af-action--secondary" bindtap="onBackToList">{{checkoutSource ? '返回核对订单' : '返回地址列表'}}</button>
     <button wx:if="{{accessDenied}}" class="af-action af-action--secondary" bindtap="onLogin">去登录</button>
   </view>
 
-  <view class="state-card" wx:if="{{draftMessage}}"><text class="state-note">{{draftMessage}}</text><button class="af-action af-action--quiet" bindtap="onRetryDraft"><text class="af-action__face">重试</text></button></view>
-  <view class="state-card" wx:if="{{draftState === 'saved' && !sessionChanged}}"><text class="state-note">有未提交的地址草稿。</text><view class="state-actions"><button class="af-action af-action--quiet" bindtap="onRestoreDraft" disabled="{{!formReady || loading || accessDenied || submitting}}"><text class="af-action__face">恢复原输入</text></button><button class="af-action af-action--quiet" bindtap="onDiscardSavedDraft"><text class="af-action__face">放弃草稿</text></button></view></view>
+  <view class="state-card customer-panel" wx:if="{{draftMessage}}"><text class="state-note">{{draftMessage}}</text><button class="af-action af-action--quiet" bindtap="onRetryDraft"><text class="af-action__face">重试</text></button></view>
+  <view class="state-card customer-panel" wx:if="{{draftState === 'saved' && !sessionChanged}}"><text class="state-note">有未提交的地址草稿。</text><view class="state-actions"><button class="af-action af-action--quiet" bindtap="onRestoreDraft" disabled="{{!formReady || loading || accessDenied || submitting}}"><text class="af-action__face">恢复原输入</text></button><button class="af-action af-action--quiet" bindtap="onDiscardSavedDraft"><text class="af-action__face">放弃草稿</text></button></view></view>
   <view class="addr-card" wx:if="{{formReady && !sessionChanged}}">
-    <text class="group-title">联系信息</text>
+    <view class="approved-address-panel">
+    <view class="group-title"><icon name="user" size="22px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /><text>联系信息</text></view>
     <!-- 联系人 -->
     <view class="field-row">
       <text class="field-label">联系人</text>
@@ -28,13 +29,16 @@
       <input disabled="{{submitting || saveSucceeded || accessDenied}}" class="field-input" placeholder="手机号码" type="number" value="{{formData.phone}}" bindinput="onInputChange" data-field="phone" />
     </view>
 
-    <text class="group-title">送水位置</text>
+    </view>
+    <view class="approved-address-panel">
+    <view class="group-title"><icon name="location" size="22px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /><text>送水位置</text></view>
     <!-- 自动识别 -->
     <view class="field-row auto-row">
       <text class="field-label">定位</text>
       <button class="af-action af-action--secondary" bindtap="onAutoLocate" disabled="{{submitting || locating || saveSucceeded || accessDenied}}">
-        <icon name="location" size="32rpx" color="#1F5EA8" />
-        <text>{{locating ? '正在打开地图' : '选择地图位置'}}</text>
+        <icon name="location" size="32rpx" color="{{appearance === 'dark' ? '#A2E6CE' : '#1F5EA8'}}" />
+        <text>{{locating ? '正在打开地图' : formData.detail && formData.lat !== null && formData.lng !== null ? formData.detail : '选择地图位置'}}</text>
+        <text aria-hidden="true">›</text>
       </button>
     </view>
 
@@ -44,39 +48,28 @@
 
     <!-- 既有地址的 detail 可能已经包含门牌，不在客户端猜测拆分。 -->
     <view class="field-row">
-      <text class="field-label">粗略地址</text>
+      <text class="field-label">小区或街道</text>
       <input disabled="{{submitting || saveSucceeded || accessDenied}}" class="field-input" placeholder="小区、街道或大厦" value="{{formData.detail}}" bindinput="onInputChange" data-field="detail" />
     </view>
-    <text class="field-help" wx:if="{{isEdit}}">原地址可能已包含门牌，请核对后再补充。修改粗略地址会清除原地图位置和记录区域。</text>
+    <text class="field-help" wx:if="{{isEdit}}">地址中已有门牌时，可留空下方的楼栋门牌。修改小区或街道后，可重新定位。</text>
     <view class="field-row">
-      <text class="field-label">详细地址</text>
+      <text class="field-label">楼栋门牌</text>
       <input disabled="{{submitting || saveSucceeded || accessDenied}}" class="field-input" placeholder="楼栋、单元、门牌（选填）" value="{{formData.supplement}}" bindinput="onInputChange" data-field="supplement" />
     </view>
 
-    <!-- 标签 -->
-    <view class="field-row label-row">
-      <text class="field-label">标签</text>
-      <view class="label-options">
-        <view
-          class="label-chip af-choice {{formData.label === item ? 'active af-choice--selected' : ''}}"
-          wx:for="{{labels}}"
-          wx:key="*this"
-          bindtap="onLabelSelect"
-          data-label="{{item}}"
-        ><text class="af-choice__face">{{item}}</text></view>
-      </view>
     </view>
-
-    <text class="group-title">楼层与电梯</text>
-    <text class="field-help">楼层和电梯情况用于核算楼层费；不清楚时可选择「不确定」。</text>
+    <view class="approved-address-details" aria-label="楼层、电梯与标签">
+    <text class="field-help">楼层和电梯情况用于计算楼层费。电梯情况可选「不确定」。</text>
 
     <!-- 楼层与电梯（2026-09-17 新增，v34）：楼层费的依据。
          ⚠️ 「不确定」是合法选项而不是"没选"—— 后端刻意区分 NULL(未确认) 与 0(确认无电梯)：
          把未确认当无电梯会向客户乱收钱，当有电梯会漏收。 -->
     <view class="field-row label-row">
       <text class="field-label">楼层</text>
-      <view class="label-options">
+      <view class="label-options approved-floor-stepper">
+        <button class="af-action af-action--quiet" aria-label="减少一层" bindtap="onFloorStep" data-step="-1" disabled="{{submitting || saveSucceeded || accessDenied || formData.floor === '' || formData.floor === '0'}}">−</button>
         <input disabled="{{submitting || saveSucceeded || accessDenied}}" class="region-input" type="number" placeholder="如 6（可留空）" value="{{formData.floor}}" bindinput="onInputChange" data-field="floor" />
+        <button class="af-action af-action--quiet" aria-label="增加一层" bindtap="onFloorStep" data-step="1" disabled="{{submitting || saveSucceeded || accessDenied}}">＋</button><text>层</text>
       </view>
     </view>
 
@@ -88,15 +81,22 @@
         <view class="label-chip af-choice {{formData.hasElevator === null ? 'active af-choice--selected' : ''}}" bindtap="onElevatorSelect" data-value=""><text class="af-choice__face">不确定</text></view>
       </view>
     </view>
+    <view class="field-row label-row">
+      <text class="field-label">标签</text>
+      <view class="label-options">
+        <view class="label-chip af-choice {{formData.label === item ? 'active af-choice--selected' : ''}}" wx:for="{{labels}}" wx:key="*this" bindtap="onLabelSelect" data-label="{{item}}"><text class="af-choice__face">{{item}}</text></view>
+      </view>
+    </view>
+    </view>
 
     <!-- 默认 + 保存 -->
     <view class="bottom-bar">
-      <view class="default-toggle" bindtap="onToggleDefault">
+      <view wx:if="{{!checkoutSource}}" class="default-toggle" bindtap="onToggleDefault">
         <view class="check-box {{formData.isDefault ? 'checked' : ''}}"></view>
         <text class="default-text">设为默认地址</text>
       </view>
-      <button class="address-save af-action af-action--primary" bindtap="onSubmit" loading="{{submitting}}" disabled="{{submitting || saveSucceeded || loading || !!loadError || accessDenied}}">{{submitting ? '正在保存' : saveSucceeded ? '地址已保存' : saveUnknown ? '请先核对结果' : '保存地址'}}</button>
+      <button class="address-save af-action af-action--primary" bindtap="onSubmit" loading="{{submitting}}" disabled="{{submitting || saveSucceeded || loading || !!loadError || accessDenied}}">{{submitting ? '正在保存' : saveSucceeded ? '地址已保存' : saveUnknown ? '请先核对结果' : checkoutSource ? '保存并用于本单' : '保存地址'}}</button>
     </view>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

@@ -49,6 +49,13 @@ function hoursFromResponse(hours) {
   return { ...hours, closedMinutes: hours.closedMinutes ?? hours.closedHours * 60 }
 }
 
+function confirmedHours(hours) {
+  const clock = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/
+  return hours && clock.test(hours.opensAt) && clock.test(hours.closesAt)
+    && hours.opensAt.slice(0, 5) !== hours.closesAt.slice(0, 5)
+    && durationFields.every(field => Number.isInteger(hours[field]) && hours[field] >= 1 && hours[field] <= 1440)
+}
+
 function minuteValue(text, unit) {
   const raw = String(text).trim()
   if (!(unit === 1 ? /^\d+(?:\.\d{1,2})?$/ : /^\d+$/).test(raw)) return null
@@ -71,11 +78,13 @@ function statusData(res) {
   return d
 }
 
+const appearance = require('../../../utils/spring-appearance')
 
 Page({
+  onHide() { appearance.hide(this) },
   onSettingsSection(e) { jumpToSettingSection(this, e) },
   data: {
-    settingsSections: [{"target": "status-hours", "label": "营业时间"}, {"target": "status-operation", "label": "营业状态"}, {"target": "status-notices", "label": "发公告"}],
+    settingsSections: [{"target": "status-operation", "label": "营业状态"}, {"target": "status-hours", "label": "营业时间"}, {"target": "status-notices", "label": "发公告"}],
     loading: true,
     statusLoaded: false,
     statusOptions: STATUS_OPTIONS,
@@ -102,6 +111,8 @@ Page({
     hoursUnit: { openMinutes: 0, closedMinutes: 0 },
     hoursInput: {},
     hoursSaving: false,
+    hoursResultUnknown: false,
+    hoursVerifying: false,
     hoursError: '',
 
     notices: [],
@@ -124,6 +135,7 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     const app = getApp()
     if (!app.canAccessStationBusiness()) {
       app.routeByRole(true)
@@ -136,7 +148,8 @@ Page({
       this._noticeEditVersion = (this._noticeEditVersion || 0) + 1
       this._unverifiedStatusDraft = null
       this.setData({ showEdit: false, editForm: { title: '', content: '' }, noteInput: '',
-        hoursSaved: null, hoursDraft: null, hoursDirty: false, hoursSaving: false, hoursError: '',
+        hoursSaved: null, hoursDraft: null, hoursDirty: false, hoursSaving: false,
+        hoursResultUnknown: false, hoursVerifying: false, hoursError: '',
         hoursUnit: { openMinutes: 0, closedMinutes: 0 }, hoursInput: {} })
     }
     this._statusOwner = owner
@@ -173,6 +186,7 @@ Page({
 
   hasSettingsDraft() {
     return this.statusDraftDirty() || this.hoursDraftDirty() || this.data.hoursSaving
+      || this.data.hoursResultUnknown || this.data.hoursVerifying
   },
 
   syncExitGuard() {
@@ -187,7 +201,7 @@ Page({
     }
   },
 
-  onUnload() { if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload({}) },
+  onUnload() { this._unloaded = true; appearance.hide(this); if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload({}) },
 
   onRetryStatus() { return this.loadStatus() },
   onRetryNotices() { return this.loadNotices() },
@@ -196,6 +210,7 @@ Page({
     const owner = this.statusOwner(), seq = this._statusReadSeq = (this._statusReadSeq || 0) + 1
     const current = () => seq === this._statusReadSeq && owner === this.statusOwner()
     const draftVersion = this._statusDraftVersion || 0
+    const hoursRevision = this._hoursRevision || 0
     this.setData({ loading: true, statusError: '', statusLoaded: false, current: unknownStatus(),
       picked: null, effectText: '', currentEffect: '' })
     try {
@@ -216,7 +231,8 @@ Page({
         picked: d.operatingStatus,
         noteInput: d.note || ''
       }
-      if (!this.data.hoursSaving && !preserveHoursDraft) {
+      if (hoursRevision === (this._hoursRevision || 0) && !this.data.hoursSaving
+          && !this.data.hoursVerifying && !this.data.hoursResultUnknown && !preserveHoursDraft) {
         patch.hoursSaved = hoursFromResponse(d.deliveryHours)
         patch.hoursDraft = patch.hoursSaved ? { ...patch.hoursSaved } : null
         patch.hoursInput = this.durationInputs(patch.hoursSaved)
@@ -257,9 +273,14 @@ Page({
     }
   },
 
+  openingWithStatusSave() {
+    return this.data.current.operatingStatus === 3 && this.data.saving
+  },
+
   onHoursChange(e) {
     const { field } = e.currentTarget.dataset
-    if (!this.data.hoursDraft || this.data.hoursSaving || !hourFields.includes(field)) return
+    if (!this.data.hoursDraft || this.data.hoursSaving || this.data.hoursVerifying
+        || this.openingWithStatusSave() || !hourFields.includes(field)) return
     const value = e.detail.value
     const patch = { hoursDraft: { ...this.data.hoursDraft, [field]: value }, hoursError: '' }
     if (durationFields.includes(field)) {
@@ -272,7 +293,8 @@ Page({
   onHoursUnitChange(e) {
     const { field } = e.currentTarget.dataset
     const unit = Number(e.detail.value)
-    if (!this.data.hoursDraft || this.data.hoursSaving || !durationFields.includes(field) || !durationUnits[unit]) return
+    if (!this.data.hoursDraft || this.data.hoursSaving || this.data.hoursVerifying
+        || this.openingWithStatusSave() || !durationFields.includes(field) || !durationUnits[unit]) return
     const minutes = this.data.hoursDraft[field]
     this.setData({
       hoursUnit: { ...this.data.hoursUnit, [field]: unit },
@@ -281,8 +303,37 @@ Page({
     })
   },
 
+  async onReviewHours() {
+    if (this._unloaded || this.data.hoursSaving || this.data.hoursVerifying || !this.data.hoursResultUnknown) return
+    const owner = this.statusOwner()
+    const here = () => !this._unloaded && owner === this.statusOwner()
+    this.setData({ hoursVerifying: true })
+    try {
+      const res = await getStationStatus()
+      if (!here()) return
+      if (res && res.code != null && res.code !== 0) throw new Error(res.message || '未能核对营业时间')
+      const saved = hoursFromResponse(statusData(res).deliveryHours)
+      if (!confirmedHours(saved)) throw new Error('营业时间返回不完整，仍未确认')
+      // If the draft was reverted to the old baseline after a timeout, show the
+      // server's current values. An independently edited draft still stays visible.
+      const preserve = this.hoursDraftDirty()
+      const draft = preserve ? this.data.hoursDraft : { ...saved }
+      this._hoursRevision = (this._hoursRevision || 0) + 1
+      this.setData({ hoursSaved: saved, hoursDraft: draft,
+        hoursDirty: hourFields.some(key => String(draft[key]) !== String(saved[key])),
+        ...(!preserve ? { hoursInput: this.durationInputs(saved) } : {}),
+        hoursResultUnknown: false, hoursError: '' })
+      wx.showToast({ title: '已重新核对营业时间', icon: 'success' })
+    } catch (error) {
+      if (here()) this.setData({ hoursError: (error && error.message) || '营业时间尚未核对，请重试' })
+    } finally {
+      if (here()) this.setData({ hoursVerifying: false }, () => this.syncExitGuard())
+    }
+  },
+
   async onSaveHours() {
-    if (this.data.loading || !this.data.statusLoaded || this.data.hoursSaving || !this.hoursDraftDirty()) return
+    if (this._unloaded || this.data.loading || !this.data.statusLoaded || this.data.hoursSaving || this.data.hoursVerifying
+        || this.openingWithStatusSave() || !this.hoursDraftDirty()) return
     const owner = this.statusOwner()
     const draft = this.data.hoursDraft
     if (durationFields.some(field => draft[field] == null)) {
@@ -290,22 +341,33 @@ Page({
       return
     }
     const payload = Object.fromEntries(hourFields.map(field => [field, draft[field]]))
+    this._hoursRevision = (this._hoursRevision || 0) + 1
+    const here = () => !this._unloaded && owner === this.statusOwner()
     this.setData({ hoursSaving: true, hoursError: '' })
     try {
       const res = await updateStationDeliveryHours(payload)
-      if (owner !== this.statusOwner()) return
+      if (!here()) return
+      if (res && res.code != null && res.code !== 0) {
+        throw Object.assign(new Error(res.message || '保存被拒绝，请重试'), { businessRejected: true })
+      }
       const saved = hoursFromResponse(res && res.data)
       if (!saved || !hourFields.every(key => saved[key] === payload[key])) {
         throw new Error('保存结果待核实，请重试')
       }
       const statusText = saved.stationStatusText
-      this.setData({ hoursSaved: saved, hoursDraft: { ...saved }, hoursDirty: false, hoursInput: this.durationInputs(saved),
+      this.setData({ hoursSaved: saved, hoursDraft: { ...saved }, hoursDirty: false, hoursResultUnknown: false, hoursInput: this.durationInputs(saved),
         ...(statusText ? { 'current.statusText': statusText } : {}) })
       wx.showToast({ title: '营业时间已保存', icon: 'success' })
     } catch (error) {
-      if (owner === this.statusOwner()) this.setData({ hoursError: (error && error.message) || '保存未确认，请重试' })
+      if (here()) this.setData({ hoursError: (error && error.message) || '保存未确认，请重试',
+        ...(!error || !error.businessRejected ? { hoursResultUnknown: true } : {}) })
     } finally {
-      if (owner === this.statusOwner()) this.setData({ hoursSaving: false }, () => this.syncExitGuard())
+      if (here()) {
+        // A generic read started during this write must not repaint an older
+        // hours snapshot after the verified write response has landed.
+        this._hoursRevision++
+        this.setData({ hoursSaving: false }, () => this.syncExitGuard())
+      }
     }
   },
 
@@ -351,7 +413,18 @@ Page({
   async onSaveStatus() {
     if (this.data.loading || !this.data.statusLoaded || this.data.saving) return
     if (this.data.picked === 2) return
-    if (this.data.current.operatingStatus === 3 && this.data.picked !== 1) return
+    if (this.data.current.operatingStatus === 3) {
+      if (this.data.picked !== 1) return
+      if (this.data.hoursSaving || this.data.hoursVerifying || this.data.hoursResultUnknown || this.hoursDraftDirty()) {
+        const title = this.data.hoursSaving ? '请等营业时间保存完成'
+          : this.data.hoursVerifying ? '请等营业时间核对完成'
+          : this.data.hoursResultUnknown ? '请先重新核对营业时间'
+          : '请先保存营业时间和配送承诺'
+        wx.showToast({ title, icon: 'none' })
+        this.onSettingsSection({ currentTarget: { dataset: { target: 'status-hours' } } })
+        return
+      }
+    }
     this.setData({ saving: true })
     try {
       const res = await updateStationStatus(this.data.picked, this.data.noteInput)

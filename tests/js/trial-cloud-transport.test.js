@@ -27,6 +27,7 @@ function setup(side, options = {}) {
   let app
   global.App = value => { app = value }; global.getApp = () => app
   const config = require(path.join(ROOT, side, 'config/api'))
+  config.API_CONFIG.dev.transport = 'cloudContainer'
   config.API_CONFIG.trial.transport = 'cloudContainer'
   config.API_CONFIG.trial.cloudContainer = { env: 'synthetic-env', service: 'synthetic-service', resourceAppid: 'wx0000000000000001' }
   require(path.join(ROOT, side, 'app.js'))
@@ -66,7 +67,7 @@ for (const side of ['miniapp-user', 'miniapp-delivery']) {
     t.calls[1].resolve(ok([])); await flush(); assert(get.settled && !get.error)
     assert.strictEqual(t.inits.length, 1); assert.strictEqual(t.http.length, 0)
   })
-  test(side + ': current develop route uses cloud SDK without HTTPS fallback', async () => {
+  test(side + ': explicit develop cloud route uses cloud SDK without HTTPS fallback', async () => {
     const t = setup(side, { version: 'develop' }), state = observed(t.request.get('/api/test')); await flush()
     assert.strictEqual(t.calls.length, 1); assert.strictEqual(t.http.length, 0)
     t.calls[0].resolve(ok({ verified: true })); await flush(); assert.strictEqual(state.value.data.verified, true)

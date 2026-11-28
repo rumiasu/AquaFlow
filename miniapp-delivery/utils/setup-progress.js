@@ -32,6 +32,10 @@ function taskForDetail(item) {
     completionEvidence: completionEvidence(item)
   }
 }
+function nextRequiredTask(pending) {
+  const task = pending.find(item => item && !item.done && item.level === 'P0' && item.key !== 'ticketPackage' && item.route)
+  return task ? taskForDetail(task) : null
+}
 function moduleTaskPatch(guide, route) {
   if (!guide || !Array.isArray(guide.items)) return { moduleSetupLoading: false, moduleSetupReady: false, moduleSetupError: '本页准备状态尚未核实，请重试' }
   return { moduleSetupLoading: false, moduleSetupReady: true, moduleSetupError: '',
@@ -76,4 +80,4 @@ async function refreshModuleTasks(page, route) {
   page.setData(moduleTaskPatch(guide, route))
   return guide
 }
-module.exports = { initialModuleData, moduleTaskPatch, groupSetupItems, progressPatch, refreshModuleTasks }
+module.exports = { initialModuleData, moduleTaskPatch, groupSetupItems, progressPatch, refreshModuleTasks, nextRequiredTask }

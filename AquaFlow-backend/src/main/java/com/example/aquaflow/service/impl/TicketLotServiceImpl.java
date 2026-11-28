@@ -141,7 +141,8 @@ public class TicketLotServiceImpl implements TicketLotService {
     public ConsumeResult consumePurchasedBalance(Long customerId,Long stationId,Long productId,Long paymentId) {
         TicketAccount account=ticketAccountMapper.lockAccount(customerId,stationId,productId);
         if (account==null) throw new BusinessException("本批没有可退的水票余额");
-        List<TicketLot> lots=ticketLotMapper.purchasedBalanceForUpdate(paymentId);
+        List<TicketLot> lots=ticketLotMapper.purchasedBalanceForUpdate(paymentId, productId);
+        if (lots.isEmpty()) return new ConsumeResult();
         var held=heldByLot(customerId,stationId,productId);
         if(lots.stream().anyMatch(lot->held.getOrDefault(lot.getId(),0)>0))throw new BusinessException("本批水票正被订单预留，不能退出");
         int quantity=0; BigDecimal amount=BigDecimal.ZERO;

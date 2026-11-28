@@ -1,4 +1,7 @@
 {
-  "navigationBarTitleText": "营业状态与公告",
-  "enablePullDownRefresh": true
+  "navigationBarTitleText": "营业与配送",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "icon": "../../../components/Icon/index"
+  }
 }

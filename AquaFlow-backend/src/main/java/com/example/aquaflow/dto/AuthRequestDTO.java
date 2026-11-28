@@ -128,6 +128,25 @@ public class AuthRequestDTO {
         private String password;
     }
 
+    @Data
+    public static class TestRegistration {
+        @NotBlank(message = "请输入测试账号")
+        @jakarta.validation.constraints.Pattern(regexp = "[A-Za-z0-9._-]{3,48}", message = "测试账号须为3至48位字母、数字、点、下划线或短横线")
+        private String account;
+        @NotBlank(message = "请输入测试密码")
+        @Size(min = 8, max = 72, message = "测试密码须为8至72位")
+        private String password;
+        @NotBlank(message = "请输入用户类型")
+        @jakarta.validation.constraints.Pattern(regexp = "customer|staff", message = "测试用户类型无效")
+        private String userType;
+        @Size(max = 128, message = "注册邀请码过长")
+        private String inviteCode;
+        @Size(max = 95, message = "测试水站名称过长")
+        private String stationName;
+        @Size(max = 30, message = "联系电话过长")
+        private String stationPhone;
+    }
+
     /** POST /api/auth/refresh：刷新 token */
     @Data
     public static class Refresh {

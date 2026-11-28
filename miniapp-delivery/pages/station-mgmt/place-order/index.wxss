@@ -1,3 +1,5 @@
+@import "../../../styles/commercial-review.wxss";
+@import "../station-atlas.wxss";
 .page {
   padding: 24rpx;
   padding-bottom: 60rpx;
@@ -26,13 +28,13 @@
   flex: 1;
 }
 .summary-change {
-  color: var(--primary-color);
+  color: var(--spring-link);
   font-size: 24rpx;
   padding-left: 16rpx;
 }
 
 .card {
-  background: #fff;
+  background: var(--spring-card);
   border-radius: 16rpx;
   padding: 24rpx;
   margin: 0 0 20rpx;
@@ -71,7 +73,7 @@
   display: flex;
   align-items: center;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #E8ECF1;
+  border-bottom: 1rpx solid var(--spring-line);
 }
 .row:last-child {
   border-bottom: none;
@@ -131,7 +133,7 @@
   font-size: 30rpx;
   font-weight: 600;
   color: var(--text-primary);
-  border-top: 1rpx solid #E8ECF1;
+  border-top: 1rpx solid var(--spring-line);
   margin-top: 8rpx;
   padding-top: 8rpx;
 }
@@ -163,7 +165,7 @@
 }
 .method-on {
   border-color: var(--primary-color);
-  color: var(--primary-color);
+  color: var(--spring-link);
   background: var(--primary-bg);
 }
 .method-off {
@@ -191,7 +193,7 @@
 
 /* 2026-10-22：经营任务层级与窄屏触控；业务状态和数据来源保持原样。 */
 .work-head { padding: 8rpx 4rpx 24rpx; }
-.work-title { display:block; font-size:38rpx; font-weight:700; line-height:1.4; color:var(--text-primary); }
+.work-title { display:block; font-size:38rpx; font-weight:500; line-height:1.4; color:var(--text-primary); }
 .work-desc { display:block; margin-top:8rpx; font-size:26rpx; line-height:1.6; color:var(--text-regular); }
 
 .page { box-sizing:border-box; }
@@ -215,7 +217,7 @@
 .method { min-height:96rpx; box-sizing:border-box; padding:20rpx; font-size:28rpx; border-radius:10rpx; display:flex; align-items:center; justify-content:center; }
 .btn-primary { min-height:104rpx; height:auto; line-height:1.5; padding:20rpx; box-sizing:border-box; display:flex; align-items:center; justify-content:center; border-radius:10rpx; font-size:32rpx; }
 .warn,.blocked { font-size:28rpx; line-height:1.6; border-radius:8rpx; }
-.qty-value { min-width:42rpx; text-align:center; color:#17385f; font-weight:600; }
+.qty-value { min-width:42rpx; text-align:center; color:var(--spring-ink,#17385f); font-weight:600; }
 .qty-btn { min-width:44px; min-height:44px; display:flex; align-items:center; justify-content:center; }
 .selected-product { margin-top:16rpx; padding-top:20rpx; border-top:1rpx solid var(--border-color); }
 .selector-hint { display:block; margin-top:16rpx; color:var(--text-regular); font-size:14px; line-height:1.5; }
@@ -255,5 +257,12 @@ button.af-entry::after { border:0; }
 .selected-product { flex-wrap:wrap; gap:20rpx; padding:24rpx 0; }
 .selected-product .row-main { min-width:0; flex:1 1 260rpx; }
 .selected-product .qty { margin-left:auto; }
+.tier-choices { display:flex; flex-wrap:wrap; gap:6px; width:100%; }
+.tier-choices .af-action { margin:0; }
 .s-fee-summary .fee-line { padding:16rpx 0; gap:24rpx; }
-.s-fee-summary .fee-total { border-top:1rpx solid var(--border-color); font-size:36rpx; font-weight:700; }
+.s-fee-summary .fee-total { border-top:1rpx solid var(--border-color); font-size:36rpx; font-weight:500; }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .station-steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-radius: 8px; background: var(--spring-card); padding: 8px; }
+.approved-ui .search-row { background: var(--spring-soft); border-radius: 8px; }
+.approved-ui .row.af-entry { background: var(--spring-card); border: 1px solid var(--spring-line); border-radius: 7px; }

@@ -11,4 +11,16 @@ function money(value) {
     ? Number(value).toFixed(2) : '待核实'
 }
 
-module.exports = { errorText, money }
+// Preserve the service's date (including non-today deliveries); only split its known display format.
+function deadlineParts(value) {
+  const text = typeof value === 'string' ? value.trim() : ''
+  const match = /^(\d{1,2}月\d{1,2}日)\s+(\d{2}:\d{2})$/.exec(text)
+  return match ? { day: match[1], time: match[2] } : { day: '', time: text }
+}
+
+// 再订只打开原商品的确认页，当前价格与可售状态在确认页重读。
+function canReorder(order) {
+  return !!(order && order.id && [3, 4, 5].includes(Number(order.status)))
+}
+
+module.exports = { errorText, money, deadlineParts, canReorder }

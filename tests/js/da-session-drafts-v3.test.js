@@ -7,6 +7,7 @@ function pageFactory(route, app, wx, stubs) {
   let definition; const source=fs.readFileSync(path.join(ROOT,route),'utf8')
   const localRequire = name => {
     for (const [key,value] of Object.entries(stubs)) if (name.endsWith(key)) return value
+    if (name.endsWith('utils/spring-appearance')) return { show() {}, hide() {} }
     if (name.endsWith('utils/draft-guard')) return require(path.join(ROOT,'miniapp-delivery/utils/draft-guard.js'))
     throw Error('unexpected require '+name)
   }

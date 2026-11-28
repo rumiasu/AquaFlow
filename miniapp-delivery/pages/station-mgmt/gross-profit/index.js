@@ -77,6 +77,8 @@ function buildProfitChart(report, profitView) {
 }
 
 // 2026-10-28：仅完整的期间成本快照显示利润；收入沿用服务端口径，成本仅在入库选填。
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   data: {
     stationId: null,
@@ -126,6 +128,7 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     const app = getApp()
     if (!app.canAccessStationBusiness()) {
       app.routeByRole(true)
@@ -148,11 +151,13 @@ Page({
   },
 
   onHide() {
+    appearance.hide(this)
     navigation.hide(this)
     this._loadSeq = (this._loadSeq || 0) + 1
   },
 
   onUnload() {
+    appearance.hide(this)
     this.onHide()
     navigation.dispose(this)
   },

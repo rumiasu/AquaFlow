@@ -1,4 +1,7 @@
 const { WIDTH, HEIGHT, posterData, drawPoster } = require('./art')
+const { publishedTemplates } = require('../../utils/product-choices')
+const { itemUnit } = require('../../utils/order-item-view')
+const packagedProducts = publishedTemplates()
 
 // Keep the source packaging and its label intact. Only the surrounding offer is typeset.
 function loadPhoto(canvas, src) {
@@ -20,8 +23,8 @@ Component({
     stationName: String,
     saved: { type: Boolean, value: false }
   },
-  data: { ready: false, busy: false, canRetry: false, description: '商品海报', message: '' },
-  observers: { 'product, stationName, saved'() { if (this._mounted) this.refreshPoster() } },
+  data: { ready: false, busy: false, canRetry: false, offerLabels: [], offerIndex: 0, description: '商品海报', message: '' },
+  observers: { 'product, stationName, saved'() { if (this._mounted) { this._offerIndex = 0; this.refreshPoster() } } },
   lifetimes: {
     ready() { this._mounted = true; this.refreshPoster() },
     detached() { this._mounted = false; this._generation++; this._canvas = null }
@@ -32,14 +35,24 @@ Component({
   },
   methods: {
     closePoster() { this.triggerEvent('close') },
+    selectOffer(e) {
+      const index = Number(e.detail.value)
+      if (!Number.isInteger(index) || !this.data.offerLabels[index]) return
+      this._offerIndex = index
+      this.refreshPoster()
+    },
     current(generation) { return this._mounted && !this._hidden && generation === this._generation },
     refreshPoster() {
       const generation = this._generation = (this._generation || 0) + 1
       this._canvas = null
       const product = this.properties.product || {}
-      const data = posterData(product, this.properties.stationName)
-      this.setData({ ready: false, busy: false, canRetry: false, message: '正在生成海报…',
-        description: [data.brand, data.name, data.spec, data.price && data.price + '元'].filter(Boolean).join(' ') })
+      const source = packagedProducts.find(row => row.imageUrl === product.imageUrl && row.brand === product.brand
+        && row.category === Number(product.category) && row.spec && row.spec === product.spec)
+      const offerIndex = this._offerIndex || 0
+      const data = posterData({ ...product, unit: product.unit || itemUnit(product),
+        group: product.group || (source && source.group), posterTierIndex: offerIndex }, this.properties.stationName)
+      this.setData({ ready: false, busy: false, canRetry: false, offerIndex, offerLabels: data.offerLabels, message: '正在生成海报…',
+        description: [data.brand, data.name, data.spec, data.offerLabels[offerIndex] || data.price && data.price + '元'].filter(Boolean).join(' ') })
       this.createSelectorQuery().select('#poster').fields({ node: true, size: true }).exec(async rows => {
         if (!this.current(generation)) return
         const canvas = rows && rows[0] && rows[0].node

@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 .container {
   background: var(--bg-color);
   min-height: 100vh;
@@ -267,3 +268,22 @@
 .lv2-transfer .product-name,.lv2-transfer .note-text { white-space:normal; overflow:visible; overflow-wrap:anywhere; }
 .lv2-transfer .page-state { padding:24rpx; margin-bottom:24rpx; background:var(--bg-gray); border-left:4rpx solid var(--primary-color); }
 .lv2-transfer .lv2-transfer-result { max-width:100%; overflow-wrap:anywhere; }
+
+.lv2-transfer .lv2-title-row { padding-bottom:12px; border-bottom:1px solid var(--spring-line); }
+.lv2-transfer .order-list { background:var(--spring-card); border-radius:4px; }
+.lv2-transfer .order-card { border-bottom:1px solid var(--spring-line); background:transparent; }
+.lv2-transfer .lv2-transfer-direction { color:var(--spring-jade); background:var(--spring-soft); border-radius:4px; }
+.lv2-transfer .order-date,.lv2-transfer .product-qty { font-variant-numeric:tabular-nums; }
+.lv2-transfer .address-text { color:var(--spring-ink); font-size:17px; font-weight:500; }
+.lv2-transfer .transfer-note { border-left:2px solid var(--spring-jade); background:var(--spring-soft); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .lv2-title-row { margin: 0 0 10px; background: transparent; box-shadow: none; }
+.approved-ui .order-card { display: grid; grid-template-columns: minmax(82px,.86fr) minmax(0,2fr); border: 1px solid var(--spring-line); border-radius: 8px; padding: 0; box-shadow: none; overflow: hidden; }
+.approved-ui .order-card .card-header { grid-column: 1; grid-row: 1 / span 5; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; background: var(--spring-soft); border: 0; padding: 9px; margin: 0; }
+.approved-ui .order-card .approved-transfer-details { padding: 9px; min-width: 0; }
+.approved-ui .approved-transfer-heading { display: flex; padding: 8px 12px; justify-content: space-between; gap: 8px; margin-bottom: 8px; background: var(--spring-soft); color: var(--spring-link); border-radius: 8px; }
+.approved-ui .approved-transfer-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; background: var(--spring-card); border-radius: 8px; }
+.approved-ui .approved-transfer-tabs button { width: 100%; padding: 0; background: transparent; }
+.approved-ui .approved-transfer-tabs .af-choice__face { display: block; width: 100%; padding: 9px; border: 0; border-radius: 0; background: transparent; }
+.approved-ui .approved-transfer-tabs .af-choice--selected .af-choice__face { border-bottom: 3px solid var(--spring-link); }

@@ -1,5 +1,6 @@
 package com.example.aquaflow.dto;
 
+import java.util.List;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -32,6 +33,7 @@ public class StationCatalogSettingDTO {
     /** 同一笔设置可同时修改日常价与促销。false 结束，未传保持。 */
     private Boolean promotionActive;
     private BigDecimal promotionPrice;
+    private List<RetailPromotionTier> promotionTiers;
     /** 共享模板的本站显示资料。空串恢复模板，未传保持。 */
     private String stationProductName;
     private String stationProductSpec;

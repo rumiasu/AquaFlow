@@ -9,6 +9,11 @@ const testLogin = (account, password) => {
   return post(API.TEST_LOGIN, { account, password })
 }
 
+const testRegister = (account, password) => {
+  if (!isTestLoginClientEnv()) throw new Error('当前版本不支持测试账号注册')
+  return post(API.TEST_REGISTER, { account, password, userType: 'staff' })
+}
+
 const devLogin = (role = 'DELIVERY') => {
   if (!isDevelopEnv()) throw new Error('开发登录仅在 develop 环境可用')
   return post(API.DEV_LOGIN, { role })
@@ -41,4 +46,4 @@ const updateProfile = (data) => {
   return post(API.UPDATE_PROFILE, data)
 }
 
-module.exports = { testLogin, devLogin, login, wxLogin, wxLoginStaff, logout, getMe, updateProfile }
+module.exports = { testLogin, testRegister, devLogin, login, wxLogin, wxLoginStaff, logout, getMe, updateProfile }

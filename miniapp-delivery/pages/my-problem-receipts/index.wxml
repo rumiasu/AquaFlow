@@ -1,8 +1,20 @@
-<view class="page receipt-page af2-page">
-  <view class="receipt-heading"><text class="receipt-kicker">现场记录</text><text class="receipt-title">我的现场反馈</text><text class="receipt-subtitle">当前水站 · 本人反馈</text></view>
-  <view wx:if="{{loading}}" class="state" aria-role="status">正在读取反馈记录…</view>
+<view class="approved-ui page receipt-page af2-page spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
+  <view class="receipt-heading"><view><text class="receipt-title">{{handover ? '收工交接' : '我的现场反馈'}}</text><text wx:if="{{handover && businessDate}}" class="receipt-subtitle">{{businessDate}}</text></view><image class="receipt-waybill-art" src="/assets/ui/commercial/waybill.webp" mode="aspectFit" aria-hidden="true" /></view>
+  <view wx:if="{{loading}}" class="state" aria-role="status">正在读取记录…</view>
   <view wx:elif="{{error}}" class="state receipt-error"><text>{{error}}</text><button bindtap="load" class="af-action af-action--secondary">重新加载</button></view>
-  <view wx:elif="{{items.length === 0}}" class="state receipt-empty"><text class="receipt-empty-title">暂无可显示的反馈</text><text>仅显示当前水站的本人反馈，历史或跨站记录请联系站长核实。</text></view>
+  <block wx:elif="{{handover}}">
+    <view wx:if="{{!sections.length}}" class="state">没有待交接的订单</view>
+    <view wx:for="{{sections}}" wx:for-item="section" wx:key="title">
+      <text class="handover-heading">{{section.title}}</text>
+      <view class="card" wx:for="{{section.rows}}" wx:for-item="row" wx:key="id">
+        <button wx:if="{{row.canOpen}}" class="af-action af-action--quiet" bindtap="onHandoverOrder" data-id="{{row.id}}">{{row.address || '查看订单'}} · #{{row.id}} ›</button>
+        <text wx:else class="handover-order-id">订单 #{{row.id}}</text>
+        <text class="receipt-note" wx:if="{{row.cash}}">{{row.cash}}</text>
+        <view class="receipt-content" wx:for="{{row.receipts}}" wx:for-item="receipt" wx:key="id"><text class="receipt-label">反馈 #{{receipt.id}} · {{receipt.statusText}}</text><text class="receipt-note">{{receipt.staffNote || '内容待核实'}}</text><text wx:if="{{receipt.createdAt}}" class="receipt-label">{{receipt.createdAt}}</text></view>
+      </view>
+    </view>
+  </block>
+  <view wx:elif="{{items.length === 0}}" class="state receipt-empty"><text class="receipt-empty-title">暂无本人反馈</text></view>
   <view class="card" wx:for="{{items}}" wx:key="id">
     <view class="receipt-card-head"><text class="receipt-status">{{item.statusText}}</text><text class="receipt-ref">订单 #{{item.orderId}} · 反馈 #{{item.id}}</text></view>
     <view class="receipt-content"><text class="receipt-label">现场反馈</text><text class="receipt-note">{{item.staffNote || '未记录'}}</text></view>

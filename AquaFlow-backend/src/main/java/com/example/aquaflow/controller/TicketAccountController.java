@@ -42,6 +42,21 @@ public class TicketAccountController {
     @Autowired
     private PaymentService paymentService;
 
+    @Autowired private com.example.aquaflow.service.TicketGroupPurchaseService groupPurchases;
+
+    @PostMapping("/group-quote")
+    public Result<?> groupQuote(@RequestBody com.example.aquaflow.service.TicketGroupPurchaseService.Request request) {
+        return Result.success(groupPurchases.quote(AuthContext.requireCustomerId(), request));
+    }
+
+    @PostMapping("/group-purchase")
+    public Result<?> groupPurchase(@RequestBody com.example.aquaflow.service.TicketGroupPurchaseService.Request request) {
+        var payment = groupPurchases.purchase(AuthContext.requireCustomerId(), request);
+        if (Integer.valueOf(com.example.aquaflow.constant.PaymentStatus.PENDING).equals(payment.getStatus()))
+            payment = paymentService.confirmMockChannelIfApplicable(payment.getId());
+        return Result.success(purchaseResultOf(payment));
+    }
+
     @Autowired
     private com.example.aquaflow.service.TicketPurchaseFenceService purchaseFenceService;
 
@@ -82,6 +97,9 @@ public class TicketAccountController {
         result.put("quantity", pr.getTicketQty());
         result.put("paymentMethod", pr.getPaymentMethod());
         result.put("packageId", pr.getTicketPackageId());
+        if (pr.getTicketWaterTypeId() == null && pr.getTicketQty() != null && pr.getTicketQty() > 0) {
+            groupPurchases.attachResult(pr, result);
+        }
         // 统一档张数必须随原款返回，不能把同张数的散买误认成原档位。
         result.put("unifiedQty", com.example.aquaflow.util.TicketPurchaseIntent.originalUnifiedQty(pr));
         return result;

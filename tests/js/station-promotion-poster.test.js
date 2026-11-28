@@ -6,7 +6,7 @@ global.Component = value => { definition = value }
 require('../../miniapp-delivery/components/ProductPromotionPoster')
 const flush = () => new Promise(resolve => setImmediate(resolve))
 const product = { name: '普利思 天然泉水', brand: '普利思', category: 1, spec: '16.8L', effectivePrice: 14.5,
-  regularPrice: 18, promotionActive: true, imageUrl: '/assets/product/barrel-neutral-template.webp' }
+  regularPrice: 18, promotionActive: true, imageUrl: '/assets/product/library/pulisi-spring-168.webp' }
 
 function fixture() {
   const pending = [], drawn = [], exported = [], previews = []
@@ -52,6 +52,14 @@ async function run() {
   const unknown = posterData({...product,effectivePrice:null},'')
   drawPoster(b.ctx,unknown,null); assert(b.drawn.includes('售价待填写'))
   console.log('PASS failed photos, drafts and missing prices')
-  console.log('AQUAFLOW_SUITE_OK 3')
+  const tickets = { ...product, category:1, ticketOffers:[{qty:10,price:130},{qty:20,price:216,deliveryFeeOnce:true}], posterTierIndex:1 }
+  const ticketData = posterData(tickets,'站')
+  assert.equal(ticketData.price,'216'); drawPoster(b.ctx,ticketData,null)
+  assert(b.drawn.includes('20 张水票 · 套餐总价')); assert(b.drawn.includes('/ 份'))
+  const cartons = posterData({...product,category:2,spec:'550mL×24',promotionTiers:[{minQty:3,unitPrice:12},{minQty:5,unitPrice:9}],posterTierIndex:1},'站')
+  drawPoster(b.ctx,cartons,null); assert.equal(cartons.price,'9'); assert(b.drawn.includes('同款满 5 箱 · 每箱单价'))
+  assert.deepEqual(cartons.offerLabels,['满 3 箱 · 每箱 ¥12','满 5 箱 · 每箱 ¥9'])
+  console.log('PASS selected bundle poster keeps ticket total separate from qualified water unit price')
+  console.log('AQUAFLOW_SUITE_OK 4')
 }
 run().catch(error => { console.error(error); process.exitCode = 1 })

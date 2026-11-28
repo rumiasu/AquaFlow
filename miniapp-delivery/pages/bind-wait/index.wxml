@@ -1,15 +1,15 @@
-<view class="container b2-page b2-d05 af2-page lv2-page lv2-bind">
-  <view class="lv2-bind-scene" wx:if="{{statusReady && !refreshError}}"><image wx:if="{{!sceneImageFailed}}" src="/assets/ui/scene-station-delivery.webp" mode="aspectFit" binderror="onSceneImageError" /><view wx:else><icon name="building" size="40px" color="#244F82" variant="duotone" fill-color="#DCEAFF" /></view></view>
+<view class="approved-ui container b2-page b2-d05 af2-page lv2-page lv2-bind spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
+  <view class="lv2-bind-scene" wx:if="{{statusReady && !refreshError}}"><image wx:if="{{!sceneImageFailed}}" src="/assets/ui/scene-station-delivery.webp" mode="aspectFit" binderror="onSceneImageError" /><view wx:else><icon name="building" size="40px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view></view>
   <!-- 文案必须区分模式：申请解绑（PENDING_UNBIND）时说成"绑定申请已提交"会让人以为自己点错了 -->
-  <view class="empty-title">{{!statusReady ? '暂未读到最新状态' : (mode === 'PENDING_UNBIND' ? '解绑申请已提交' : '绑定申请已提交')}}</view>
+  <view class="empty-title">{{!statusReady ? '水站申请进度' : (mode === 'PENDING_UNBIND' ? '解绑申请已提交' : '绑定申请已提交')}}</view>
   <view class="empty-desc">
     <text wx:if="{{statusReady}}">等待站长确认</text>
     <text wx:if="{{applyStationName}}">{{mode === 'PENDING_UNBIND' ? '申请解绑：' : '申请绑定：'}}{{applyStationName}}</text>
   </view>
   <view class="status-card b2-current-state">
     <view class="status-row">
-      <view class="lv2-wait-symbol"><icon name="building" size="24px" color="#244F82" variant="duotone" fill-color="#DCEAFF" /></view><text class="status-label">当前状态</text>
-      <text class="status-value status-pending">{{refreshLoading ? '正在核实' : (refreshError ? '暂未读到最新状态' : (statusReady ? '审核中' : '暂未读到最新状态'))}}</text>
+      <view class="lv2-wait-symbol"><icon name="building" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view><text class="status-label">当前状态</text>
+      <text class="status-value status-pending">{{refreshLoading ? '正在查询…' : (refreshError ? '暂未读到最新状态' : (statusReady ? '审核中' : '暂未读到最新状态'))}}</text>
     </view>
     <view class="status-row" wx:if="{{applyTime}}">
       <text class="status-label">申请时间</text>
@@ -18,12 +18,12 @@
   </view>
   <view class="ui-state" wx:if="{{refreshError}}"><text class="ui-state-copy">{{refreshError}}</text></view>
   <view class="btn-wrap">
+    <button bindtap="onRefresh" loading="{{refreshLoading}}" disabled="{{refreshLoading}}" class="af-action af-action--primary">刷新申请状态</button>
     <button bindtap="onToggleMore" wx:if="{{mode !== 'PENDING_UNBIND'}}" class="af-action af-action--quiet"><view class="af-action__face">{{moreExpanded ? '收起操作' : '更多操作'}}</view></button>
     <button bindtap="onWithdraw" wx:if="{{mode !== 'PENDING_UNBIND' && moreExpanded}}" disabled="{{!statusReady || refreshLoading || refreshError}}" class="af-action af-action--danger-quiet">撤回绑定申请</button>
-    <button bindtap="onRefresh" loading="{{refreshLoading}}" disabled="{{refreshLoading}}" class="af-action af-action--quiet"><view class="af-action__face">刷新申请状态</view></button>
   </view>
   <view bindtap="onLogout" class="af-action af-action--quiet b2-inline-tool"><text class="af-action__face">
     <text>退出登录</text>
   </text></view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

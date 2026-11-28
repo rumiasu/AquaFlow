@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 .page {
   min-height: 100vh;
   background: var(--bg-color);
@@ -92,7 +93,7 @@
   justify-content: space-between;
   gap: 16rpx;
   padding: 20rpx 24rpx;
-  background: #fff;
+  background: var(--spring-card,#fff);
   border-radius: var(--radius-md);
   border: 1rpx solid var(--border-color);
   flex-wrap: wrap;
@@ -124,7 +125,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fff;
+  background: var(--spring-card,#fff);
   border-radius: var(--radius-md);
   padding: 24rpx;
   box-shadow: none;
@@ -137,7 +138,7 @@
 
 .template-card.saved {
   border-color: rgba(5, 150, 105, 0.3);
-  background: #ffffff;
+  background: var(--spring-card,#ffffff);
 }
 
 .template-left {
@@ -218,7 +219,7 @@
 
 .action-card {
   flex: 1;
-  background: #fff;
+  background: var(--spring-card,#fff);
   border-radius: var(--radius-md);
   padding: 24rpx 16rpx;
   display: flex;
@@ -360,3 +361,35 @@
 .action-row { flex-wrap:wrap; gap:16rpx; }
 .action-card { flex:1 1 120px; min-width:0; }
 .action-title { white-space:normal; overflow-wrap:anywhere; }
+
+.success-circle.delivery { background:var(--customer-accent,#244d69); }
+.spring-night .success-circle.delivery { background:#315b50; }
+.result-links .action-card { justify-content:center; min-height:44px; padding:8rpx; border:0; background:transparent; }
+.result-links .action-icon-wrap { display:none; }
+.result-links .action-title { font-weight:400; font-size:28rpx; color:var(--customer-muted,var(--text-secondary)); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .success-hero { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; text-align: left; background: var(--spring-card); border-radius: 9px; border: 1px solid var(--spring-line); }
+.approved-ui .success-circle { width: 36px; height: 36px; min-height: 36px; margin: 0; grid-row: span 2; }
+.approved-ui .success-amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; grid-column: 2; margin-top: 0; color: var(--spring-link); font-size: 25px; font-weight: 700; }
+.approved-ui .success-amount-label { font-size: 14px; font-weight: 600; color: var(--spring-muted); }
+.approved-ui .success-desc { grid-column: 2; text-align: left; }
+.approved-ui .action-row { gap: 8px; }
+.approved-ui .result-truck-art { width: 34px; height: 34px; }
+.approved-ui .result-products, .approved-ui .result-progress { width: 100%; box-sizing: border-box; margin: 0 0 12px; padding: 12px; background: var(--spring-card); border: 1px solid var(--spring-line); border-radius: 9px; }
+.approved-ui .result-products-title { color: var(--spring-ink); font-size: 16px; font-weight: 700; }
+.approved-ui .result-product { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--spring-line); }
+.approved-ui .result-product:last-child { padding-bottom: 0; border-bottom: 0; }
+.approved-ui .result-product-picture { display: block; width: 58px; height: 60px; flex: 0 0 auto; background: #edf4fb; border-radius: 8px; }
+.approved-ui .result-product-placeholder { display: flex; align-items: center; justify-content: center; }
+.approved-ui .result-product-illustration { text-align: center; color: var(--spring-muted); font-size: 10px; flex: 0 0 auto; }
+.approved-ui .result-product-description { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
+.approved-ui .result-product-name { color: var(--spring-ink); font-weight: 600; }
+.approved-ui .result-product-spec { color: var(--spring-muted); font-size: 13px; }
+.approved-ui .result-product-quantity { color: var(--spring-link); font-weight: 700; white-space: nowrap; }
+.approved-ui .result-progress-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; }
+.approved-ui .result-progress-step { position: relative; display: flex; align-items: center; flex-direction: column; gap: 6px; font-size: 12px; color: var(--spring-muted); }
+.approved-ui .result-progress-step + .result-progress-step::before { position: absolute; top: 11px; right: calc(50% + 12px); width: calc(100% - 24px); height: 1px; background: var(--spring-line); content: ""; }
+.approved-ui .result-progress-marker { display: flex; align-items: center; justify-content: center; width: 23px; height: 23px; box-sizing: border-box; border: 1px solid var(--spring-line); border-radius: 50%; }
+.approved-ui .result-progress-reached { color: var(--spring-link); font-weight: 600; }
+.approved-ui .result-progress-reached .result-progress-marker { color: #fff; background: var(--approved-selected); border-color: var(--approved-selected); }

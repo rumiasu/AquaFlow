@@ -53,10 +53,12 @@ function checked(res, fallback) {
   return res.data
 }
 
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   data: {
     list: [], recordId: null, loading: false, recordsReady: false, loadError: '',
-    scope: 'ACTIVE', nextBeforeId: null, recordSearch: '', searchError: '', moreError: '',
+    scope: 'ACTIVE', reminderScope: '', nextBeforeId: null, recordSearch: '', searchError: '', moreError: '',
     selectedId: null, selected: null, sheetOpen: false, showMore: false,
     operatorScopeText: '', scopeStationId: null, scopeStationName: '', scopeStationText: '',
     eligibility: null, eligibilityLoading: false, eligibilityError: '',
@@ -67,9 +69,12 @@ Page({
 
   onLoad(options) {
     const id = options && options.recordId
-    this.setData({ recordId: positiveId(id) ? String(id) : null, recordSearch: positiveId(id) ? String(id) : '' })
+    const reminderScope = options && ['REVIEW', 'HANDOVER'].includes(options.scope) ? options.scope : ''
+    this.setData({ recordId: positiveId(id) ? String(id) : null, recordSearch: positiveId(id) ? String(id) : '',
+      reminderScope, scope: reminderScope || 'ACTIVE' })
   },
   onShow() {
+    appearance.show(this)
     this._hidden = false
     const app = getApp()
     if (!app.canAccessStationBusiness()) { this.clearSession(); app.routeByRole(true); return }
@@ -89,6 +94,7 @@ Page({
     return this.loadData()
   },
   onHide() {
+    appearance.hide(this)
     this._hidden = true
     this._recordsSeq = (this._recordsSeq || 0) + 1
     this._eligibilitySeq = (this._eligibilitySeq || 0) + 1
@@ -103,7 +109,7 @@ Page({
     if (this._action && this._action.phase !== 'write') this.releaseAction(this._action)
     this.setData({ showMore: false, eligibilityLoading: false, handoverLoading: false })
   },
-  onUnload() { this.onHide(); this._unloaded = true },
+  onUnload() { appearance.hide(this); this.onHide(); this._unloaded = true },
   clearSession() {
     this._recordsSeq = (this._recordsSeq || 0) + 1
     this._eligibilitySeq = (this._eligibilitySeq || 0) + 1
@@ -149,7 +155,7 @@ Page({
       requiredText: required === 0 ? '无需实际交桶' : required != null ? '需实际交桶 ' + required + ' 个' : '交桶数量待核实',
       delivered: isReturn && item.status === 3 && !!item.refundPaidTime,
       noDeliveryRecord: isReturn && item.status === 3 && !item.refundPaidTime,
-      statusTone: !isReturn ? 'neutral' : item.status === 3 ? 'success' : item.status === 4 || d && d.status === 'WITHDRAWN' ? 'neutral' : 'warning',
+      statusTone: !isReturn ? 'neutral' : item.status === 3 && item.refundPaidTime ? 'success' : item.status === 4 || d && d.status === 'WITHDRAWN' ? 'neutral' : 'warning',
       feeText: money(d && d.pickupFee || 0),
       feeStateText: !d || !d.feePaymentId ? '不另收服务费' : d.feePaymentStatus === 2 ? '已收取' : d.feePaymentStatus === 3 ? '已退还' : d.feePaymentStatus === 1 ? '待收取' : '费用状态待核实',
       timeline: [], primaryAction: '', primaryLabel: '', stepHint: '',
@@ -170,6 +176,14 @@ Page({
       [required === 0 ? '办理无需交桶的交接' : '实际交接', d.receivedTime], ['退款交付', item.refundPaidTime]
     ] : [['提交申请', item.createTime], ['确认收到空桶', item.confirmedTime], ['退款交付', item.refundPaidTime]]
     result.timeline = steps.map((step, i) => ({ key: i, title: step[0], time: step[1] || '', done: !!step[1] }))
+    // 路线上的勾只认实际时间。批准安排与实际交接各有凭据，历史申请不补造审批节点。
+    if (d ? ['APPLIED', 'APPROVED', 'RECEIVED', 'REFUNDED'].includes(d.status) : [1, 2, 3].includes(item.status)) {
+      result.handoverStages = [
+        ...(d ? [{ label: '审批', done: !!d.approvedTime, current: d.status === 'APPLIED' }] : []),
+        { label: required === 0 ? '免交桶交接' : '收桶', done: !!(d ? d.receivedTime : item.confirmedTime), current: d ? d.status === 'APPROVED' : item.status === 1 },
+        { label: '退押金', done: !!item.refundPaidTime, current: !item.refundPaidTime && (d ? d.status === 'RECEIVED' : item.status >= 2) }
+      ]
+    }
     if (d) {
       if (['APPLIED', 'APPROVED'].includes(d.status) && (!Number.isInteger(d.requiredBarrels) || d.requiredBarrels < 0)) { result.primaryLabel = '先核实交桶数量'; result.stepHint = '本申请交桶数量未能核对，请重新读取原申请。' }
       else if (d.status === 'APPLIED') { result.primaryAction = 'approve'; result.primaryLabel = '批准交接安排'; result.stepHint = '请核对数量、金额和交接方式。' }
@@ -226,7 +240,7 @@ Page({
   onRecordSearchInput(e) { this.setData({ recordSearch: e.detail.value, searchError: '' }) },
   onScopeChange(e) {
     const scope = e.currentTarget.dataset.scope
-    if (!['ACTIVE', 'ALL'].includes(scope) || this.data.actionBusy || this._pendingAction) return
+    if (!['ACTIVE', 'ALL', this.data.reminderScope].includes(scope) || !scope || this.data.actionBusy || this._pendingAction) return
     this.resetRecords({ scope, recordId: null, recordSearch: '' }); return this.loadData()
   },
   resetRecords(patch) {

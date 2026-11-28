@@ -7,7 +7,9 @@ const { STORAGE_KEYS } = require('../../utils/storage-keys')
   //   PENDING: 绑定申请中等待站长批准(可撤回)
   //   PENDING_UNBIND: 主动申请解绑,等待站长确认(不可撤回,仅等待)
   // 如果被拒绝 → 跳回 apply-bind 重新申请
-  // 如果绑定成功 → 跳首页
+  // 如果已加入水站 → 跳首页
+const appearance = require('../../utils/spring-appearance')
+
 Page({
   data: { moreExpanded: false, sceneImageFailed: false,
     mode: 'PENDING',          // PENDING / PENDING_UNBIND
@@ -29,9 +31,9 @@ Page({
     this.refresh(false)
   },
 
-  onShow() { if (this._bindingHidden) { this._bindingHidden = false; this.refresh(true) } },
-  onHide() { this._bindingHidden = true; this._withdrawPrompt = null; this._bindingSeq = (this._bindingSeq || 0) + 1 },
-  onUnload() { this.onHide() },
+  onShow() { appearance.show(this); if (this._bindingHidden) { this._bindingHidden = false; this.refresh(true) } },
+  onHide() { appearance.hide(this); this._bindingHidden = true; this._withdrawPrompt = null; this._bindingSeq = (this._bindingSeq || 0) + 1 },
+  onUnload() { appearance.hide(this); this.onHide() },
 
   bindingSnapshot() {
     const app = getApp(), g = app.globalData || {}, u = g.userInfo || {}
@@ -77,8 +79,9 @@ Page({
         if (m.bindStatus) bindStatus = m.bindStatus
       }
 
+      if (bindStatus === BINDING_STATUS.BOUND && !stationId) throw new Error('绑定资料不完整')
       // 落盘最新状态
-      const fresh = app.setLoginState({
+      app.setLoginState({
         accessToken: app.globalData.accessToken,
         refreshToken: app.globalData.refreshToken,
         staffId: userInfo.staffId,
@@ -90,13 +93,12 @@ Page({
         applyStationId
       })
       active = this.bindingSnapshot()
-      this.setData({ statusReady: true })
 
       // 判定跳转
       if (bindStatus === BINDING_STATUS.BOUND && stationId) {
-        if (!silent) wx.showToast({ title: '绑定成功', icon: 'success' })
+        if (!silent) wx.showToast({ title: '已加入水站', icon: 'success' })
         setTimeout(() => {
-          if (this.bindingCurrent(active)) wx.switchTab({ url: '/pages/home/index' })
+          if (this.bindingCurrent(active)) app.routeByRole(false)
         }, silent ? 0 : 1500)
         return
       }
@@ -104,8 +106,8 @@ Page({
       if (bindStatus === BINDING_STATUS.REJECTED || bindStatus === BINDING_STATUS.UNBOUND) {
         if (!silent && bindStatus === BINDING_STATUS.REJECTED) {
           showBusinessModal({ confirmColor: '#1264D6', cancelColor: '#637083',  confirmText: '知道了',
-            title: '申请被拒绝',
-            content: '绑定申请未通过，可重新申请。',
+            title: '绑定申请未通过',
+            content: '可查看站长的说明，再申请加入水站。',
             showCancel: false,
             success: () => {
               if (this.bindingCurrent(active)) wx.redirectTo({ url: '/pages/station-mgmt/apply-bind/index' })
@@ -121,6 +123,7 @@ Page({
       const mode = bindStatus === BINDING_STATUS.PENDING_UNBIND ? 'PENDING_UNBIND' : 'PENDING'
       this.setData({
         mode,
+        statusReady: true,
         stationName: '',
         // 2026-10-24：解绑展示当前绑定站，不能借用以前另一个水站的绑定申请名称。
         applyStationName: mode === 'PENDING_UNBIND'
@@ -131,8 +134,8 @@ Page({
       })
     } catch (err) {
       if (!this.bindingCurrent(active)) return
-      this.setData({ refreshError: '申请最新状态尚未核实，请刷新后查看' })
-      if (!silent) wx.showToast({ title: '刷新失败', icon: 'none' })
+      this.setData({ refreshError: '申请进度暂未更新，可再查一次。' })
+      if (!silent) wx.showToast({ title: '未能更新申请进度', icon: 'none' })
     } finally { if (this.bindingCurrent(active)) this.setData({ refreshLoading: false }) }
   },
 

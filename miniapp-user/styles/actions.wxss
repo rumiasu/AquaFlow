@@ -1,10 +1,10 @@
-/* AquaFlow B0 v1: opt-in action families. Legacy pages keep their current skin. */
+/* Role-specific actions are reused inside isolated components as well as pages. */
 page, :host {
-  --af-primary:#1264D6; --af-primary-pressed:#0D4FA8; --af-on-primary:#FFFFFF;
-  --af-ink:#182230; --af-strong:#182230; --af-text-secondary:#4B596A;
-  --af-canvas:#F5F6F7; --af-surface:#FFFFFF; --af-soft:#EAF3FF; --af-border:#E8ECF1;
-  --af-disabled-bg:#F0F2F5; --af-disabled-text:#4B596A;
-  --af-danger:#BD3328; --af-danger-soft:#FFF0EE; --af-positive:#24734F;
+  --af-primary:var(--spring-action,#244D69); --af-primary-pressed:var(--spring-pressed,#1b3d55); --af-on-primary:#FFFFFF;
+  --af-ink:var(--spring-ink,#202c35); --af-strong:var(--spring-ink,#202c35); --af-text-secondary:var(--spring-muted,#515e65);
+  --af-canvas:var(--spring-canvas,#fbf9f4); --af-surface:var(--spring-card,#fffefb); --af-soft:var(--spring-soft,#e7eef1); --af-border:var(--spring-line,#d4d5cf);
+  --af-disabled-bg:var(--spring-disabled,#e3e5e4); --af-disabled-text:var(--spring-muted,#515e65);
+  --af-danger:var(--spring-danger,#983d3a); --af-danger-soft:var(--spring-danger-bg,#fcece9); --af-positive:var(--spring-jade,#244d69);
 }
 /* 2026-10-29: nonshrinking actions previously had no width ceiling; long labels could overflow narrow cards. Keep intrinsic short actions and wrap only at the containing width. */
 .af-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; box-sizing:border-box; min-width:0; max-width:100%; }
@@ -15,7 +15,7 @@ page, :host {
 .af-action, button.af-action { box-sizing:border-box; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:10px 14px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--af-ink); font-size:14px; line-height:20px; font-weight:400; text-align:center; white-space:normal; word-break:normal; overflow-wrap:anywhere; }
 .af-action::after, button.af-action::after { border:0; }
 .af-action--primary, button.af-action--primary { min-height:48px; background:var(--af-primary); color:var(--af-on-primary); font-size:16px; line-height:22px; font-weight:600; }
-.af-action--secondary, button.af-action--secondary { background:var(--af-surface); border-color:#7C8A9C; color:var(--af-primary); }
+.af-action--secondary, button.af-action--secondary { background:var(--af-surface); border-color:var(--spring-muted,#515e65); color:var(--af-primary); }
 .af-action--cancel, button.af-action--cancel { background:var(--af-soft); color:var(--af-ink); }
 .af-action--quiet, button.af-action--quiet { padding:0; background:transparent; color:var(--af-ink); }
 .af-action__face { box-sizing:border-box; display:flex; align-items:center; justify-content:center; min-width:44px; min-height:30px; max-width:100%; padding:5px 10px; border-radius:6px; background:var(--af-soft); color:inherit; font-size:14px; line-height:20px; white-space:normal; word-break:normal; overflow-wrap:anywhere; }
@@ -41,7 +41,7 @@ page, :host {
 .af-entry { box-sizing:border-box; display:flex; align-items:center; gap:12px; min-width:44px; min-height:52px; padding:12px 0; background:transparent; color:var(--af-ink); text-align:left; max-width:100%; height:auto; margin:0; font-size:16px; line-height:24px; white-space:normal; word-break:normal; overflow-wrap:anywhere; }
 .af-entry--two-line { min-height:60px; }
 .af-entry--feature { min-height:88px; padding:12px; border-radius:10px; background:var(--af-soft); }
-.af-entry__icon { flex:none; width:24px; height:24px; color:var(--af-primary); }
+.af-entry__icon { flex:none; width:24px; height:24px; color:var(--spring-link,#244d69); }
 .af-entry__body { flex:1; min-width:0; }
 .af-entry__title { display:block; color:var(--af-ink); font-size:16px; line-height:24px; font-weight:600; overflow-wrap:anywhere; }
 .af-entry__summary { display:block; color:var(--af-text-secondary); font-size:12px; line-height:18px; overflow-wrap:anywhere; }

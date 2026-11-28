@@ -1,3 +1,5 @@
+@import "../../../styles/commercial-review.wxss";
+@import "../station-atlas.wxss";
 .page { background: var(--bg-color); min-height: 100vh; padding: 24rpx 24rpx 40rpx; }
 
 /* ===== 时间范围切换 ===== */
@@ -45,7 +47,7 @@
 
 /* 2026-11-09：短提示常驻，完整口径按需展开，避免三段正文挤走指标。 */
 .scope-summary { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 16rpx; margin-top:8rpx; }
-button.scope-toggle { flex:none; width:auto; min-height:44px; margin:0; padding:8px 0; background:transparent; color:var(--primary-color); font-size:24rpx; line-height:28px; border:0; }
+button.scope-toggle { flex:none; width:auto; min-height:44px; margin:0; padding:8px 0; background:transparent; color:var(--spring-link); font-size:24rpx; line-height:28px; border:0; }
 button.scope-toggle::after { border:0; }
 .scope-note {
   margin-top: 16rpx;
@@ -68,7 +70,7 @@ button.scope-toggle::after { border:0; }
   gap: 8rpx;
   box-sizing: border-box;
 }
-.metric-value { font-size: 34rpx; font-weight: 700; color: var(--primary-color); }
+.metric-value { font-size: 34rpx; font-weight: 500; color: var(--spring-link); }
 .metric-label { font-size: 24rpx; color: var(--text-secondary); }
 .delta { display: flex; align-items: center; gap: 4rpx; font-size: 21rpx; }
 .delta-arrow { font-size: 24rpx; }
@@ -119,9 +121,8 @@ button.scope-toggle::after { border:0; }
   flex-shrink: 0;
   font-weight: 600;
 }
-.rank-no.rank-1 { background: var(--error-color); color: #fff; }
-.rank-no.rank-2 { background: var(--warning-color); color: #fff; }
-.rank-no.rank-3 { background: var(--success-color); color: #fff; }
+.rank-no.rank-1 { background:var(--spring-soft); color:var(--spring-link); }
+.rank-no.rank-2, .rank-no.rank-3 { background:transparent; color:var(--spring-muted); }
 .rank-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
 .rank-body.full { width: 100%; }
 .rank-line1 { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; }
@@ -181,7 +182,7 @@ button.scope-toggle::after { border:0; }
 .section { border-radius:12rpx; box-shadow:none; padding:24rpx; border:1rpx solid var(--border-color); }
 .section-head { flex-wrap:wrap; gap:14rpx; }
 .section-title { font-size:30rpx; line-height:1.4; border-left:0; padding-left:0; }
-.metric-card { background:#fff; border-radius:0; align-items:flex-start; padding:20rpx 8rpx; border-bottom:1rpx solid var(--border-color); }
+.metric-card { background:var(--spring-card); border-radius:0; align-items:flex-start; padding:20rpx 8rpx; border-bottom:1rpx solid var(--border-color); }
 .metric-value { font-size:40rpx; color:var(--text-primary); overflow-wrap:anywhere; max-width:100%; }
 .metric-label,.scope-note { font-size:26rpx; color:var(--text-regular); line-height:1.6; }
 .delta-text,.delta-prev,.section-note { font-size:24rpx; line-height:1.5; }
@@ -200,7 +201,7 @@ button.scope-toggle::after { border:0; }
 button:not(.af-action):not(.af-choice):not(.af-entry) { min-height:44px; height:auto; line-height:1.45; white-space:normal; box-sizing:border-box; }
 .btn-primary,.primary-button,.btn-confirm { min-height:48px; }
 
-.analysis-disclosure { width:100%; padding:12px; margin:12px 0; color:#1264d6; background:#fff; border:1px solid #dbe3ed; font-size:14px; }
+.analysis-disclosure { width:100%; padding:12px; margin:12px 0; color:var(--spring-link); background:var(--spring-card); border:1px solid var(--spring-line); font-size:14px; }
 .two-col { flex-wrap:wrap; gap:12px; }
 .two-col .col { min-width:240px; flex:1 1 240px; margin:0 0 12px; }
 .hour-scroll { width:100%; }
@@ -253,9 +254,25 @@ button.af-entry::after { border:0; }
 
 /* K3.1: page-specific reading hierarchy; business bindings stay unchanged. */
 .section .section-title { font-size:34rpx; line-height:1.5; }
-.metric-card .metric-value { font-size:40rpx; font-weight:700; line-height:1.35; overflow-wrap:anywhere; }
+.metric-card .metric-value { font-size:40rpx; font-weight:500; line-height:1.35; overflow-wrap:anywhere; }
 .metric-card .metric-label { font-size:26rpx; color:var(--text-regular); }
 .rank-name,.hbar-label { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
 .rank-item { padding:24rpx 0; border-bottom:1rpx solid var(--border-light); }
 .error-banner { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); color:var(--text-regular); }
 @media(max-width:350px) { .two-col { display:flex; flex-direction:column; } .two-col .col { width:100%; box-sizing:border-box; } }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .approved-dashboard-amount { background: var(--approved-selected); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-radius: 8px; margin-bottom: 10px; color: #fff; }
+.approved-ui .approved-dashboard-amount text { display: block; color: inherit; }
+.approved-ui .approved-dashboard-value { font-weight: 750; font-size: 32px; margin: 3px 0; }
+.approved-ui .approved-dashboard-comparison { font-size: 12px; }
+.approved-ui .range-bar { margin-bottom: 9px; border-radius: 8px; box-shadow: none; }
+.approved-ui .metric-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.approved-ui .metric-grid .metric-card { width: auto; padding: 6px; text-align: center; border-radius: 7px; }
+.approved-ui .section { border: 1px solid var(--spring-line); border-radius: 8px; padding: 13px; box-shadow: none; }
+.approved-ui .metric-switch { flex-wrap: wrap; min-width: 0; }
+.approved-ui .chart-canvas.trend { height: 165px; }
+.approved-ui .metric-card .metric-value { font-size: clamp(14px,4.4vw,21px); font-weight: 750; max-width: 100%; }
+.approved-ui .metric-card .metric-label, .approved-ui .metric-card .delta-prev { font-size: 11px; }
+.approved-ui .metric-grid .metric-card { min-height: 65px; gap: 4px; }
+.approved-ui .dashboard-water-art { width: 86px; height: 67px; flex: 0 0 auto; }

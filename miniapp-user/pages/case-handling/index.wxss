@@ -1,9 +1,10 @@
-.case-page{min-height:100vh;box-sizing:border-box;padding:20px 16px calc(28px + env(safe-area-inset-bottom));background:#f5f7fa;color:#253d59;font-size:14px;line-height:1.6}
-.case-head{margin-bottom:16px}.case-title{display:block;font-size:24px;font-weight:600;line-height:1.4}.case-ref,.case-time{display:block;font-size:12px;color:#637083;margin-top:8px}
-.case-note{display:block;font-size:13px;color:#52657c;margin:12px 0;line-height:1.7}
-.case-card{background:#fff;border-radius:16px;padding:18px 16px;margin:16px 0;box-shadow:0 2px 10px rgba(37,61,89,.04)}
-.case-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}.case-status{color:#1677ff;font-weight:600}.case-reason{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px}
-.case-label{display:block;font-size:16px;font-weight:600;margin-bottom:12px}.case-card textarea{box-sizing:border-box;width:100%;min-height:120px;padding:12px;border-radius:10px;background:#f5f7fa;font-size:16px;line-height:1.6}.case-card button{margin-top:14px;min-height:48px}.case-error{padding:12px;border-radius:10px;background:#fff1f0;color:#a12b28}.case-result{display:block;padding:12px;background:#e9f7ef;color:#236b45;border-radius:10px}
+@import "../../styles/commercial-review.wxss";
+.case-page{min-height:100vh;box-sizing:border-box;padding:20px 16px calc(28px + env(safe-area-inset-bottom));background:var(--spring-canvas,#f5f7fa);color:var(--spring-ink,#253d59);font-size:14px;line-height:1.6}
+.case-head{margin-bottom:16px}.case-title{display:block;font-size:24px;font-weight:600;line-height:1.4}.case-ref,.case-time{display:block;font-size:12px;color:var(--spring-muted,#637083);margin-top:8px}
+.case-note{display:block;font-size:13px;color:var(--spring-muted,#52657c);margin:12px 0;line-height:1.7}
+.case-card{background:var(--spring-card,#fff);border-radius:16px;padding:18px 16px;margin:16px 0;box-shadow:0 2px 10px rgba(37,61,89,.04)}
+.case-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}.case-status{color:var(--spring-jade,#1677ff);font-weight:600}.case-reason{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px}
+.case-label{display:block;font-size:16px;font-weight:600;margin-bottom:12px}.case-card textarea{box-sizing:border-box;width:100%;min-height:120px;padding:12px;border-radius:10px;background:var(--spring-canvas,#f5f7fa);font-size:16px;line-height:1.6}.case-card button{margin-top:14px;min-height:48px}.case-error{padding:12px;border-radius:10px;background:var(--spring-danger-bg,#fff1f0);color:var(--spring-danger,#a12b28)}.case-result{display:block;padding:12px;background:var(--spring-soft,#E7EEF1);color:var(--spring-jade,#244D69);border-radius:10px}
 
 /* K3.1: 办理历史以原事项和结果凭据为主。 */
 .case-page { background:var(--bg-color); color:var(--text-primary); }
@@ -11,7 +12,11 @@
 .case-subject { border-top:4rpx solid var(--primary-color); }
 .case-title { font-size:var(--text-title); }
 .case-note,.case-ref,.case-time { color:var(--text-secondary); font-size:var(--text-note); overflow-wrap:anywhere; }
-.case-status { color:var(--primary-color); }
+.case-status { color:var(--spring-link); }
 .case-card textarea { background:var(--bg-gray); color:var(--text-primary); border:1rpx solid var(--border-color); }
 .case-error { background:var(--bg-gray); color:var(--text-regular); border-left:4rpx solid var(--primary-color); overflow-wrap:anywhere; }
 .case-result { color:var(--success-color); background:var(--success-bg); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .case-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--spring-soft); border-radius: 8px; padding: 12px; }
+.approved-ui .case-card { box-shadow: none; border: 1px solid var(--spring-line); border-radius: 8px; }

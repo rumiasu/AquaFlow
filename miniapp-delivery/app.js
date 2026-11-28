@@ -11,6 +11,10 @@ const ROLE_UNSELECTED = 'UNSELECTED'
 const ROLE_STATION_MANAGER = 'STATION_MANAGER'
 const ROLE_DELIVERY = 'DELIVERY'
 
+function businessHome(user) {
+  return user.role === ROLE_STATION_MANAGER ? '/pages/coordination/index' : '/pages/home/index'
+}
+
 // ==================== V1 身份/绑定状态判定 ====================
 // 角色: UNSELECTED / STATION_MANAGER / DELIVERY
 // bindStatus: UNBOUND / PENDING / BOUND / REJECTED / PENDING_UNBIND
@@ -46,7 +50,9 @@ function credential(value) {
 function removeLoginCache() {
   let removed = true
   ;[STORAGE_KEYS.ACCESS_TOKEN, STORAGE_KEYS.REFRESH_TOKEN, STORAGE_KEYS.USER_INFO].forEach(key => {
-    try { wx.removeStorageSync(key) } catch (_) { removed = false }
+    try { wx.removeStorageSync(key) } catch (_) {
+      try { wx.setStorageSync(key, '') } catch (_) { removed = false }
+    }
   })
   if (!removed) console.warn('[auth] 登录缓存清理失败，请重新登录')
 }
@@ -60,11 +66,14 @@ App({
   },
 
   onLaunch() {
-    const accessToken = credential(wx.getStorageSync(STORAGE_KEYS.ACCESS_TOKEN))
-    const refreshToken = credential(wx.getStorageSync(STORAGE_KEYS.REFRESH_TOKEN))
-    const userInfo = wx.getStorageSync(STORAGE_KEYS.USER_INFO)
+    let accessToken, refreshToken, userInfo
+    try {
+      accessToken = credential(wx.getStorageSync(STORAGE_KEYS.ACCESS_TOKEN))
+      refreshToken = credential(wx.getStorageSync(STORAGE_KEYS.REFRESH_TOKEN))
+      userInfo = wx.getStorageSync(STORAGE_KEYS.USER_INFO)
+    } catch (_) { return }
 
-    if (accessToken && userInfo) {
+    if (accessToken && userInfo && typeof userInfo === 'object' && !Array.isArray(userInfo)) {
       this.globalData.accessToken = accessToken
       this.globalData.refreshToken = refreshToken
       this.globalData.userInfo = this._normalizeUserInfo(userInfo)
@@ -194,8 +203,13 @@ App({
     return navigation.open('/pages/login/index', { mode: 'reset', guard: true, owner: this })
   },
 
+  hasLoginSession() {
+    const state = this.globalData
+    return !!(state.isLogin && credential(state.accessToken) && state.userInfo)
+  },
+
   checkLoginState() {
-    const token = wx.getStorageSync(STORAGE_KEYS.ACCESS_TOKEN)
+    const token = this.hasLoginSession()
     const pages = getCurrentPages()
     const currentPage = pages[pages.length - 1]
     const currentRoute = currentPage ? currentPage.route : ''
@@ -247,8 +261,8 @@ App({
    * @param {boolean} silent  已在业务页时，仅在不符合权限时重定向，正常不操作
    */
   routeByRole(silent) {
-    const u = this._normalizeUserInfo(
-      this.globalData.userInfo || wx.getStorageSync(STORAGE_KEYS.USER_INFO) || {})
+    if (!this.hasLoginSession()) return this.redirectToLogin()
+    const u = this._normalizeUserInfo(this.globalData.userInfo)
     const target = this._targetRoute(u)
     console.log('[routeByRole] silent=' + silent + ', role=' + u.role
       + ', bindStatus=' + u.bindStatus + ', stationId=' + u.stationId
@@ -257,7 +271,7 @@ App({
     if (target === null) {
       // 2026-10-06：直接 reLaunch 到自绘 tab 在工具中超时；先清缓存再 switchTab。
       // 不能只 switchTab：登录/换身份必须销毁上一身份的其他 tab 页面。
-      if (!silent) return navigation.open('/pages/home/index', { mode: 'reset', guard: true, owner: this })
+      if (!silent) return navigation.open(businessHome(u), { mode: 'reset', guard: true, owner: this })
       return false
     }
     return navigation.open(target, { mode: silent ? 'replace' : 'reset', guard: true, owner: this })
@@ -276,8 +290,7 @@ App({
    * 此时调该接口只会得到「员工不存在」，故直接跳过。
    */
   async syncIdentity() {
-    const token = this.globalData.accessToken || wx.getStorageSync(STORAGE_KEYS.ACCESS_TOKEN)
-    if (!token) return null
+    if (!this.hasLoginSession()) return null
     const session = navigation.sessionKey()
     const current = this._normalizeUserInfo(
       this.globalData.userInfo || wx.getStorageSync(STORAGE_KEYS.USER_INFO) || {})
@@ -328,13 +341,14 @@ App({
     await this.syncIdentity()
     const stack = getCurrentPages(), current = stack[stack.length - 1]
     if (current && current.route && current.route !== currentRoute) return true
+    if (!this.hasLoginSession()) { this.redirectToLogin(); return true }
     const u = this._normalizeUserInfo(this.globalData.userInfo || {})
     const target = this._targetRoute(u)
     // target === null 表示「状态已满足」→ 该进业务首页；否则去 target 指定的流程页。
     // **这一支必须跳**：用户报的"在别的地方注册了也没用"，就是因为在别处获批后
     // 本地状态更新了、却没有人把他从注册页放出去。
     // 两种情况下都只在「目标 ≠ 当前页」时跳，避免 reLaunch 到当前页触发的 onShow 自我循环。
-    const dest = target || '/pages/home/index'
+    const dest = target || businessHome(u)
     if (dest.replace(/^\//, '') !== currentRoute) {
       navigation.open(dest, { mode: 'reset', guard: true, owner: this })
       return true
@@ -357,7 +371,8 @@ App({
 
   /** 判断是否具有水站业务数据访问权限(业务页 onShow 自保护用) */
   canAccessStationBusiness() {
-    const u = this._normalizeUserInfo(this.globalData.userInfo || wx.getStorageSync(STORAGE_KEYS.USER_INFO) || {})
+    if (!this.hasLoginSession()) return false
+    const u = this._normalizeUserInfo(this.globalData.userInfo)
     if (!u || !u.role) return false
     if (u.role === ROLE_UNSELECTED) return false
     if (u.role === ROLE_STATION_MANAGER) return !!u.stationId

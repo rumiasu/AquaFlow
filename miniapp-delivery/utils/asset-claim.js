@@ -56,7 +56,7 @@ function catalog(response) {
   return rows.map(row => {
     if (!object(row) || !id(row.id) || seen.has(id(row.id)) || !Number.isInteger(row.category) || row.category < 1) fail('认领商品信息不完整，请联系水站核实')
     seen.add(id(row.id))
-    return { id: id(row.id), name: typeof row.name === 'string' && row.name.trim() ? row.name : '商品 #' + row.id,
+    return { id: id(row.id), name: typeof row.name === 'string' && row.name.trim() ? row.name.trim() : '商品名称待核实',
       spec: typeof row.spec === 'string' ? row.spec : '', category: row.category }
   })
 }
@@ -74,6 +74,8 @@ function record(raw, expected = {}, products = []) {
   if (raw.status === 'REJECTED' && (typeof raw.reviewNote !== 'string' || !raw.reviewNote.trim())) fail('拒绝反馈尚未核实，请联系水站')
   const names = new Map(products.map(row => [row.id, row]))
   return { id: id(raw.id), customerId: id(raw.customerId), stationId: id(raw.stationId), clientToken: raw.clientToken,
+    customerName: typeof raw.customerName === 'string' ? raw.customerName.trim() : '',
+    stationName: typeof raw.stationName === 'string' ? raw.stationName.trim() : '',
     status: raw.status, statusText: raw.statusText, depositText: normalized.depositBalance, note: normalized.note,
     reviewNote: typeof raw.reviewNote === 'string' ? raw.reviewNote : '', createTime: String(raw.createTime || '').replace('T', ' '),
     body: normalized, assetEmpty: cents(normalized.depositBalance) === 0 && normalized.items.every(row => row.rights === 0 && row.tickets === 0), items: normalized.items.map(row => ({ productId: row.productId, rights: row.rights, tickets: row.tickets, unitPrice: row.unitPrice, name: (names.get(row.productId) || {}).name || '历史商品',

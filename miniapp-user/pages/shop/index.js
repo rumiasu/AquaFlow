@@ -5,6 +5,8 @@ const { getDiscoverStations, getStationStatus } = require('../../api/station')
 const { getBaseUrl, API } = require('../../config/api')
 const { getAccessToken, captureSession, isCurrentSession } = require('../../utils/token')
 const { stationStorage } = require('../../utils/storage')
+const { retailOffer, promotionGroupCounts } = require('../../utils/quantity-promotion')
+const { canBrowseTicketPackages, ticketOfferUrl } = require('../../utils/asset-view-station')
 
 // 只清理错误的展示文字；原对象的 code、resultUnknown、businessRejected 均不改动。
 function viewError(error, fallback = '暂时无法完成，请稍后重试') {
@@ -13,6 +15,8 @@ function viewError(error, fallback = '暂时无法完成，请稍后重试') {
     && !/(?:Exception|Error:|\bat\s+\S+\(|\bSQL\b|https?:\/\/|request:fail|errno|stack|[A-Z][A-Z_]{5,})/.test(text)
     ? text : fallback
 }
+
+const appearance = require('../../utils/spring-appearance')
 
 Page({
   data: {
@@ -42,6 +46,7 @@ Page({
     }
   },
   onShow() {
+    appearance.show(this)
     this._shopHidden = false
     const app = getApp()
     const session = captureSession(), scope = session.epoch + ":" + session.customerId + ":" + stationStorage.getId()
@@ -53,11 +58,13 @@ Page({
     return this.loadData().then(() => { if (resumePicker) return this.loadStationList() })
   },
   onHide() {
+    appearance.hide(this)
     this._resumeStationPicker = !!this._stationLocationOpen && this.data.showStationPicker
     this._shopHidden = true
     this._shopLoadSeq = (this._shopLoadSeq || 0) + 1
   },
   onUnload() {
+    appearance.hide(this)
     this._shopDestroyed = true
     this._shopLoadSeq = (this._shopLoadSeq || 0) + 1
   },
@@ -333,8 +340,10 @@ Page({
     const term = this.data.keywords.trim()
     const app = getApp(), cart = this.data.currentStationId && app.getCart ? app.getCart(this.data.currentStationId) : {}
     const drafts = this._shopQuantityDrafts || {}
+    const groupCounts = promotionGroupCounts(this.data.allProducts, p => cart[p.id], true)
     this.setData({ visibleProducts: this.data.allProducts.filter(p => p && (!term || [p.name, p.brand, p.spec].some(v => typeof v === 'string' && v.includes(term))))
-      .map(p => ({ ...p, selectedQuantity: Number(cart[p.id]) || 0,
+      .map(p => ({ ...p, ...retailOffer(p, Number(cart[p.id]) || 0, groupCounts), selectedQuantity: Number(cart[p.id]) || 0,
+        canBrowseTickets: canBrowseTicketPackages(p),
         quantityDraft: drafts[p.id] ? drafts[p.id].value : String(Number(cart[p.id]) || 0),
         quantityError: drafts[p.id] && drafts[p.id].error || '' })) })
   },
@@ -393,7 +402,23 @@ Page({
       return
     }
     if (!this._canUseShopContext(true, id)) return
-    wx.navigateTo({ url: `/pages/order/create?productId=${id}&stationId=${stationId}` })
+    if (this._shopQuantityDrafts && this._shopQuantityDrafts[id] && this._shopQuantityDrafts[id].error) {
+      wx.showToast({ title: '请先核对商品数量', icon: 'none' }); return
+    }
+    const row = this.data.visibleProducts.find(p => String(p.id) === String(id))
+    if (!row) return
+    if (Number(row.category) === 2 && row.promotionGroupId) {
+      if (!row.selectedQuantity) return this.onAddToCart(e)
+      return this.onGoCheckout()
+    }
+    const qty = row.selectedQuantity || 1
+    wx.navigateTo({ url: `/pages/order/create?productId=${id}&stationId=${stationId}&quantity=${qty}&shopCheckout=1` })
+  },
+  onProductTickets(e) {
+    const id = e.currentTarget.dataset.id
+    if (!this._canUseShopContext(true, id)) return
+    if (!this.data.allProducts.some(p => String(p.id) === String(id) && canBrowseTicketPackages(p))) return
+    wx.navigateTo({ url: ticketOfferUrl(this.data.currentStationId, id) })
   },
   onGoCheckout() {
     if (Object.values(this._shopQuantityDrafts || {}).some(row => row.error)) { wx.showToast({ title: '请先核对商品数量', icon: 'none' }); return }
@@ -403,7 +428,7 @@ Page({
       return
     }
     if (!this._canUseShopContext(false)) return
-    wx.navigateTo({ url: '/pages/order/create?source=cart&stationId=' + stationId })
+    wx.navigateTo({ url: '/pages/order/create?source=cart&shopCheckout=1&stationId=' + stationId })
   },
   onLogin() { wx.navigateTo({ url: '/pages/login/index' }) }
 })

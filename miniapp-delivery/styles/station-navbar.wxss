@@ -184,9 +184,11 @@
 }
 
 .st-body {
-  flex: 1;
+  flex: 0 1 auto;
+  max-height: 48vh;
   min-height: 0;
   padding: 20rpx 32rpx 0;
+  box-sizing: border-box;
 }
 
 .st-sub {
@@ -196,9 +198,12 @@
   margin-bottom: 12rpx;
 }
 
-.st-list {
-  max-height: 44vh;
-}
+.st-next-task { background:#eaf3ff; border:1rpx solid #c8dcf9; border-radius:16rpx; padding:20rpx; margin:0 0 16rpx; }
+.st-next-kicker,.st-next-title,.st-next-copy { display:block; }
+.st-next-kicker { color:#345c91; font-size:24rpx; }
+.st-next-title { color:#17365a; font-size:31rpx; line-height:1.4; font-weight:650; }
+.st-next-copy { color:#38516e; font-size:26rpx; line-height:1.55; margin-top:8rpx; }
+.st-next-task button { width:100%; margin:14rpx 0 0; }
 
 /* 一条待填项：默认只占一行（项名 + 级别 + ? + 去填写），说明点「?」才展开。
    [2026-09-24] 产品反馈"每一项都详细解释，好啰嗦" —— 原来每行固定挂一整句 why，
@@ -329,3 +334,49 @@
 .st-module-done{flex:none;font-size:16px;line-height:24px;color:var(--af2-ink-success,#326451)}
 .st-module-head{gap:8px;min-height:44px}
 .st-module-title{flex:1;min-width:0}
+
+.navbar-left { left: 10px; }
+.status-chip {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0;
+  gap: 4px;
+  padding: 0 7px;
+  background: var(--spring-soft);
+  color: var(--spring-ink);
+  border: 1px solid var(--spring-line);
+  border-radius: 10px;
+  line-height: 1.15;
+}
+.status-chip::after { border: 0; }
+.status-chip-warn { background: #fff1d9; color: #744509; border-color: #e6bd80; }
+.status-chip-unloaded { background: #edf1f6; color: #344456; border-color: #c7d1dd; }
+.status-chip .status-dot { width: 6px; height: 6px; margin: 0; background: currentColor; }
+.status-chip .status-chip-text { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; color: inherit; }
+.status-chip .status-chip-badge { margin: 0; padding: 1px 4px; background: #fff; color: #244f82; font-size: 10px; line-height: 14px; }
+.status-chip-arrow { flex: none; font-size: 18px; }
+.st-hours-entry { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; min-height: 44px; color: var(--primary-color, #125ec7); font-size: 26rpx; }
+
+.spring-ui .navbar { background:var(--spring-canvas,#fbf9f4); border-bottom:1px solid var(--spring-line,#d4d5cf); }
+.spring-ui .navbar-title { color:var(--spring-ink,#202c35); font-size:17px; font-weight:500; }
+.spring-ui .status-chip { background:var(--spring-soft,#e7eef1); color:var(--spring-ink,#202c35); }
+.spring-ui .status-chip-text,.spring-ui .status-chip-arrow { color:var(--spring-ink,#202c35); }
+.spring-ui .status-chip-warn { background:var(--spring-warn-bg,#fff0da); }
+.spring-ui .status-chip-warn .status-chip-text { color:var(--spring-warn,#79501e); }
+
+.st-launch-check {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  padding: 24rpx;
+  margin: 0 0 24rpx;
+  border-radius: 16rpx;
+  background: var(--af-soft);
+  color: var(--af-strong);
+}
+.st-launch-checked, .st-launch-effect, .st-launch-error { display: block; }
+.st-launch-checked { font-size: 28rpx; line-height: 1.5; }
+.st-launch-effect { font-weight: 600; font-size: 30rpx; margin-bottom: 8rpx; color: var(--af-ink); }
+.st-launch-error { font-size: 26rpx; line-height: 1.5; color: var(--af2-ink-danger, #a42b24); margin-top: 16rpx; }

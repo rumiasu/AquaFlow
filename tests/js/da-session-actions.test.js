@@ -29,6 +29,24 @@ async function main(){
   p.onRequestLocation();a._loginGeneration++;location.success({latitude:1,longitude:2});assert.equal(p.data.located,false)
   p.setData({stationList:[{id:7,name:'水站'}]});const first=p.onApplyStation({currentTarget:{dataset:{id:7}}});await p.onApplyStation({currentTarget:{dataset:{id:7}}});assert.equal(writes,1);a._loginGeneration++;d.resolve({data:{}});await first;assert.equal(commits,0);console.log('PASS binding stale location and duplicate application guards')
  }
- done();console.log('AQUAFLOW_SUITE_OK 5')
+ {
+  for (const [bindingStatus, stationId, canWithdraw] of [
+    ['PENDING', null, true], ['PENDING_UNBIND', 1, false],
+    ['REJECTED', null, false], ['BOUND', null, false]
+  ]) {
+    const a = app(), wx = createWx(), dialogs = []
+    a.setLoginState = () => {}
+    const p = loadPage('miniapp-delivery/pages/bind-wait/index.js', { app: a, wx, stubs: {
+      'utils/business-dialog': { showBusinessModal: o => dialogs.push(o) },
+      'utils/request': { get: async () => ({ data: { bindingStatus, stationId } }) }
+    } })
+    await p.refresh(true)
+    p.onWithdraw()
+    assert.equal(dialogs.length, canWithdraw ? 1 : 0, bindingStatus)
+    if (bindingStatus === 'BOUND' && !stationId) assert(p.data.refreshError)
+  }
+  console.log('PASS withdrawal available only for a confirmed pending join request')
+ }
+ done();console.log('AQUAFLOW_SUITE_OK 6')
 }
 main().catch(e=>{done();console.error(e);process.exitCode=1})

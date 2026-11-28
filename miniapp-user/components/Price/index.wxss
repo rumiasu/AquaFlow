@@ -3,6 +3,7 @@
   align-items: baseline;
   color: var(--price-color);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .symbol {
   font-size: 24rpx;

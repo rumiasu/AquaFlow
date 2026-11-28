@@ -1,5 +1,5 @@
 <page-meta page-style="{{showEditModal ? 'overflow: hidden;' : ''}}"></page-meta>
-<view class="container">
+<view class="approved-ui container customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-orders">
   <loading wx:if="{{loading}}"></loading>
 
   <block wx:else>
@@ -13,7 +13,7 @@
 
     <view class="draft-bar" wx:if="{{formDirty && !showEditModal}}"><text>有未保存的清单</text><button class="af-action af-action--quiet" bindtap="onResumeDraft"><text class="af-action__face">继续编辑</text></button><button class="af-action af-action--quiet" bindtap="onDiscardDraft"><text class="af-action__face">放弃</text></button></view>
     <view class="info-bar">
-      <text class="info-text">保存清单不会下单；首页「照上次订」仍按最近送达订单。</text>
+      <text class="info-text">按清单订水时，可再核对地址、数量和价格。</text>
     </view>
 
     <view class="section" wx:if="{{templates.length > 0}}">
@@ -21,7 +21,7 @@
         <view class="template-item" wx:for="{{templates}}" wx:key="id">
           <view class="template-main">
             <view class="template-info">
-              <text class="template-name">{{item.name || '订水清单'}}</text>
+              <text class="template-name customer-section">{{item.name || '订水清单'}}</text>
               <text class="template-default" wx:if="{{item.isDefault === 1}}">默认</text>
             </view>
             <view class="template-right" bindtap="onToggleTemplate" data-id="{{item.id}}" data-enabled="{{item.enabled}}">
@@ -32,15 +32,17 @@
           </view>
           <view class="template-items" wx:if="{{item.items && item.items.length > 0}}">
             <view class="template-item-row" wx:for="{{item.items}}" wx:for-item="itm" wx:key="id">
-              <icon name="products" size="20px" color="#244F82" variant="duotone" />
-              <text class="item-name">{{itm.productName || itm.waterTypeName}}</text>
-              <text class="item-qty">×{{itm.quantity}} 件</text>
+              <icon name="products" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" />
+              <text class="item-name">{{itm.productName || itm.waterTypeName || ('商品 #' + itm.productId)}}{{itm.spec ? ' · ' + itm.spec : ''}}</text>
+              <text class="item-qty">×{{itm.quantity}} {{itm.quantityUnit}}</text>
             </view>
           </view>
           <view class="template-note" wx:if="{{item.specialNote}}">
             <text>备注：{{item.specialNote}}</text>
           </view>
+          <text class="template-note" wx:if="{{item.addressText}}">{{item.addressText}}</text>
           <view class="template-actions">
+            <button wx:if="{{item.enabled === 1}}" class="af-action af-action--primary" data-id="{{item.id}}" bindtap="onOrderTemplate" disabled="{{!!loadError}}">按清单订水</button>
             <view class="af-action af-action--quiet" bindtap="onEditTemplate" data-template="{{item}}"><text class="af-action__face">编辑</text></view>
             <view class="af-action af-action--danger-quiet" bindtap="onDeleteTemplate" data-id="{{item.id}}">删除</view>
           </view>
@@ -48,7 +50,7 @@
       </view>
     </view>
 
-    <view class="local-empty" wx:elif="{{loaded && !loadError}}"><view class="empty-template-art"><image wx:if="{{!emptyTemplateImageFailed}}" src="{{sceneImageUrl}}" data-src="{{sceneImageUrl}}" mode="aspectFit" binderror="onEmptyTemplateImageError" /><icon wx:else name="barrel" size="36px" color="#244F82" /></view><text>还没有常用订水清单</text></view>
+    <view class="local-empty" wx:elif="{{loaded && !loadError}}"><view class="empty-template-art"><image wx:if="{{!emptyTemplateImageFailed}}" src="{{sceneImageUrl}}" data-src="{{sceneImageUrl}}" mode="aspectFit" binderror="onEmptyTemplateImageError" /><icon wx:else name="barrel" size="36px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" /></view><text>还没有常用订水清单</text></view>
 
     <view class="template-add af-action af-action--secondary" wx:if="{{!needLogin && !accessDenied}}" bindtap="onAddTemplate">
       <text>+ 新建清单</text>
@@ -67,7 +69,7 @@
       <view class="form-draft" wx:if="{{storedDraft || draftNotice}}"><text>{{draftNotice}}</text><button class="af-action af-action--quiet" wx:if="{{storedDraft}}" bindtap="onRestoreStoredDraft"><text class="af-action__face">恢复上次输入</text></button><button class="af-action af-action--quiet" wx:if="{{storedDraft}}" bindtap="onDiscardStoredDraft"><text class="af-action__face">放弃上次输入</text></button><button class="af-action af-action--quiet" wx:else bindtap="onRetryFormDraft"><text class="af-action__face">重试读取</text></button></view>
       <view class="form-section">
         <text class="form-label">清单名称</text>
-        <input class="form-input" placeholder="如：家里常订" value="{{form.name}}" bindinput="onNameInput" disabled="{{submitting}}" />
+        <input class="form-input" placeholder="例如：家里、店里" value="{{form.name}}" bindinput="onNameInput" disabled="{{submitting}}" />
       </view>
 
       <view class="form-section">
@@ -120,14 +122,14 @@
     </view>
 
     <view class="modal-footer">
-      <view class="af-action af-action--cancel af-action--form" bindtap="onCloseEditModal">
+      <button class="af-action af-action--cancel af-action--form" bindtap="onCloseEditModal" disabled="{{submitting}}">
         <text>取消</text>
-      </view>
-      <view class="af-action af-action--primary af-action--form af-action--grow" bindtap="onSaveTemplate">
+      </button>
+      <button class="af-action af-action--primary af-action--form af-action--grow" bindtap="onSaveTemplate" loading="{{submitting}}" disabled="{{submitting || formLoading || !!formLoadError}}">
         <text>{{submitting ? '保存中…' : '保存清单'}}</text>
-      </view>
+      </button>
     </view>
   </view>
   </page-container>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

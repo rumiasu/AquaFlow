@@ -91,7 +91,8 @@ test('actual cascade clears the old third-width on grid, standalone dashboard an
   const cell=(screen-32-10)/2,text=cell-20-2-26-8
   assert(cell>=139);assert(text>=56,'four Chinese characters retain horizontal space');assert(screen-32>260,'dashboard spans the page')
  }
- const json=JSON.parse(read('miniapp-delivery/pages/station-mgmt/index.json'));assert.equal(json.navigationBarTextStyle,'black')
+ const nav=JSON.parse(read('miniapp-delivery/pages/station-mgmt/index.json')).navigationBarTextStyle
+ const theme=JSON.parse(read('miniapp-delivery/theme.json'));assert.equal(nav,'@navText');assert.equal(theme.light[nav.slice(1)],'black');assert.equal(theme.dark[nav.slice(1)],'white')
 })
 test('manager route catalogue stays complete and shared compact mode defaults off',()=>{
  const root=parseWxml(read('miniapp-delivery/pages/station-mgmt/index.wxml'))

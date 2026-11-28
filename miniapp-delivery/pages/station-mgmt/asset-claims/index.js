@@ -3,10 +3,13 @@ const { getCatalog } = require('../../../api/station-mgmt')
 const { captureSession, currentSession } = require('../../../utils/request')
 const claim = require('../../../utils/asset-claim')
 const copy = value => JSON.parse(JSON.stringify(value))
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   data: { loading: false, ready: false, error: '', notice: '', stationId: null, catalog: [], catalogReady: false,
     records: [], selected: null, reviewNote: '', pending: false, submitting: false, originalVerified: false, originalDecision: '', originalId: null },
   onShow() {
+    appearance.show(this)
     if (this._unloaded) return
     const app = getApp(), g = app.globalData, u = g.userInfo || {}, station = claim.id(u.stationId), staff = claim.id(u.staffId)
     this._hidden = false; this._epoch = (this._epoch || 0) + 1; this._flight = null; this._verifiedOriginal = false; this._intent = null
@@ -26,8 +29,8 @@ Page({
   context(read) { return { session: this._session, actor: this._actor, station: this._stationId, epoch: this._epoch, read } },
   current(c) { return !!c && !this._hidden && !this._unloaded && c.actor === this._actor && c.station === this._stationId
     && c.epoch === this._epoch && currentSession(c.session) && (c.read == null || c.read === this._read) },
-  onHide() { this._hidden = true; this._epoch = (this._epoch || 0) + 1; this._verifiedOriginal = false },
-  onUnload() { this.onHide(); this._unloaded = true; if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload() },
+  onHide() { appearance.hide(this); this._hidden = true; this._epoch = (this._epoch || 0) + 1; this._verifiedOriginal = false },
+  onUnload() { appearance.hide(this); this.onHide(); this._unloaded = true; if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload() },
   updateLeaveWarning() {
     const dirty = Object.values(this._drafts || {}).some(Boolean)
     if (dirty && typeof wx.enableAlertBeforeUnload === 'function') wx.enableAlertBeforeUnload({ message: '未提交核对说明仅在本页保留，确定离开吗？' })

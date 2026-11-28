@@ -41,7 +41,7 @@ class ManagerPendingSummaryIntegrationTest extends AbstractIntegrationTest {
     private static final Map<String, List<String>> EXPECTED_KEYS_BY_LEVEL = Map.of(
             "P0", List.of("pendingAssign", "waitingStock", "pendingTransfer", "customerCancel",
                     "stationCancel", "directedIncoming", "barrelReturn"),
-            "P1", List.of("pendingPayment", "overdueReceivable", "staffBinding", "enterpriseApply",
+            "P1", List.of("pendingPayment", "overdueReceivable", "staffBinding", "enterpriseApply", "assetClaim", "returnHandover",
                     "draftPayroll", "interStationUnsettled", "returnRefund", "recoverySend",
                     "recoveryReceive", "barrelHandover", "barrelDispute", "refundDispute"),
             "P2", List.of("poolClaimable", "costNotFilled", "barrelException", "operationAlert"));

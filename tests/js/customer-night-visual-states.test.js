@@ -17,10 +17,10 @@ function fixture(route, stubs = {}) {
 function elements(route, data) {
   return renderElements(parseWxml(fs.readFileSync(path.join(ROOT, 'miniapp-user/pages/' + route + '.wxml'), 'utf8')), data, { includeText: true })
 }
-test('all twenty owned route templates have balanced markup and valid conditional chains', () => {
+test('owned route templates, including appearance settings, have balanced markup and valid conditional chains', () => {
   const excluded = new Set(['pages/home/index','pages/home/notice','pages/address/list','pages/address/edit','pages/notice/index','pages/mine/company','pages/exception/list/list'])
   const routes = registeredPages(require('../../miniapp-user/app.json')).filter(r => !excluded.has(r))
-  assert.equal(routes.length, 20)
+  assert.ok(routes.includes('pages/mine/appearance'))
   for (const route of routes) validateConditionalSiblings(parseWxml(fs.readFileSync(path.join(ROOT, 'miniapp-user/' + route + '.wxml'), 'utf8')))
 })
 test('error presentation hides raw exception text and preserves the original unknown flags', () => {
@@ -64,6 +64,23 @@ test('unknown payment status has a warning tone and absent money is never shown 
   assert.equal(t.page.data.heroTone, 'warn'); assert.equal(t.page.data.amountText, '金额待核实')
   t.page.applyOrderFacts({ id: 20, statusText: '待配送', payState: 'PAID', totalAmount: 0 })
   assert.equal(t.page.data.amountText, '¥0.00')
+})
+test('cash due on arrival shows delivery, the verified cash amount and one primary action', () => {
+  const t = fixture('order/success')
+  const order = { id: 20, status: 1, statusText: '待配送', needCollect: true, payState: 'PENDING', paymentMethod: 2, totalAmount: 36 }
+  t.page.applyOrderFacts(order)
+  const view = elements('order/success', t.page.data)
+  assert.equal(t.page.data.heroTone, 'delivery')
+  assert.equal(t.page.data.amountLabel, '送到付')
+  assert.equal(t.page.data.amountText, '¥36.00')
+  assert(view.some(node => node.className.includes('af-action--primary') && node.attrs.bindtap === 'onViewCurrentOrder'))
+  assert(!view.some(node => node.attrs.bindtap === 'onPayNow'))
+  t.page.applyOrderFacts({ ...order, paymentMethod: 3, ticketFeePaymentMethod: 2, ticketCashAmount: 6 })
+  assert.equal(t.page.data.amountText, '¥6.00')
+  for (const changed of [{ needCollect: false }, { status: 5 }, { status: 3 }, { payState: 'REFUNDED' }, { totalAmount: null }]) {
+    t.page.applyOrderFacts({ ...order, ...changed })
+    assert.notEqual(t.page.data.heroTone, 'delivery')
+  }
 })
 test('repeated result payments issue one request and a malformed receipt remains unknown', async () => {
   const d = deferred(); let calls = 0

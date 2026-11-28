@@ -1,6 +1,6 @@
 <page-meta page-style="{{showPurchase ? 'overflow: hidden;' : ''}}"></page-meta>
-<view class="container">
-  <asset-station-view id="asset-station-view" station-id="{{viewStationId}}" station-name="{{stationName}}" status-text="{{viewStationStatusText}}" order-station-name="{{orderStationName}}" busy="{{submitting || recoveringPurchase}}" bind:change="onAssetStationChange" />
+<view class="approved-ui container customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-wallet">
+  <asset-station-view appearance="{{appearance}}" id="asset-station-view" station-id="{{viewStationId}}" station-name="{{stationName}}" status-text="{{viewStationStatusText}}" order-station-name="{{orderStationName}}" busy="{{submitting || recoveringPurchase}}" bind:change="onAssetStationChange" />
   <loading wx:if="{{loading}}"></loading>
 
   <view class="ticket-content" wx:else>
@@ -18,7 +18,7 @@
          ⚠️ 按钮仍是原生 <button>：disabled 语义由它承载（如"结束原购买"在 purchaseStorageError
          非空时被禁），改成 view 会丢这道闸门；绑定与条件一行未动。 -->
     <view class="recovery-card" wx:if="{{purchaseStorageError}}">
-      <view class="recovery-title">原购买记录待核实</view>
+      <view class="recovery-title customer-section">原购买记录待核实</view>
       <view class="recovery-text">{{purchaseStorageError}}</view>
       <view class="recovery-actions">
         <button class="af-action af-action--quiet" bindtap="onQueryPurchaseResult" disabled="{{submitting || recoveringPurchase}}"><text class="af-action__face">重新读取原购买</text></button>
@@ -26,12 +26,12 @@
     </view>
     <!-- 原购买恢复入口不依赖商品在售；未知结果不能另起编号再买。 -->
     <view class="recovery-card" wx:if="{{pendingPurchase}}">
-      <view class="recovery-title">有一笔水票购买待核实</view>
+      <view class="recovery-title customer-section">有一笔购票结果待核对</view>
       <view class="recovery-text">{{purchaseRecoveryText}}</view>
       <view class="recovery-actions">
         <button class="af-action af-action--quiet" bindtap="onQueryPurchaseResult" disabled="{{submitting || recoveringPurchase}}"><text class="af-action__face">查询原购买结果</text></button>
         <button class="af-action af-action--secondary" wx:if="{{!pendingPurchase.result}}" bindtap="onRetryOriginalPurchase" disabled="{{submitting || recoveringPurchase}}">重试原购买</button>
-        <button class="af-action af-action--danger-quiet" wx:if="{{!pendingPurchase.result}}" bindtap="onCloseOriginalPurchase" disabled="{{submitting || recoveringPurchase || purchaseStorageError}}">核实后结束原购买</button>
+        <button class="af-action af-action--danger-quiet" wx:if="{{!pendingPurchase.result}}" bindtap="onCloseOriginalPurchase" disabled="{{submitting || recoveringPurchase || purchaseStorageError}}">核对并结束这笔购买</button>
         <button class="af-action af-action--secondary" wx:if="{{pendingPurchase.result && !purchaseStorageError}}" bindtap="onStartNextPurchase" disabled="{{submitting || recoveringPurchase}}">另买一笔水票</button>
       </view>
     </view>
@@ -43,24 +43,24 @@
 
     <!-- 可用水票卡片 -->
     <view class="ticket-balance-card">
-      <icon name="ticket" size="28px" color="#244F82" variant="duotone" />
       <view class="balance-left">
         <text class="balance-label">可用水票{{refreshing ? (totalTickets == null ? ' · 更新中' : ' · 更新中（上次读取）') : ''}}</text>
         <view class="balance-amount">
           <!-- [2026-09-20] 余额没拉到就显示「—」：显示 0 张会让客户以为票没了（钱的事，宁可不显示数） -->
-          <text class="balance-count">{{totalTickets == null || (accountsFailed && !accountsStale) ? '—' : totalTickets}}</text>
+          <text class="balance-count customer-metric">{{totalTickets == null || (accountsFailed && !accountsStale) ? '—' : totalTickets}}</text>
           <text class="balance-unit">张</text>
         </view>
         <text class="balance-total" wx:if="{{totalValue > 0}}">剩余水票票面额 ¥{{totalValue}}（非退款金额）</text>
       </view>
-      <button class="af-action af-action--secondary" bindtap="onShowPurchase" disabled="{{needLogin || pendingPurchase || purchaseStorageError || submitting || recoveringPurchase}}">{{purchaseDraftSaved ? '继续选购' : '购买水票'}}</button>
+      <image class="ticket-balance-art" src="/assets/ui/commercial/water-ticket.webp" mode="aspectFit" aria-hidden="true" />
     </view>
     <text class="stale-note" wx:if="{{accountsStale}}">水票余额与明细为上次读取，当前余额待重新核对。</text>
 
     <!-- [2026-10-07 #15] 「剩余水票退出说明」原来是置顶裸 <button>（默认样式、比余额卡还显眼）。
          降级为余额卡下的帮助链接：要退的人找得到，不买的人不被打扰。handler onExitHelp 不变。 -->
-    <view class="ticket-help" bindtap="onExitHelp">
-      <text>退票说明 ›</text>
+    <view class="ticket-balance-actions">
+      <view class="ticket-help" bindtap="onExitHelp"><text>退票说明 ›</text></view>
+      <button class="af-action af-action--secondary" bindtap="onShowPurchase" disabled="{{needLogin || pendingPurchase || purchaseStorageError || submitting || recoveringPurchase}}">{{purchaseDraftSaved ? '继续选购' : '购买水票'}}</button>
     </view>
 
     <!-- 标签切换 -->
@@ -81,15 +81,17 @@
       <view class="section-title">水票明细{{refreshing ? ' · 更新中' : ''}}</view>
       <view class="ticket-list">
         <view class="ticket-item" wx:for="{{accounts}}" wx:key="id">
+          <image wx:if="{{item.photoUrl && item.photoUrl !== '/assets/product/barrel-neutral-template.webp' && item.photoUrl !== '/assets/product/barrel-water.webp'}}" class="ticket-product-photo" src="{{item.photoUrl}}" mode="aspectFit" lazy-load data-id="{{item.id}}" data-src="{{item.photoUrl}}" binderror="onTicketProductPhotoError" />
           <view class="ticket-info">
             <text class="ticket-name">{{item.productName || item.waterTypeName}}</text>
             <!-- 票账户按商品展示，不推断通用票。 -->
             <text class="ticket-spec" wx:if="{{item.productSpec || item.waterTypeSpec}}">{{item.productSpec || item.waterTypeSpec}}</text>
             <text class="ticket-spec" wx:if="{{item.reservedQuantity > 0}}">可用 {{item.availableQuantity}} 张 · 订单预留 {{item.reservedQuantity}} 张，取消未交付订单后释放</text>
             <text class="ticket-expire" wx:if="{{item.expireTime}}">有效期至 {{item.expireTime}}</text>
+            <button class="af-action af-action--quiet" wx:if="{{item.canRedeem && !accountsFailed && !productsFailed && !refreshing}}" data-id="{{item.productId}}" bindtap="onRedeem"><text class="af-action__face">用票订水 ›</text></button>
           </view>
           <view class="ticket-quantity">
-            <text class="quantity-value">{{item.remainQuantity}}</text>
+            <text class="quantity-value customer-metric">{{item.remainQuantity}}</text>
             <text class="quantity-unit">张</text>
           </view>
         </view>
@@ -127,7 +129,7 @@
   <view class="modal-mask" wx:if="{{showPurchase}}" bindtap="onClosePurchase"></view>
   <view class="modal-body {{showPurchase ? 'show' : ''}}" wx:if="{{showPurchase}}" catchtap="stopPropagation">
     <view class="modal-header">
-      <text class="modal-title">购买水票</text>
+      <text class="modal-title">{{ticketGroup ? ticketGroup.name : '购买水票'}}</text>
       <text class="modal-close" bindtap="onClosePurchase">×</text>
     </view>
 
@@ -137,6 +139,23 @@
            但在**用户端看起来没区别**…不是专门卖统一水票」。某款水按不按统一折扣卖，
            体现在下面拉到的档位上，不体现在商品名上。 -->
       <text class="modal-label">购票水站：{{stationName || '水站 #' + viewStationId}}</text>
+      <block wx:if="{{ticketGroup}}">
+        <view class="mix-heading"><text>各款张数合计享优惠，到账后按款兑水。</text><button class="af-action af-action--quiet" bindtap="onLeaveGroup" disabled="{{submitting || recoveringPurchase || pendingPurchase}}"><text class="af-action__face">换个套餐</text></button></view>
+        <view wx:for="{{groupSelection.rows}}" wx:key="id" class="mix-ticket-row">
+          <view class="mix-row-heading"><text class="pkg-title">{{item.name}}</text><text class="pkg-sub" wx:if="{{item.spec}}">{{item.spec}}</text></view>
+          <text class="pkg-sub">{{item.tierText}}</text>
+          <view class="mix-quantity"><integer-stepper value="{{item.value}}" min="{{0}}" max="{{5000}}" label="{{item.name + '水票张数'}}" data-id="{{item.id}}" bind:change="onGroupQuantity" disabled="{{submitting || recoveringPurchase || pendingPurchase || productsLoading || productsFailed}}" /><text wx:if="{{item.line && groupQuote}}">¥{{item.line.unitPrice}}/张 · ¥{{item.line.amount}}</text></view>
+        </view>
+        <view class="purchase-total"><text>共 {{groupSelection.quantity}} 张</text><text wx:if="{{groupQuote}}">合计 ¥{{groupQuote.amount}}</text></view>
+        <text class="pkg-sub" wx:if="{{groupSelection.hint}}">{{groupSelection.hint}}</text>
+        <text class="pkg-sub" wx:if="{{groupQuoteLoading}}">正在核对组合价…</text>
+        <view class="load-error" wx:if="{{groupQuoteError}}">{{groupQuoteError}}<button wx:if="{{groupDepositNeeded}}" class="af-action af-action--quiet" bindtap="onGroupDeposit"><text class="af-action__face">办理桶押金</text></button><button wx:else class="af-action af-action--quiet" bindtap="loadGroupQuote"><text class="af-action__face">重新报价</text></button></view>
+      </block>
+      <block wx:else>
+      <view class="mix-choice-list" wx:if="{{ticketGroups.length && !productsLoading && !productsFailed}}">
+        <text class="modal-label">混选水票</text>
+        <button wx:for="{{ticketGroups}}" wx:key="id" data-id="{{item.id}}" bindtap="onGroupSelect" class="af-action af-action--secondary" disabled="{{submitting || recoveringPurchase || pendingPurchase}}">{{item.name}} · {{item.rows.length}} 款可选 ›</button>
+      </view>
       <text class="modal-label">选择商品</text>
       <text class="modal-label" wx:if="{{productsLoading}}">正在加载可购买商品…</text>
       <text class="load-error" wx:elif="{{productsFailed}}">可购商品未能加载，请重试。已有购买可继续查询。</text>
@@ -182,9 +201,14 @@
         <text class="pkg-lock">按整份购买，单次最多 5000 张。</text>
       </view>
 
+      </block>
       <!-- 支付方式 -->
       <text class="modal-label">支付方式</text>
-      <view class="method-list">
+      <view class="method-list" wx:if="{{ticketGroup}}">
+        <view class="method-item {{groupPaymentMethod === 1 ? 'active' : ''}}" data-id="1" bindtap="onGroupPaymentMethod"><view class="method-info"><text class="method-name">{{buyMethods[0].name}}</text><text class="method-desc">{{buyMethods[0].desc}}</text></view><view class="method-radio {{groupPaymentMethod === 1 ? 'checked' : ''}}"></view></view>
+        <view class="method-item {{groupPaymentMethod === 2 ? 'active' : ''}}" data-id="2" bindtap="onGroupPaymentMethod"><view class="method-info"><text class="method-name">现金交水站</text><text class="method-desc">水站收款后，各款水票到账</text></view><view class="method-radio {{groupPaymentMethod === 2 ? 'checked' : ''}}"></view></view>
+      </view>
+      <view class="method-list" wx:else>
         <view
           class="method-item {{buyForm.paymentMethod === item.id ? 'active' : ''}}"
           wx:for="{{buyMethods}}"
@@ -202,13 +226,16 @@
     </scroll-view>
 
     <view class="modal-footer">
-      <view class="af-action af-action--cancel af-action--form" bindtap="onClosePurchase">
-        <text>暂存关闭</text>
-      </view>
-      <button class="af-action af-action--primary af-action--form af-action--grow {{submitting ? 'is-disabled' : ''}}" bindtap="onBuySubmit" disabled="{{submitting || !buyForm.productId || !buyForm.selectedTierKey || buyForm.totalPrice == null}}">
+      <button class="af-action af-action--cancel af-action--form" bindtap="onClosePurchase" disabled="{{submitting}}">
+        <text>{{ticketGroup ? '关闭' : '暂存关闭'}}</text>
+      </button>
+      <button wx:if="{{ticketGroup}}" class="af-action af-action--primary af-action--form af-action--grow" bindtap="onGroupSubmit" disabled="{{submitting || recoveringPurchase || pendingPurchase || !groupQuote || productsLoading || productsFailed}}">
+        <text>{{submitting ? '购买中…' : groupQuote ? '确认购买 ¥' + groupQuote.amount : groupQuoteLoading ? '正在核价' : groupQuoteError ? '金额待核实' : '选够张数可购买'}}</text>
+      </button>
+      <button wx:else class="af-action af-action--primary af-action--form af-action--grow {{submitting ? 'is-disabled' : ''}}" bindtap="onBuySubmit" disabled="{{submitting || !buyForm.productId || !buyForm.selectedTierKey || buyForm.totalPrice == null}}">
         <text>{{submitting ? '购买中…' : !buyForm.productId ? '请先选择商品' : !buyForm.selectedTierKey ? '请选择水票套餐' : purchaseCopiesError ? '请核对购买份数' : buyForm.totalPrice == null ? '金额待核实' : '确认购买 ¥' + buyForm.totalPrice}}</text>
       </button>
     </view>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

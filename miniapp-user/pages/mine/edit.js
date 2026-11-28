@@ -4,7 +4,10 @@ const { updateProfile, getMe } = require('../../api/auth')
 const { STORAGE_KEYS } = require('../../utils/storage-keys')
 const { captureSession, isCurrentSession } = require('../../utils/token')
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
+  onHide() { appearance.hide(this) },
   data: {
     loading: false,
     submitting: false,
@@ -29,7 +32,7 @@ Page({
     })
     this.initDraft()
   },
-  onShow() { if (!isCurrentSession(this._session)) this.onLoad() },
+  onShow() { appearance.show(this); if (!isCurrentSession(this._session)) this.onLoad() },
   onLogin() { wx.navigateTo({ url: '/pages/login/index' }) },
 
   draftScope() {
@@ -184,5 +187,5 @@ Page({
       if (this.profileFlightCurrent(flight)) this.setData({ submitting: false })
     }
   },
-  onUnload() { this._unloaded = true }
+  onUnload() { appearance.hide(this); this._unloaded = true }
 })

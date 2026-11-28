@@ -18,7 +18,7 @@ const report = {
   totalIncome: 47, orderIncome: 47, totalCost: 24, wage: 6, netProfit: 17,
   totalRevenue: 40, totalProfit: 16,
   incomeBasisNote: '含尚未收款的订单水费、服务费与已收票款，不等于到账现金。',
-  periodBasisNote: '订单按下单日，购票按收款日；水票收款与兑水成本可能跨期。',
+  periodBasisNote: '订单按下单日，购票按原入账日扣除该批已退票款。兑水成本可能跨期。',
   helpNote: [
     '按服务端口径查看本期经营数据。',
     '1. 按所选日期和本站范围统计。',
@@ -99,7 +99,7 @@ async function verifyTicketSeparation() {
     assert.equal(page.data.costComplete, true, 'ticket mismatch must not mean missing cost')
     assert.equal(page.data.profitChart.length, 0)
     let nodes = render()
-    assert.deepEqual(texts(nodes, 'hero-label'), ['订单水费及服务费', '购票实收', '出库成本', '计件工钱'])
+    assert.deepEqual(texts(nodes, 'hero-label'), ['订单水费及服务费', '购票收入（扣退票）', '出库成本', '计件工钱'])
     assert.deepEqual(texts(nodes, 'hero-num'), ['¥' + orderIncome, '¥' + ticketRevenue, '¥' + totalCost, '¥6'])
     assert.deepEqual(texts(nodes, 'profit-unavailable-note'), [response.profitUnavailableReason])
     assert(!nodes.some(node => node.text.includes('¥999')))
@@ -180,7 +180,7 @@ async function main() {
   assert.deepEqual(textsOf(expanded, 'profit-chart-label'), ['销售收入', '出库成本', '计件工钱', '销售净利'])
   assert.deepEqual(textsOf(expanded, 'profit-chart-value'), ['¥47', '¥24', '¥6', '¥17'])
   assert.deepEqual(textsOf(expanded, 'ledger-label'), [
-    '单数', '订单收入（水费）', '水票收入（买票实收）', '配送费', '楼层费',
+    '单数', '订单收入（水费）', '购票收入（扣退票）', '配送费', '楼层费',
     '销售收入', '− 出库成本', '− 计件工钱', '销售净利', '合作款待付', '合作款待收'
   ])
   assert.deepEqual(textsOf(expanded, 'ledger-value'), [

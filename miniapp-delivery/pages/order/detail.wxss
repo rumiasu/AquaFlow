@@ -1,3 +1,5 @@
+@import "../../styles/commercial-review.wxss";
+@import "../../styles/colleague-picker.wxss";
 .container {
   background: var(--bg-color);
   min-height: 100vh;
@@ -29,7 +31,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: var(--font-xxl);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -58,14 +60,14 @@
 
 .fact-amount {
   font-size: 44rpx;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
 .fact-total, .fact-collection { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; min-width:0; }
 .fact-collection { flex-basis:100%; padding-top:6px; border-top:1px solid var(--border-light); }
 .fact-amount-label { font-size:var(--font-sm); color:var(--text-regular); }
-.fact-collection-amount { color:var(--text-primary); font-weight:700; overflow-wrap:anywhere; }
+.fact-collection-amount { color:var(--text-primary); font-weight:600; overflow-wrap:anywhere; }
 
 /* 收款口径章：需收=警示（要行动），已付=成功，其余=中性灰。
    判据一律后端投影（needCollect / payState），class 在 js 里算好（R2：状态色两端同义）。 */
@@ -191,7 +193,7 @@
 .info-text.address {
   line-height: 1.5;
   font-size: 36rpx;
-  font-weight: 700;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -253,7 +255,7 @@
 .content-qty {
   font-size: 32rpx;
   color: var(--text-primary);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* 历史订单 */
@@ -277,7 +279,7 @@
 .history-value {
   font-size: var(--font-xl);
   color: var(--primary-color);
-  font-weight: 700;
+  font-weight: 600;
   display: block;
 }
 
@@ -688,3 +690,25 @@
 .lv2-detail .action-bar { flex-wrap:wrap; gap:16rpx; }
 .lv2-detail .sheet-item { overflow-wrap:anywhere; }
 .lv2-detail .sheet-actions { min-height:0; }
+
+/* Order identity and contact actions share the same reading axis. */
+.lv2-detail .fact-card { padding:16px; border-radius:8px; border-top:3px solid var(--spring-jade); background:var(--spring-soft); color:var(--spring-ink); box-shadow:none; }
+.lv2-detail .fact-top { align-items:baseline; gap:8px; }
+.lv2-detail .fact-no { color:var(--spring-muted); font-variant-numeric:tabular-nums; }
+.lv2-detail .fact-amount-row { border-top:1px solid var(--spring-line); background:transparent; }
+.lv2-detail .fact-amount,.lv2-detail .fact-collection-amount { color:var(--spring-ink); font-variant-numeric:tabular-nums; }
+.lv2-detail .info-card,.lv2-detail .section { background:var(--spring-card); border-radius:4px; border:1px solid var(--spring-line); box-shadow:none; }
+.lv2-detail .contact-card .address { font-weight:500; font-size:17px; color:var(--spring-ink); }
+.lv2-detail .contact-card .info-action { color:var(--spring-jade); }
+.lv2-detail .write-recovery { border-left:3px solid var(--spring-warn); }
+.lv2-detail .section-title { color:var(--spring-ink); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .fact-card { background: var(--approved-selected); border: 1px solid var(--approved-selected); border-radius: 8px; box-shadow: none; }
+.approved-ui .fact-card .fact-no, .approved-ui .fact-card .fact-name { color: white; }
+.approved-ui .fact-card .fact-amount-row { background: var(--spring-card); border-radius: 8px; }
+.approved-ui .contact-card, .approved-ui .info-card { border-radius: 8px; box-shadow: none; }
+.approved-ui .fact-card .fact-top { align-items: center; flex-wrap: nowrap; }
+.approved-ui .fact-card .status-badge, .approved-ui .fact-card .info-text { color: #fff; }
+.approved-ui .fact-identity { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
+.approved-ui .fact-truck-art { width: 86px; height: 56px; flex: 0 0 auto; }

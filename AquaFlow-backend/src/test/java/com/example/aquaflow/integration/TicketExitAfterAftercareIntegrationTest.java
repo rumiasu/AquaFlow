@@ -97,6 +97,17 @@ class TicketExitAfterAftercareIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void historicalDisposablePurchaseCanExitAtTheOriginalAmountAfterSalesEnd() {
+        seed();
+        long payment = buyTickets(3, "legacy-bottle-sale");
+        jdbc.update("update product set category=2, deposit=0, ticket_enabled=0 where id=?", product);
+        jdbc.update("update inventory set ticket_enabled=0, ticket_price=0 where station_id=? and product_id=?", station, product);
+        var exit = exitTickets(payment, 3, "54.00", "exit-legacy-bottle-sale");
+        assertTrue(exit.isSuccess(), exit.toString());
+        assertEquals(0, intOf("select sum(remain_qty) from ticket_lot where payment_record_id=?", payment));
+    }
+
+    @Test
     void partialExitAfterAftercareReturnCanExitAgainAndStopsAtOriginalAmount() {
         seed();
         long payment = buyTickets(3, "buy-three");

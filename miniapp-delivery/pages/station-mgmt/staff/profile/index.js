@@ -1,6 +1,8 @@
 // 员工画像（站长视角）
 const { getStaffProfile } = require('../../../../api/station-mgmt')
 
+const appearance = require('../../../../utils/spring-appearance')
+
 Page({
   data: {
     loading: true,
@@ -31,6 +33,7 @@ Page({
   profileCurrent(context, seq) { return !this._hidden && !this._disposed && seq === this._profileSeq
     && context === this.profileContext() && (!this._profileOwner || context === this._profileOwner) },
   onShow() {
+    appearance.show(this)
     this._hidden = false
     if (this._profileOwner && this._profileOwner !== this.profileContext()) {
       this.setData({ profile: null, loading: false, error: '登录身份或水站已变化，请返回列表重新进入' }); return
@@ -38,8 +41,8 @@ Page({
     if (this._initialShow) { this._initialShow = false; return }
     if (this.data.id) return this.loadProfile(this.data.id)
   },
-  onHide() { this._hidden = true; this._profileSeq = (this._profileSeq || 0) + 1 },
-  onUnload() { this._disposed = true; this.onHide() },
+  onHide() { appearance.hide(this); this._hidden = true; this._profileSeq = (this._profileSeq || 0) + 1 },
+  onUnload() { appearance.hide(this); this._disposed = true; this.onHide() },
 
   onRetryProfile() { return this.loadProfile(this.data.id) },
   onToggleMetrics() { this.setData({ metricsExpanded: !this.data.metricsExpanded }) },
@@ -68,6 +71,16 @@ Page({
 
   decorate(p) {
     const n = (v) => v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? '待核实' : Number(v).toFixed(2)
+    const bucketCount = value => Number.isSafeInteger(value) && value >= 0
+    const bucketText = value => bucketCount(value) ? value + ' 桶' : '待核实'
+    p.todayBucketsText = bucketText(p.todayBuckets)
+    p.monthBucketsText = bucketText(p.monthBuckets)
+    p.totalBucketsText = bucketText(p.totalBuckets)
+    const hasComparison = bucketCount(p.todayBuckets) && bucketCount(p.monthBuckets) && p.todayBuckets <= p.monthBuckets
+    p.bucketBars = hasComparison ? [
+      { label: '今日', value: p.todayBucketsText, percent: p.monthBuckets ? p.todayBuckets / p.monthBuckets * 100 : 0 },
+      { label: '本月', value: p.monthBucketsText, percent: p.monthBuckets ? 100 : 0 }
+    ] : []
     p.totalAmountText = n(p.totalAmount)
     p.monthAmountText = n(p.monthAmount)
     p.todayOrders = p.todayOrders === null || p.todayOrders === undefined || p.todayOrders === '' ? '待核实' : p.todayOrders

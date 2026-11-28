@@ -1,4 +1,6 @@
 {
+  "darkmode": true,
+  "themeLocation": "theme.json",
   "pages": [
     "pages/home/index",
     "pages/home/notice",
@@ -10,6 +12,7 @@
     "pages/login/index",
     "pages/mine/about",
     "pages/mine/edit",
+    "pages/mine/appearance",
     "pages/mine/agreement/index",
     "pages/mine/account-data/index",
     "pages/mine/company",
@@ -17,15 +20,15 @@
   ],
   "window": {
     "backgroundTextStyle": "dark",
-    "navigationBarBackgroundColor": "#F5F6F7",
+    "navigationBarBackgroundColor": "@navCanvas",
     "navigationBarTitleText": "艾泉订水",
-    "navigationBarTextStyle": "black",
-    "backgroundColor": "#F5F6F7"
+    "navigationBarTextStyle": "@navText",
+    "backgroundColor": "@navCanvas"
   },
   "tabBar": {
-    "color": "#637083",
-    "selectedColor": "#1264D6",
-    "backgroundColor": "#ffffff",
+    "color": "@tabText",
+    "selectedColor": "@tabActive",
+    "backgroundColor": "@tabSurface",
     "borderStyle": "black",
     "list": [
       {

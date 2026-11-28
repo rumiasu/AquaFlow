@@ -146,7 +146,7 @@ class InventoryReservationIntegrationTest extends AbstractIntegrationTest {
         Api blocked = post("/api/delivery/orders/" + order + "/complete",
                 staffToken(rider, "DELIVERY", station), "{}");
         assertFalse(blocked.isSuccess(), "预留不足时必须拒绝完成，实际=" + blocked);
-        assertTrue(blocked.message().contains("还缺"), "拒绝原因要说清还缺几桶（C3：可读文案），实际=" + blocked.message());
+        assertTrue(blocked.message().contains("瓶装水550ml 还缺 7 件"), "拒绝原因要说清缺货商品和数量，实际=" + blocked.message());
         assertTrue(blocked.message().contains(String.valueOf(order)), "拒绝文案要带订单号，实际=" + blocked.message());
         assertEquals(3, qty(), "被拒后实物不得变动");
         assertEquals(2, intOf("SELECT status FROM orders WHERE id=?", order), "被拒后订单仍停在配送中(2)");

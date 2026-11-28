@@ -117,48 +117,17 @@ console.log('员工端运行时事实表达（真实执行页面处理函数）'
   }
   await test('R01 角色页欢迎标题与副标题在实际继承底色上可读（非原生静态检查）', async () => {
     const roleCss = readFile('miniapp-delivery/pages/role-select/index.wxss').replace(/\/\*[\s\S]*?\*\//g, '')
-    const rule = selector => {
-      const match = roleCss.match(new RegExp(`\\.${selector}\\s*\\{([^}]+)\\}`))
-      assert.ok(match, `缺少角色页样式 ${selector}`)
-      return match[1]
-    }
-    const declaration = (body, property) => {
-      const match = body.match(new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`))
-      assert.ok(match, `缺少角色页 ${property}`)
-      return match[1].trim()
-    }
-    const color = value => {
-      const visited = new Set()
-      while (/^var\(/.test(value)) {
-        const token = /^var\((--[\w-]+)\)$/.exec(value)
-        assert.ok(token && !visited.has(token[1]), '颜色变量必须可解析且无循环')
-        visited.add(token[1])
-        const definition = appCss.match(new RegExp(`${token[1]}\\s*:\\s*([^;]+)`))
-        assert.ok(definition, `缺少主题变量 ${token[1]}`)
-        value = definition[1].trim()
+    const { properties, palettes, contrast } = require('./staff-theme-colors')
+    const header = properties(roleCss, '.header', '.lv2-role .header')
+    const container = properties(roleCss, '.container', '.lv2-page', '.lv2-role')
+    assert(!header.background && !header['background-color'] && !header.opacity, '标题区从页面继承不透明底色')
+    for (const selector of ['.title', '.subtitle']) {
+      const label = properties(roleCss, selector, '.lv2-role ' + selector)
+      assert(!label.background && !label['background-color'] && !label.opacity)
+      for (const [mode, tokens] of Object.entries(palettes)) {
+        const ratio = contrast(label.color, container.background, { ...tokens, ...container })
+        assert(ratio >= 4.5, mode + selector + ' 对页面底色对比度 ' + ratio.toFixed(2))
       }
-      if (/^#[\da-f]{6}$/i.test(value)) return [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16)).concat(1)
-      const rgba = /^rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*(0?\.\d+|0|1)\s*\)$/.exec(value)
-      assert.ok(rgba, `颜色必须可解析为实际色值：${value}`)
-      return rgba.slice(1).map(Number)
-    }
-    // 当前 header 透明，文字没有独立底色；因此背景来自实际 container 声明及 app token。
-    for (const selector of ['header', 'title', 'subtitle']) {
-      assert.doesNotMatch(rule(selector), /(?:^|;)\s*(?:background(?:-color)?|opacity)\s*:/,
-        '新增背景/整体透明度时须重新核对实际文字底色')
-    }
-    const background = color(declaration(rule('container'), 'background'))
-    assert.strictEqual(background[3], 1, '容器底色必须明确且不透明')
-    const luminance = rgb => {
-      const linear = rgb.map(c => c / 255).map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
-    }
-    for (const selector of ['title', 'subtitle']) {
-      const foreground = color(declaration(rule(selector), 'color'))
-      const effective = background.slice(0, 3).map((channel, i) => foreground[i] * foreground[3] + channel * (1 - foreground[3]))
-      const a = luminance(effective), b = luminance(background.slice(0, 3))
-      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
-      assert.ok(ratio >= 4.5, `${selector} 对实际暖纸底的对比度仅 ${ratio.toFixed(4)}:1`)
     }
   })
   await test('D08 固定底栏明确盖住回桶输入，异常弹窗继续在底栏上方', async () => {
@@ -290,10 +259,10 @@ console.log('员工端运行时事实表达（真实执行页面处理函数）'
     assert.strictEqual(todo.items[0].hasCount, true)
   })
 
-  await test('M02 既有页签的六项 P0 不在卡里重复展示，红点仍认完整 payload 的 p0Total', async () => {
+  await test('M02 退桶进入待办卡，已有订单页签的事项不重复，底栏红点按完整汇总', async () => {
     const page = todoPage()
     const payload = {
-      // 6 个 P0 项（待分配/转单/客户取消/站内取消/指定外派/退桶）即使非零也不进这张卡
+      // 五类订单事项已有各自的页签，退桶需直达办理入口。
       items: [
         { key: 'pendingAssign', label: '待分配', count: 5, level: 'P0' },
         { key: 'pendingTransfer', label: '转单请求', count: 2, level: 'P0' },
@@ -306,8 +275,7 @@ console.log('员工端运行时事实表达（真实执行页面处理函数）'
       p0Total: 6
     }
     const todo = page.decorateTodo(payload)
-    assert.deepStrictEqual(todo.items.map(i => i.key), ['overdueReceivable'],
-      'P0 项由 tab 角标/红点负责，不该被这张卡重复报一遍（TODO_KEYS 的设计）')
+    assert.deepStrictEqual(todo.items.map(i => i.key), ['barrelReturn', 'overdueReceivable'])
     // 红点的判据在 utils/pending-reminder：p0Total > 0 就亮，与 todo.items 无关
     const reminder = readFile('miniapp-delivery/utils/pending-reminder.js')
     assert.ok(reminder.indexOf('data.p0Total') > -1 || reminder.indexOf('data && data.p0Total') > -1,

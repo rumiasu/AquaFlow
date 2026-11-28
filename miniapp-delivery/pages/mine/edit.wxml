@@ -1,6 +1,6 @@
-<view class="container b2-page b2-d45 af2-page lv2-page lv2-edit">
-<view class="lv2-title-row"><view class="af2-icon-tile lv2-neutral-tile"><icon name="user" size="24px" color="#4A5B70" variant="duotone" fill-color="#EDF1F5" /></view><text>编辑个人资料</text></view>
-  <text class="edit-draft-note">未保存内容离页不保留</text>
+<view class="approved-ui container b2-page b2-d45 af2-page lv2-page lv2-edit spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
+<view class="lv2-title-row"><view class="af2-icon-tile lv2-neutral-tile"><icon name="user" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view><text>编辑个人资料</text></view>
+  <text class="edit-draft-note">离开前记得保存修改。</text>
   <view class="form-section">
     <view class="section">
       <view class="form-item">
@@ -16,6 +16,6 @@
 
   <text class="edit-error" wx:if="{{error}}">{{error}}</text>
   <button wx:if="{{profileReadPending}}" class="af-action af-action--quiet" disabled="{{submitting}}" bindtap="onRetryProfileRead">核对保存结果</button>
-  <button bindtap="onSubmit" disabled="{{submitting}}" loading="{{submitting}}" class="af-action af-action--primary af-action--block">{{submitting ? '保存中...' : '保存'}}</button>
+  <button bindtap="onSubmit" disabled="{{submitting}}" loading="{{submitting}}" class="af-action af-action--primary af-action--block">{{submitting ? '正在保存…' : '保存'}}</button>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

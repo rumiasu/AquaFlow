@@ -1,6 +1,6 @@
-<view class="container b2-complete af2-page lv2-page lv2-complete">
+<view class="approved-ui container b2-complete af2-page lv2-page lv2-complete {{resultState === 'unknown' ? 'head-unverified' : ''}} spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
   <!-- 隐私授权弹窗：本页用 wx.chooseImage 选送达/回桶照片，必须渲染（原因见 components/PrivacyPopup/index.js 文件头） -->
-  <privacy-popup />
+  <privacy-popup appearance="{{appearance}}" />
   <view class="ui-state" wx:if="{{orderLoading || orderLoadError}}">
     <text class="ui-state-title">{{orderLoading ? '正在读取订单' : '订单尚未核实'}}</text>
     <text class="ui-state-copy" wx:if="{{!orderLoading}}">{{orderLoadError}}</text>
@@ -17,43 +17,51 @@
     提交前说的是动作与后果；提交中/失败/结果未知各有自己的文案，都不带绿勾。
   -->
   <view class="head-card">
-    <!-- 2026-10-14：确认前也须辨认原单，不能只在 unknown 核实按钮里显示 ID。 -->
-    <text class="head-subtitle" wx:if="{{orderLoaded && orderInfo}}">原订单：{{orderInfo.orderNo || (orderInfo.id ? '#' + orderInfo.id : '编号未加载')}}</text>
     <block wx:if="{{resultState === 'success'}}">
       <view class="success-icon">✓</view>
       <text class="success-title">{{successTitle}}</text>
       <text class="success-subtitle">{{successSubtitle}}</text>
     </block>
-    <block wx:else>
-      <text class="head-title" wx:if="{{resultState === 'submitting'}}">正在提交…</text>
-      <text class="head-title" wx:else>{{completionTitle}}</text>
-      <text class="head-subtitle" wx:if="{{resultState !== 'submitting'}}">{{completionHint}}</text>
-      <text class="head-subtitle" wx:else>正在处理，请稍候</text>
+    <block wx:elif="{{resultState === 'unknown'}}">
+      <text class="head-title">送达结果待核实</text>
     </block>
+    <block wx:elif="{{resultState === 'submitting'}}">
+      <text class="head-title">正在提交…</text>
+      <text class="head-subtitle">正在处理，请稍候</text>
+    </block>
+    <text class="head-title" wx:elif="{{resultState === 'failed'}}">送达未成功</text>
+    <view class="cust-row cust-address" wx:if="{{addressText}}" bindtap="onCopyAddress">
+      <text class="cust-row-text">{{addressText}}</text>
+      <text class="cust-row-action">复制</text>
+    </view>
+    <text class="head-subtitle" wx:elif="{{orderLoaded && orderInfo}}">地址待核实</text>
+    <view class="original-order" wx:if="{{orderLoaded && orderInfo}}">
+      <text class="head-subtitle">原订单：{{orderInfo.orderNo || (orderInfo.id ? '#' + orderInfo.id : '编号未加载')}}</text>
+      <text class="cust-tag" wx:if="{{orderInfo.payMethodText}}">{{orderInfo.payMethodText}}</text>
+    </view>
+    <view class="deposit-gate" wx:if="{{resultState === 'idle' && completionBlocked}}">
+      <text class="deposit-gate-title">{{completionTitle}}</text>
+      <text class="head-subtitle">{{completionHint}}</text>
+    </view>
   </view>
   <!--
     结果未知（网络断开/超时，提交可能已经生效）：必须常驻可见 —— 只弹一次窗，
     下一次进来看页面与"什么都没发生"一样，人会直接再点一次提交。
   -->
   <view class="load-error" wx:if="{{(resultState === 'unknown' || resultState === 'failed') && unknownHint}}">{{unknownHint}}</view>
-  <button wx:if="{{resultState === 'unknown' || resultState === 'success' || (resultState === 'failed' && unknownHint)}}" bindtap="onVerifyOriginalOrder" class="af-action af-action--secondary">核实原订单 #{{orderId}}</button>
+  <button wx:if="{{resultState === 'unknown' || (resultState === 'success' && !collectionReceipt) || (resultState === 'failed' && unknownHint)}}" bindtap="onVerifyOriginalOrder" class="af-action af-action--secondary">核实原订单 #{{orderId}}</button>
 
-  <!-- 2026-10-28：交付、回桶、收款、凭证独立分组；所有事实仍取原响应与当前输入。 -->
-  <view class="seg-head lv2-group-heading lv2-group-order">
-    <icon name="truck" size="24px" color="#1264D6" variant="duotone" fill-color="#EAF2FF" /><text class="seg-title">实际交付</text>
+  <view class="ui-state" wx:if="{{resultState === 'success' && collectionReceipt && collectionReceiptText}}">
+    <text class="ui-state-title">{{collectionReceiptText}}</text>
   </view>
+  <block wx:if="{{!collectionReceipt}}">
+  <!-- 2026-10-28：交付、回桶、收款、凭证独立分组；所有事实仍取原响应与当前输入。 -->
   <view class="cust-card" wx:if="{{orderInfo}}">
-    <view class="cust-main">
-      <text class="cust-name">{{orderInfo.customerName || orderInfo.receiverName || '客户'}}</text>
-      <text class="cust-tag" wx:if="{{orderInfo.payMethodText}}">{{orderInfo.payMethodText}}</text>
-    </view>
-    <view class="cust-row cust-address" wx:if="{{addressText}}" bindtap="onCopyAddress">
-      <text class="cust-row-text">{{addressText}}</text>
-      <text class="cust-row-action">复制</text>
-    </view>
-    <view class="cust-row" wx:if="{{contactPhone}}" bindtap="onCallPhone">
-      <text class="cust-row-text">{{contactPhone}}</text>
-      <text class="cust-row-action">拨打</text>
+    <view class="recipient-line">
+      <text class="cust-name">{{contactName || '订单联系人'}}</text>
+      <view class="recipient-phone" wx:if="{{contactPhone}}" bindtap="onCallPhone">
+        <text>{{contactPhone}}</text><text class="cust-row-action">拨打</text>
+      </view>
     </view>
     <!--
       [2026-09-27 走查 D02 修] **送货清单**（原来这里只有客户与金额，商品名只出现在下面的回桶行里，
@@ -62,15 +70,20 @@
       ⚠️ 它不参与提交：该回几桶仍取后端 suggestedReturnQty，别拿这里的"送出数量"当默认回桶数。
     -->
     <view class="goods-row" wx:for="{{deliveryItems}}" wx:key="id">
-      <view class="lv2-sku-thumb"><image wx:if="{{item.imageUrl && !displayImageErrors[item.imageUrl]}}" src="{{item.imageUrl}}" mode="aspectFit" binderror="onDisplayImageError" data-src="{{item.imageUrl}}" /><view wx:else class="lv2-sku-fallback"><icon name="products" size="24px" color="#1264D6" variant="duotone" fill-color="#EAF2FF" /></view></view>
+      <view class="lv2-sku-thumb"><image wx:if="{{item.imageUrl && !displayImageErrors[item.imageUrl]}}" src="{{item.imageUrl}}" mode="aspectFit" binderror="onDisplayImageError" data-src="{{item.imageUrl}}" /><view wx:else class="lv2-sku-fallback"><icon name="products" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view></view>
       <text class="goods-name">{{item.name}}</text>
       <text class="goods-qty" wx:if="{{item.qtyText}}">{{item.qtyText}}</text>
     </view>
 <view class="money-prep" wx:if="{{showStockPrepPrompt}}">
-      <text class="money-prep-text">{{stockPrepText}}</text>
-      <text class="money-prep-link" catchtap="onGoInventory">去补货 ›</text>
+      <text class="money-prep-text">{{stockPrepRefreshing ? '正在更新备货情况…' : stockPrepError || stockPrepText}}</text>
+      <text wx:if="{{stockPrepError}}" class="money-prep-link" catchtap="refreshStockPrep">重新核对</text>
+      <block wx:elif="{{!stockPrepRefreshing && stockAction.manage}}">
+        <button wx:for="{{stockAction.products}}" wx:key="id" class="af-action af-action--secondary" data-id="{{item.id}}" catchtap="onGoInventory">补货 · {{item.label}}</button>
+        <button wx:if="{{!stockAction.products.length}}" class="af-action af-action--secondary" catchtap="onGoInventory">查看库存</button>
+      </block>
+      <button wx:elif="{{!stockPrepRefreshing && stockAction.call}}" class="af-action af-action--secondary" catchtap="onCallStockStation">联系水站</button>
     </view>
-    <view class="goods-empty" wx:if="{{deliveryItems.length === 0}}">这单没有商品明细</view>
+    <view class="goods-empty" wx:if="{{deliveryItems.length === 0}}">本单商品明细待核对</view>
     <!--
       电话与地址：客户不一定在门口等着，能一键拨、一键复制比"把号码摆在那儿让你背"有用。
       `contactPhone` 取 receiverPhone（订单快照）优先 —— 跨站履约单**刻意不下发** customerPhone
@@ -91,90 +104,18 @@
   -->
   
 
-  <!-- ============ 段二 · 实际收回空桶 ============
-       按商品核对回桶：**只对桶装水**（后端 barrelItem / util/BarrelScope 一个判据）。
-       瓶装水 / 饮水机既没有押金条也没有还桶入口，整块不渲染 —— 以前它们也在这里画步进器、
-       默认值还等于送出数，提交上去会被桶账的物理上限拒掉（混合单必踩）。
-       标题从卡里提到段头（§4 的段名就叫「实际收回空桶」）：`*` 表示这一单必须填，
-       首单（整单都是新买的押金桶、本次不回桶）不挂这个星号 —— 与原来的分支口径一致。 -->
-  <view class="seg-head lv2-group-heading lv2-group-physical" wx:if="{{isFirstBarrelOrder || hasBarrelItems}}">
-    <icon name="barrel" size="24px" color="#1264D6" variant="duotone" fill-color="#EAF2FF" /><text class="seg-title">实际收回空桶</text>
-    <text class="required" wx:if="{{!isFirstBarrelOrder}}">*</text>
-  </view>
-  <view class="section lv2-return-section" wx:if="{{isFirstBarrelOrder || hasBarrelItems}}">
-    <text class="section-tip">填写实际收回总数，含同商品随单退押金的桶；水站在原申请中引用本次记录，不再重复登记。</text>
-    <text class="section-tip old-barrel-hint" wx:if="{{hasDepositOldBarrelHint}}">默认回桶数不含本单新押金桶</text>
-    <!-- 本次送的桶是**本单新买押金**的：不要求本次回收（§7：不能说成"首次下单"，
-         客户可能早就买过水票 —— 那与"有没有桶权益"不是一回事） -->
-    <view class="first-order-tip" wx:if="{{isFirstBarrelOrder}}">
-      <text class="first-order-text">本单新押金桶无需回收</text>
-      <text class="first-order-desc">下次换水时交回空桶</text>
-    </view>
-
-    <!-- 续购订单：正常回桶核对 -->
-    <block wx:else>
-      <view class="item-return" wx:for="{{items}}" wx:key="id" wx:for-index="idx">
-        <view class="item-header">
-          <view class="item-name-wrap">
-            <text class="item-name">{{item.productName}}</text>
-            <text class="item-spec" wx:if="{{item.spec}}">{{item.spec}}</text>
-          </view>
-        </view>
-
-        <view class="barrel-row">
-          <view class="lv2-quantity-label"><text class="barrel-label">实际收回</text><text class="lv2-quantity-context">送出 {{item.sentQty}} 桶 · 应回 {{item.expected}} 桶</text></view>
-          <view class="barrel-stepper">
-            <view class="step-btn {{item.actual === 0 ? 'step-btn-disabled' : ''}}" catchtap="onActualDecrease" data-idx="{{idx}}">−</view>
-            <input class="step-input" type="number" value="{{item.actual}}" bindinput="onActualChange" data-idx="{{idx}}" />
-            <view class="step-btn" catchtap="onActualIncrease" data-idx="{{idx}}">+</view>
-          </view>
-
-        </view>
-
-        <!-- 实际差额醒目提醒；原因选填，不替现场事实补齐未知原因。 -->
-        <view class="discrepancy-section" wx:if="{{item.discrepancy > 0}}">
-          <view class="discrepancy-warn">
-            <text>⚠ 应回 {{item.expected}} 桶，实回 {{item.actual}} 桶，少回收 {{item.discrepancy}} 桶</text>
-          </view>
-
-          <view class="reason-list">
-            <view class="reason-item" wx:for="{{item.reasons}}" wx:for-item="reason" wx:for-index="ridx" wx:key="key">
-              <text class="reason-label">{{reason.key === 'customer_kept' ? '客户留存' : reason.key === 'lost' ? '路上丢失' : reason.key === 'damaged' ? '破损' : reason.key === 'wrong' ? '送错' : '其他'}}</text>
-              <view class="reason-qty-wrap">
-                <text class="reason-qty-label">×</text>
-                <input class="reason-qty-input" type="number" value="{{reason.qty}}" bindinput="onReasonQtyChange" data-idx="{{idx}}" data-ridx="{{ridx}}" />
-              </view>
-              <view class="af-action af-action--quiet b2-reason-remove" catchtap="onRemoveReason" data-idx="{{idx}}" data-ridx="{{ridx}}"><text class="af-action__face">移除</text></view>
-            </view>
-          </view>
-
-          <view class="af-entry b2-reason-entry" catchtap="onOpenReasonPicker" data-idx="{{idx}}">
-            <text class="af-entry__icon">＋</text>
-            <text class="af-entry__body">添加异常原因<text class="b2-optional"> · 选填</text></text><text class="af-entry__arrow">›</text>
-          </view>
-
-          <view class="reason-hint" wx:if="{{item.reasons.length > 0}}">
-            已说明 {{item.reasonQtySum}} 桶；其余保留未说明差额
-          </view>
-        </view>
-
-        <view class="item-divider" wx:if="{{idx < items.length - 1}}"></view>
-      </view>
-    </block>
-  </view>
-
-  <!-- ============ 段三 · 本次收款 ============
+  <!-- ============ 本次收款 ============
        现场收款（契约 C1）：只说"这单还要收多少 + 收了没"。
        · 只在**后端说还要收**（needCollect：现金单且未付）时出现 —— 付过款的单不再问一遍；
        · 金额取服务端 totalAmount（含水费/押金/配送费/楼层费），不在这里另算；
        · "已收齐 / 未收款"**必须人选**（默认两边都不选），不许自动默认已收。 -->
-  <view class="seg-head lv2-group-heading lv2-group-money" wx:if="{{orderInfo}}">
-    <icon name="wallet" size="24px" color="#1264D6" variant="duotone" fill-color="#EAF2FF" /><text class="seg-title">{{needCollect ? '本次收款' : '付款情况'}}</text>
+  <view class="seg-head lv2-group-heading lv2-group-money" wx:if="{{orderInfo && moneyMode !== 'collect'}}">
+    <icon name="wallet" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text class="seg-title">{{needCollect ? '本次收款' : '付款情况'}}</text>
   </view>
-  <view class="money-card {{needCollect ? '' : 'lv2-money-standalone'}}" wx:if="{{orderInfo}}">
+  <view id="delivery-collection" class="money-card {{needCollect ? '' : 'lv2-money-standalone'}}" wx:if="{{orderInfo}}">
     <view class="money-line" wx:if="{{moneyMode === 'collect'}}">
-      <text class="money-label">本单尚应收</text>
-      <text class="money-amount">{{(orderInfo.paymentMethod === 3 ? orderInfo.collectAmount : orderInfo.totalAmount) === null || (orderInfo.paymentMethod === 3 ? orderInfo.collectAmount : orderInfo.totalAmount) === undefined || (orderInfo.paymentMethod === 3 ? orderInfo.collectAmount : orderInfo.totalAmount) === '' ? '金额待核实' : '¥' + (orderInfo.paymentMethod === 3 ? orderInfo.collectAmount : orderInfo.totalAmount)}}</text>
+      <view><text class="money-label">本单尚应收</text><text class="money-amount">{{(orderInfo.paymentMethod === 3 ? orderInfo.collectAmount : orderInfo.totalAmount) === null || (orderInfo.paymentMethod === 3 ? orderInfo.collectAmount : orderInfo.totalAmount) === undefined || (orderInfo.paymentMethod === 3 ? orderInfo.collectAmount : orderInfo.totalAmount) === '' ? '金额待核实' : '¥' + (orderInfo.paymentMethod === 3 ? orderInfo.collectAmount : orderInfo.totalAmount)}}</text></view>
+      <view class="approved-collection-choice"><text class="money-label">本次收款登记</text><text class="approved-collection-status">{{partialCashOpen ? '登记部分收款' : !collectedChosen ? '待选择' : collected ? '已收齐' : '未收款'}}</text></view>
     </view>
     <block wx:else>
       <view class="money-head">
@@ -195,19 +136,112 @@
     
   </view>
   <view class="section section-collect" wx:if="{{needCollect}}">
+    <view class="partial-cash" wx:if="{{lastPartialAmount && !partialCashSent}}">
+      <text>上次报收 ¥{{lastPartialAmount}}<text wx:if="{{lastPartialStatus}}"> · {{lastPartialStatus}}</text></text>
+      <button class="af-action af-action--quiet" bindtap="onUsePreviousPartial" disabled="{{partialCashBusy || partialCashRetry || partialReadState !== 'ready'}}">沿用这笔记录</button>
+    </view>
     
     <view class="collect-selector">
       <view class="af-choice b2-collect-option {{collected === true ? 'af-choice--selected' : ''}}" catchtap="onSelectCollected" data-value="true">
         <view class="af-choice__face"><text>已收齐</text><text wx:if="{{collected === true}}"> ✓</text></view>
         <text class="collect-option-desc">仅在款项实际到手后选择</text>
       </view>
-      <view class="af-choice b2-collect-option {{collected === false ? 'af-choice--selected' : ''}}" catchtap="onSelectCollected" data-value="false">
-        <view class="af-choice__face"><text>未收款</text><text wx:if="{{collected === false}}"> ✓</text></view>
+      <view class="af-choice b2-collect-option {{collected === false && !partialCashOpen ? 'af-choice--selected' : ''}}" catchtap="onSelectCollected" data-value="false">
+        <view class="af-choice__face"><text>未收款</text><text wx:if="{{collected === false && !partialCashOpen}}"> ✓</text></view>
         <text class="collect-option-desc">{{cashUncollectedDesc}}</text>
       </view>
     </view>
-    <text class="collect-tip" wx:if="{{!collectedChosen}}">{{collectionChoiceHint}}</text>
-    <text class="collect-tip" wx:elif="{{collected === false}}">{{cashUncollectedHint}}</text>
+    <button wx:if="{{!partialCashOpen}}" class="af-action af-action--quiet" bindtap="onOpenPartialCash">只收到一部分 ›</button>
+    <view wx:else class="partial-cash">
+      <text wx:if="{{partialCashSent}}">本人已报收 ¥{{partialCashSent}}</text>
+      <block wx:else>
+        <view wx:if="{{partialReadState === 'error'}}"><text>上次收款记录暂未读到</text><button class="af-action af-action--quiet" bindtap="loadPartialReceipt">重新读取</button></view>
+        <label for="partial-cash-input">本单累计实收（元）</label>
+        <input id="partial-cash-input" type="digit" maxlength="11" placeholder="0.00" value="{{partialCashInput}}" disabled="{{partialCashBusy || partialCashRetry}}" bindinput="onPartialCashInput" />
+        <button class="af-action af-action--secondary" bindtap="onReportPartialCash" loading="{{partialCashBusy || partialReadState === 'loading'}}" disabled="{{partialCashBusy || (!partialCashRetry && (partialReadState === 'loading' || partialReadState === 'error'))}}">{{partialCashRetry ? '核实原报告' : '交给站长核实'}}</button>
+      </block>
+    </view>
+    <text class="collect-tip" wx:if="{{!partialCashOpen && !collectedChosen}}">{{collectionChoiceHint}}</text>
+    <text class="collect-tip" wx:elif="{{collected === false && (!partialCashOpen || completionBlocked)}}">{{cashUncollectedHint}}</text>
+  </view>
+
+  <!-- ============ 段二 · 实际收回空桶 ============
+       按商品核对回桶：**只对桶装水**（后端 barrelItem / util/BarrelScope 一个判据）。
+       瓶装水 / 饮水机既没有押金条也没有还桶入口，整块不渲染 —— 以前它们也在这里画步进器、
+       默认值还等于送出数，提交上去会被桶账的物理上限拒掉（混合单必踩）。
+       标题从卡里提到段头（§4 的段名就叫「实际收回空桶」）：`*` 表示这一单必须填，
+       首单（整单都是新买的押金桶、本次不回桶）不挂这个星号 —— 与原来的分支口径一致。 -->
+  <view class="seg-head lv2-group-heading lv2-group-physical" wx:if="{{isFirstBarrelOrder || hasBarrelItems}}">
+    <icon name="barrel" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text class="seg-title">实际收回空桶</text>
+    <text class="required" wx:if="{{!isFirstBarrelOrder}}">*</text>
+    <view class="return-help" wx:if="{{!isFirstBarrelOrder}}"><help-tip title="随单退桶" text="水站会在原退桶申请里引用本次回桶记录，无需再登记一次。" /></view>
+  </view>
+  <view class="section lv2-return-section" wx:if="{{isFirstBarrelOrder || hasBarrelItems}}">
+    <text class="section-tip old-barrel-hint" wx:if="{{hasDepositOldBarrelHint}}">默认回桶数不含本单新押金桶</text>
+    <!-- 本次送的桶是**本单新买押金**的：不要求本次回收（§7：不能说成"首次下单"，
+         客户可能早就买过水票 —— 那与"有没有桶权益"不是一回事） -->
+    <view class="first-order-tip" wx:if="{{isFirstBarrelOrder}}">
+      <text class="first-order-text">本单新押金桶无需回收</text>
+      <text class="first-order-desc">下次换水时交回空桶</text>
+    </view>
+
+    <!-- 续购订单：正常回桶核对 -->
+    <block wx:else>
+      <view class="item-return" wx:for="{{items}}" wx:key="id" wx:for-index="idx">
+        <view class="item-header">
+          <view class="item-name-wrap">
+            <text class="item-name">{{item.productName}}</text>
+            <text class="item-spec" wx:if="{{item.spec}}">{{item.spec}}</text>
+          </view>
+        </view>
+
+        <view wx:if="{{item.expected === null}}" class="return-reference"><text>应回桶数暂未读到</text><button class="af-action af-action--secondary" loading="{{returnPlanLoading}}" disabled="{{returnPlanLoading}}" bindtap="onRetryReturnPlan">重新读取</button></view>
+        <view class="barrel-row" wx:else>
+          <view class="return-reference">
+            <view class="return-measure"><text class="return-unit">送出</text><text class="return-number">{{item.sentQty}} <text>桶</text></text></view>
+            <text class="return-arrow" aria-hidden="true">→</text>
+            <view class="return-measure"><text class="return-unit">应回</text><text class="return-number">{{item.expected}} <text>桶</text></text></view>
+          </view>
+          <view class="lv2-quantity-label"><text class="barrel-label">实际收回</text></view>
+          <view class="barrel-stepper">
+            <view class="step-btn {{item.actual === 0 ? 'step-btn-disabled' : ''}}" catchtap="onActualDecrease" data-idx="{{idx}}">−</view>
+            <input class="step-input" type="number" value="{{item.actual}}" bindinput="onActualChange" data-idx="{{idx}}" />
+            <view class="step-btn" catchtap="onActualIncrease" data-idx="{{idx}}">+</view>
+          </view>
+
+        </view>
+
+        <!-- 实际差额醒目提醒；原因选填，不替现场事实补齐未知原因。 -->
+        <view class="discrepancy-section" wx:if="{{item.discrepancy > 0}}">
+          <view class="discrepancy-warn">
+            <text>应回 {{item.expected}} 桶，实回 {{item.actual}} 桶</text>
+          </view>
+
+          <view class="reason-list">
+            <view class="reason-item" wx:for="{{item.reasons}}" wx:for-item="reason" wx:for-index="ridx" wx:key="key">
+              <text class="reason-label">{{reason.key === 'customer_kept' ? '客户留存' : reason.key === 'lost' ? '路上丢失' : reason.key === 'damaged' ? '破损' : reason.key === 'wrong' ? '送错' : '其他'}}</text>
+              <view class="reason-qty-wrap">
+                <text class="reason-qty-label">×</text>
+                <input class="reason-qty-input" type="number" value="{{reason.qty}}" bindinput="onReasonQtyChange" data-idx="{{idx}}" data-ridx="{{ridx}}" />
+              </view>
+              <view class="af-action af-action--quiet b2-reason-remove" catchtap="onRemoveReason" data-idx="{{idx}}" data-ridx="{{ridx}}"><text class="af-action__face">移除</text></view>
+            </view>
+          </view>
+
+          <view class="af-entry b2-reason-entry" catchtap="onOpenReasonPicker" data-idx="{{idx}}">
+            <text class="af-entry__icon">＋</text>
+            <text class="af-entry__body">补充原因<text class="b2-optional"> · 选填</text></text><text class="af-entry__arrow">›</text>
+          </view>
+
+          <view class="reason-hint" wx:if="{{item.reasons.length > 0}}">
+            已说明 {{item.reasonQtySum}} 桶；其余保留未说明差额
+          </view>
+        </view>
+
+        <view class="item-divider" wx:if="{{idx < items.length - 1}}"></view>
+      </view>
+      <text class="section-tip return-total-hint">实回总数含同商品随单退押金的桶。</text>
+    </block>
   </view>
 
   <!--
@@ -295,6 +329,8 @@
     </view>
   </block>
 
+  </block>
+
   <!--
     确认完成配送（主按钮）。⚠️ 它**固定**在屏幕底部（.footer 是 position: fixed，见 complete.wxss），
     所以无论页面上面的三段 —— 包括常显的「送达凭证」—— 有多长，按钮都在眼前，
@@ -305,10 +341,15 @@
     <!--
       [2026-09-27 走查 D03 修] 按钮文字反映**当前状态**：提交前是动作（「确认送达」），
       提交中不能让人再点，结果未知时保留原单核实入口及安全重试。
-      服务端确认成功后按钮所在页会跳走（见 complete.js 的 setTimeout 跳转）。
+      已收齐继续快退；已登记送达但未收齐保留明确返回入口，不自动导航。
     -->
-    <button class="af-action af-action--primary af-action--final af-action--block" bindtap="onConfirmComplete" loading="{{checkingCompletion}}" disabled="{{submittingComplete || checkingCompletion || completionBlocked}}">
-      {{resultState === 'submitting' ? '提交中…' : (resultState === 'success' ? successButtonText : (resultState === 'unknown' ? '核实并恢复原提交' : completionButtonText))}}
+    <view wx:if="{{resultState === 'success' && collectionReceipt}}" class="ui-state-actions">
+      <button wx:if="{{canViewCollectionReceipt}}" bindtap="onViewCollectionReceipt" loading="{{collectionReading}}" disabled="{{collectionReading}}" class="af-action af-action--secondary">查看收款状态</button>
+      <button bindtap="onBackToOrders" class="af-action af-action--primary af-action--grow">返回配送</button>
+    </view>
+    <button wx:elif="{{orderLoaded && needCollect && !collectedChosen && resultState !== 'unknown' && resultState !== 'success' && !submittingComplete && !checkingCompletion}}" class="af-action af-action--secondary af-action--block collection-jump" bindtap="onJumpToCollection">选择收款情况 ↑</button>
+    <button wx:else class="af-action af-action--primary af-action--final af-action--block" bindtap="onConfirmComplete" loading="{{checkingCompletion}}" disabled="{{submittingComplete || checkingCompletion || (resultState !== 'unknown' && (completionBlocked || (needCollect && !collectedChosen)))}}">
+      {{resultState === 'submitting' ? '提交中…' : (resultState === 'success' ? successButtonText : (resultState === 'unknown' ? '核实并恢复原提交' : (needCollect && !collectedChosen ? '请选择收款情况' : completionButtonText)))}}
     </button>
   </view>
 
@@ -333,7 +374,7 @@
   </view>
 </view>
 
-<view wx:if="{{uploadRecoveryCases.length || uploadRecoveryReadFailed}}" class="upload-recovery-panel">
+<view wx:if="{{uploadRecoveryCases.length || uploadRecoveryReadFailed}}" class="approved-ui upload-recovery-panel spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
   <button bindtap="onToggleUploadRecovery" class="af-action af-action--quiet"><text class="af-action__face">{{uploadRecoveryReadFailed ? '图片异常记录读取失败' : '图片上传异常（' + uploadRecoveryCases.length + '）'}} · {{uploadRecoveryExpanded ? '收起' : '查看'}}</text></button>
   <block wx:if="{{uploadRecoveryExpanded}}">
   <view wx:if="{{uploadRecoverySelection}}">
@@ -348,4 +389,4 @@
   </view>
   </block>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

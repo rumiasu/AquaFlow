@@ -69,9 +69,18 @@ public class ManagerOrderAssistController {
      * @param keyword 姓名 / 电话 / 地址片段；为空则返回最近建档的若干条
      */
     @GetMapping("/customers")
-    public Result<List<Map<String, Object>>> customers(@RequestParam(required = false) String keyword) {
+    public Result<List<Map<String, Object>>> customers(@RequestParam(required = false) String keyword,
+                                                       @RequestParam(required = false) Long customerId) {
         Long stationId = AuthContext.requireStationId();
+        if (customerId != null) return Result.success(customerMapper.assistCustomer(customerId, stationId));
         return Result.success(customerService.searchStationCustomers(stationId, keyword));
+    }
+
+    @GetMapping("/customers/{customerId}/last-order")
+    public Result<List<Map<String, Object>>> lastOrder(@PathVariable Long customerId) {
+        String bad = ownershipError(customerId);
+        if (bad != null) return Result.error(bad);
+        return Result.success(customerMapper.lastDeliveredItems(customerId, AuthContext.requireStationId()));
     }
 
     /**

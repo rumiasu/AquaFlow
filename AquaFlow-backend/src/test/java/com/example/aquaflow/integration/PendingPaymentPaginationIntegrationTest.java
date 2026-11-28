@@ -49,9 +49,40 @@ class PendingPaymentPaginationIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void partialReportShowsLatestAtThisStationAndPreservesAmountDue() {
+        long other = createStation("其他结算站");
+        long order = createOrderCrossStation(customer, address, station, station, product, 2, 1, 2, "12", "0", "12");
+        pending(order, station);
+        String insert = "insert into order_barrel_exception (order_id,customer_id,station_id,type,category,staff_note) "
+                + "values (?,?,?,'DELIVERY_PROBLEM','OTHER',?)";
+        String prefix = "部分收款待核实：本单累计实收 ¥";
+        jdbc.update(insert, order, customer, station, prefix + "2.00，应收 ¥12.00");
+        String latest = prefix + "5.00，应收 ¥12.00";
+        jdbc.update(insert, order, customer, station, latest);
+        jdbc.update(insert, order, customer, other, prefix + "9.00，应收 ¥12.00");
+        JsonNode row = page(5, null, token).path("items").get(0);
+        assertEquals(latest, row.path("latestPartialReport").asText());
+        assertEquals(12, row.path("amount").decimalValue().intValueExact());
+    }
+
+    private int pendingSummaryCount(String reader) {
+        Api summary = get("/api/manager/pending-summary", reader);
+        assertEquals(0, summary.code(), summary.toString());
+        for (JsonNode item : summary.data().path("items")) {
+            if ("pendingPayment".equals(item.path("key").asText())) return item.path("count").asInt(-1);
+        }
+        fail("缺少待确认收款汇总");
+        return -1;
+    }
+
+    @Test
     void legacyArrayStaysLimitedAndStableWhilePagesReachMoreThanTwoHundred() {
         List<Long> expected = new ArrayList<>();
         for (int i = 0; i < 225; i++) expected.add(pending(null, station));
+        long other = createStation("另一水站待收款");
+        pending(null, other);
+        createPaymentRecord(null, customer, station, "12", 2, 2);
+        assertEquals(225, pendingSummaryCount(token));
         Api legacy = get("/api/payments/pending", token);
         assertEquals(0, legacy.code());
         assertTrue(legacy.data().isArray());
@@ -80,6 +111,7 @@ class PendingPaymentPaginationIntegrationTest extends AbstractIntegrationTest {
         Api confirmed = put("/api/payments/" + expected.get(0) + "/confirm", token, "{}");
         assertEquals(0, confirmed.code(), confirmed.toString());
         assertEquals(2, intOf("select payment_status from orders where id=?", order));
+        assertEquals(210, pendingSummaryCount(token));
         // The cursor's row can leave the pending set, as can unseen rows changed by another operator.
         jdbc.update("update payment_record set status=4 where id in (?,?)", expected.get(49), expected.get(51));
         long added = pending(null, station);

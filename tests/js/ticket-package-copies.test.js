@@ -59,7 +59,7 @@ test('changing copies after an unknown result cannot reuse the original purchase
 })
 test('new product shows one untouched ten-ticket draft, and saving never auto-creates that package',async()=>{
  const f=fixture();f.page.openAdd();assert.equal(f.page.data.pkgRows.length,1);assert.equal(String(f.page.data.pkgRows[0].qty),'10');assert.equal(f.page.data.pkgRows[0].price,'')
- f.page.setData({'editForm.name':'合成商品','editForm.price':'12','editForm.deposit':'0','editForm.ticketEnabled':true});await f.page.onSaveEdit()
+ f.page.setData({'editForm.name':'合成商品','editForm.price':'12','editForm.deposit':'50','editForm.ticketEnabled':true,'editForm.ticketPrice':'10'});await f.page.onSaveEdit()
  assert.equal(f.calls.filter(c=>c[0]==='create').length,1);assert.equal(f.packages.length,0)
 })
 test('untouched default row neither deletes nor rewrites another existing tier as a new tier',async()=>{

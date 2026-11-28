@@ -35,7 +35,7 @@ const open = t => t.page.onOpenInventory(event(t.item))
 
 test('inventory card tap opens visible content in the single native host, with unobstructed scroll body and footer', () => {
   assert.equal(hosts.length, 1, 'a second native page-container silently fails to open')
-  const t = setup(), button = renderElements(tree, t.page.data, { includeText: true }).find(n => n.text === '库存操作')
+  const t = setup(), button = renderElements(tree, t.page.data, { includeText: true }).find(n => n.text === '补货' && n.attrs.catchtap === 'onOpenInventory')
   assert.equal(button.attrs.catchtap, 'onOpenInventory')
   t.page[button.attrs.catchtap](event(t.item))
   assert(locked(t)); const visible = nativeView(t)
@@ -45,6 +45,24 @@ test('inventory card tap opens visible content in the single native host, with u
   assert(!body.ancestors.some(n => n.attrs && 'catchtouchmove' in n.attrs))
   assert(!find(body.node, n => (n.attrs?.class || '').includes('product-edit-footer')).length)
   assert.equal(t.calls.length, 0)
+})
+
+test('overview separates stocked, low, out, unknown and off-shelf, and toggles filters',()=>{
+ const a=setup(), rows=[row({id:1,quantity:30}),row({id:2,quantity:6}),row({id:3,quantity:0}),row({id:4,quantity:null}),row({id:5,enabled:0})];
+ a.page.setData({list:rows,tab:'selected'}); a.page.applyFilter();
+ assert.deepEqual(Array.from(a.page.data.stockOverview,x=>x.count),[4,1,1,1]);
+ const pick={currentTarget:{dataset:{value:'lowStock'}}};a.page.onQuickFilter(pick);assert.deepEqual(Array.from(a.page.data.viewList,x=>x.id),[2]);a.page.onQuickFilter(pick);assert.equal(a.page.data.viewList.length,5)
+})
+test('quick additions and unit cost update live; below-reserve count never reaches confirmation',()=>{
+ const a=setup({quantity:14,availableQty:6});open(a);
+ const add={currentTarget:{dataset:{step:20}}};a.page.onStockAddQuantity(add);a.page.onStockAddQuantity(add);
+ a.page.onStockCostInput({detail:{value:'240'}});assert.equal(a.page.data.stockInput,'40');assert.equal(a.page.data.stockAfterNumber,54);assert.equal(a.page.data.stockUnitCost,'6.00');
+ a.page.onStockModeChange({currentTarget:{dataset:{mode:'check'}}});a.page.onStockInput({detail:{value:'3'}});assert(a.page.data.stockPreviewError.includes('预留'));a.page.onSubmitStock();assert.equal(a.page.data.stockConfirmPending,false);assert.equal(a.calls.length,0)
+})
+test('only recent known inbound cost yields estimated margin; ADJUST loss is separate from counts',async()=>{
+ const a=setup({regularPrice:20,effectivePrice:20});a.state.inventoryRecords=async()=>({code:0,data:[{id:1,type:'INBOUND',productId:17,delta:10,costAmount:120,createTime:'2026-11-27T09:00:00'},{id:2,type:'ADJUST',productId:17,delta:-3,note:'[实盘亏损] 合成',createTime:'2026-11-27T10:00:00'}]});
+ a.page.onOpenQuickPrice(event(a.item));await new Promise(r=>setImmediate(r));a.page.onQuickPriceInput({detail:{value:'11'}});assert.equal(a.page.data.quickPrice.marginPer,'-1.00');assert.equal(a.page.data.quickPrice.belowCost,true);a.page.closeQuickPrice();
+ await a.page.onOpenRecords();assert.equal(a.page.data.recordGroups[0].inQty,10);assert.equal(a.page.data.recordGroups[0].outQty,3);a.page.onRecordType({currentTarget:{dataset:{type:'loss'}}});assert.equal(a.page.data.recordGroups[0].rows[0].typeText,'实盘报损');assert.equal(a.page.data.recordGroups[0].inQty,0)
 })
 
 test('daily stock actions stay primary and shortage/report loss stays a separate reviewable exception', () => {
@@ -80,17 +98,18 @@ test('daily stock actions stay primary and shortage/report loss stays a separate
   assert(!exceptionView.some(n => n.attrs?.class === 'inventory-loss-entry'))
 })
 
-test('deposit reference uses only a real positive catalog value and reserves the matching helper line when absent', () => {
+test('deposit field remains editable and omits helper copy even when a reference exists', () => {
   const t = setup({ ownerStationId: null, deposit: 50, refDepositText: '50.00' })
   t.page.onOpenSetting(event(t.item))
   assert.equal(t.page.data.setting.hasRefDeposit, true)
-  assert(nativeView(t).some(n => n.text === '参考押金 ¥50.00'))
+  assert(nativeView(t).some(n => n.attrs['data-field'] === 'deposit'))
+  assert(!nativeView(t).some(n => (n.text || '').includes('参考押金')))
   const noReference = row({ ownerStationId: null, deposit: 0, refDepositText: '0.00' })
   t.page.onOpenSetting(event(noReference))
   assert.equal(t.page.data.setting.hasRefDeposit, false)
   const visible = nativeView(t)
   assert(!visible.some(n => (n.text || '').includes('参考押金')))
-  assert(visible.some(n => n.attrs.class === 'product-field-help product-field-help-slot'))
+  assert(visible.some(n => n.attrs['data-field'] === 'deposit'))
 })
 
 test('ticket setup task filters enabled ticket products and scrolls to the editable catalog', () => {
@@ -114,17 +133,29 @@ test('product detail preparation separates optional tickets and collapses after 
   assert.equal(t.page.data.productSetupRequiredPending, 0, 'optional water tickets do not count as required pending work')
   assert.equal(t.page.data.productSetupGuideExpanded, false, 'the required-ready guide starts collapsed')
   const guide = find(tree, node => node.attrs?.class === 'product-setup-guide')[0].node
-  let view = renderElements(guide, t.page.data, { includeText: true })
-  assert.equal(view.find(node => node.attrs?.class === 'product-setup-guide-toggle').text, '展开')
-  t.page.onToggleProductSetupGuide()
+  let view = renderElements(tree, t.page.data, { includeText: true })
+  const compact = view.find(node => node.attrs?.class === 'product-setup-complete')
+  assert(compact)
+  assert(view.some(node => node.text === '上线准备 · 必填已完成'))
+  assert(!view.some(node => ['product-setup-guide', 's-setup-track'].includes(node.attrs?.class)))
+  t.page[compact.attrs.bindtap]()
   assert.equal(t.page.data.productSetupGuideExpanded, true)
-  view = renderElements(guide, t.page.data, { includeText: true })
+  view = renderElements(tree, t.page.data, { includeText: true })
   const optionalTemplate = find(guide, node => node.attrs?.class === 's-setup-optional')[0].node
   const optionalView = renderElements(optionalTemplate, t.page.data, { includeText: true })
   assert(view.some(node => node.attrs?.class === 's-setup-optional'))
   assert(optionalView.some(node => node.text === '水票设置 · 选填'))
   assert(!optionalView.some(node => node.text === '已完成' || node.text === '待完善'), 'optional water tickets have no completion state')
   assert(t.page.data.productSetupRequiredTasks[0].completionEvidence)
+
+  t.state.setupGuide.data.items[0].done = false
+  t.state.setupGuide.data.p0PendingCount = 1
+  t.state.setupGuide.data.pendingCount = 2
+  await t.page.refreshModuleSetup()
+  view = renderElements(tree, t.page.data, { includeText: true })
+  assert(view.some(node => node.attrs?.class === 's-setup-track'))
+  assert(view.some(node => node.text === '待完善'))
+  assert(!view.some(node => node.attrs?.class === 'product-setup-complete'))
 })
 
 test('repeated inventory taps preserve the typed quantity, host and operation generation without writes', () => {
@@ -206,6 +237,29 @@ test('inventory to records handoff never closes the native host between tasks', 
   assert(frames.every(Boolean), 'an intermediate hidden host emits a late native beforeleave')
   assert.equal(t.page.data.showInventory, false); assert.equal(t.page.data.showRecords, true)
   t.page.closeRecords(); assert(!locked(t)); open(t); assert.equal(t.page.data.stockInput, '4')
+})
+
+test('order shortage opens its catalog SKU and returns only to the same order after a confirmed receipt', async () => {
+  for (const replaceSource of [false, true]) {
+    const t = fixture(undefined, { realCatalog: true }), source = { route: 'pages/order/complete', data: { orderId: 20 } }
+    const originalStack = global.getCurrentPages
+    let stack = [source, t.page]
+    global.getCurrentPages = () => stack
+    try {
+      t.page.refreshModuleSetup = () => {}
+      t.state.catalog = () => ({ code: 0, data: [row(), row({ id: 18 })] })
+      t.page.onLoad({ stockProductId: '17', stationId: '11' })
+      await t.page.loadData()
+      assert.equal(t.page.data.showInventory, true); assert.equal(t.page.data.setting.id, 17)
+      assert.equal(t.page.data.stockInput, '')
+      await t.page.doInbound(2)
+      assert.equal(t.calls.filter(c => c[0] === 'inbound').length, 1)
+      assert.equal(t.page.data.showInventory, false)
+      if (replaceSource) stack = [{ ...source, data: { orderId: 99 } }, t.page]
+      t.page.onProductPanelAfterLeave()
+      assert.equal(t.wx.__calls.nav.filter(n => n.type === 'navigateBack').length, replaceSource ? 0 : 1)
+    } finally { global.getCurrentPages = originalStack }
+  }
 })
 
 async function main() {

@@ -82,8 +82,8 @@ const getDeliveryHistory = (params = {}) => {
 }
 
 // 转让记录
-const getTransferRecords = () => {
-  return get(API.DELIVERY_TRANSFERS)
+const getTransferRecords = direction => {
+  return get(API.DELIVERY_TRANSFERS, direction ? { direction } : undefined)
 }
 
 // 获取水站所有配送中订单（站长协调用）
@@ -100,6 +100,7 @@ const assignOrder = (id, data) => {
 const getStaffList = (stationId) => {
   return get(API.STAFF, { stationId })
 }
+const getTransferCandidates = () => get('/api/delivery/transfer-candidates')
 
 // 获取「分配给我、我还没接单」的列表（与上面那支合并成「待配送」页签）
 const getAssignedToMe = () => {
@@ -250,6 +251,7 @@ module.exports = {
   getStationDeliveringOrders,
   assignOrder,
   getStaffList,
+  getTransferCandidates,
   getAssignedToMe,
   getBarrelRecords,
   respondTransfer,

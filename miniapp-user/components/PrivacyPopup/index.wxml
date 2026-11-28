@@ -1,4 +1,4 @@
-<view class="privacy-mask" wx:if="{{show}}">
+<view class="privacy-mask {{appearance === 'dark' ? 'privacy-night' : ''}}" wx:if="{{show}}">
   <view class="privacy-dialog" aria-role="dialog" aria-label="隐私保护提示">
     <view class="privacy-title">隐私保护提示</view>
     <view class="privacy-content">

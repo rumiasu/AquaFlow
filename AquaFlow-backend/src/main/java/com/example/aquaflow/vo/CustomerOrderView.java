@@ -6,6 +6,9 @@ import org.springframework.beans.BeanUtils;
 /** 客户订单视图：员工内部备注不得通过实体序列化给客户。 */
 public final class CustomerOrderView extends Orders {
     private boolean legacyNoteUnavailable;
+    private String firstProductImageUrl;
+    public String getFirstProductImageUrl() { return firstProductImageUrl; }
+    public void setFirstProductImageUrl(String url) { firstProductImageUrl = url; }
     public static CustomerOrderView of(Orders source) {
         CustomerOrderView view = new CustomerOrderView();
         String transferKind = source.getTransferKind();

@@ -1,3 +1,4 @@
+@import "../../../styles/commercial-review.wxss";
 /* 历史认领独立页面；金额和桶票分别列示，不改全局主题。 */
 .claim-page { padding: 24rpx; padding-bottom: 72rpx;
   background: var(--bg-color);
@@ -135,3 +136,9 @@ button.claim-remove { flex:none; width:auto; min-width:44px; min-height:44px; ma
 .claim-edit-line .claim-input { margin-top:0; }
 .claim-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
 .claim-tabs .af-choice { flex:1 1 120px; margin:0; }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .claim-picker { background: var(--spring-soft); border-radius: 8px; }
+.approved-ui .claim-banner { background: var(--spring-soft); border-radius: 8px; }
+.approved-ui .claim-tabs { background: var(--spring-card); border-radius: 8px; }
+.approved-ui .claim-edit-line { background: var(--spring-card); border: 1px solid var(--spring-line); border-radius: 8px; }

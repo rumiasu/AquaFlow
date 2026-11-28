@@ -1,4 +1,4 @@
-<view class="container">
+<view class="approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-case">
   <view class="denied" wx:if="{{denied}}">
     <text>{{deniedText}}</text>
   </view>
@@ -62,4 +62,4 @@
     </view>
   </block>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

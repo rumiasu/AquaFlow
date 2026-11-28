@@ -87,6 +87,15 @@
                a.detail as addressDetail, a.name as addressName, a.phone as addressPhone,
                a.lat as addressLat, a.lng as addressLng,
                (select oi.product_name_snapshot from order_item oi where oi.order_id = o.id order by oi.id limit 1) as firstProductName,
+               <if test="staffScope != null and !staffScope">
+               (select case when p.status = 1 and (p.owner_station_id is null or p.owner_station_id = own_order.station_id)
+                            then coalesce(nullif(i.image_object_name_override, ''), p.image_object_name) end
+                  from order_item oi
+                  join orders own_order on own_order.id = oi.order_id
+                  left join product p on p.id = oi.product_id
+                  left join inventory i on i.product_id = oi.product_id and i.station_id = own_order.station_id
+                 where oi.order_id = o.id order by oi.id limit 1) as listImageObjectName,
+               </if>
                (select group_concat(concat(oi2.product_name_snapshot, ' ', oi2.quantity, case p2.category when 1 then '桶' when 2 then '瓶' when 3 then '台' else '件' end) order by oi2.id separator '，') from order_item oi2 left join product p2 on p2.id = oi2.product_id where oi2.order_id = o.id) as itemSummary,
                (select count(*) from order_item oi2 where oi2.order_id = o.id) as itemKindCount
         from orders o

@@ -1,5 +1,6 @@
 package com.example.aquaflow.dto;
 
+import java.util.List;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import com.example.aquaflow.util.PriceUtil;
@@ -38,8 +39,23 @@ public class StationProductVO {
     // ===== 本站设置 =====
     private BigDecimal salePrice;
     private BigDecimal promotionPrice;
+    @JsonIgnore
+    private String promotionTiersJson;
+    private String promotionGroupId;
+    private String promotionGroupName;
+    @JsonIgnore
+    private String groupPromotionTiersJson;
+
+    public BigDecimal getPromotionPrice() {
+        return promotionGroupId != null && Integer.valueOf(2).equals(category) ? null : promotionPrice;
+    }
+
+    public List<RetailPromotionTier> getPromotionTiers() {
+        return RetailPromotionTier.read(promotionGroupId == null ? promotionTiersJson : groupPromotionTiersJson);
+    }
     private BigDecimal depositPrice;
     private Integer ticketEnabled;
+    private boolean hasTicketPackages;
     private BigDecimal ticketPrice;
     @JsonIgnore
     private BigDecimal referenceTicketPrice;
@@ -64,7 +80,7 @@ public class StationProductVO {
 
     /** 当前本站零售价：有效促销价优先，其次日常价。 */
     public BigDecimal getEffectivePrice() {
-        return PriceUtil.retailPrice(getRegularPrice(), promotionPrice);
+        return PriceUtil.retailPrice(getRegularPrice(), getPromotionPrice());
     }
 
     public BigDecimal getRegularPrice() {
@@ -72,7 +88,7 @@ public class StationProductVO {
     }
 
     public boolean getPromotionActive() {
-        return PriceUtil.promotionActive(getRegularPrice(), promotionPrice);
+        return promotionGroupId != null || promotionTiersJson != null || PriceUtil.promotionActive(getRegularPrice(), promotionPrice);
     }
 
     /** 本站生效押金：站级覆盖(&gt;0) 优先，否则通用库参考押金。与 {@code PriceUtil#calcDeposit} 同口径 */

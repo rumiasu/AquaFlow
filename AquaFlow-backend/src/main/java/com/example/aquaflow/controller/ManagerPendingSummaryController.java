@@ -6,8 +6,6 @@ import com.example.aquaflow.constant.PendingItem;
 import com.example.aquaflow.entity.StaffPayroll;
 import com.example.aquaflow.entity.StaffStationApplication;
 import com.example.aquaflow.mapper.AlertLogMapper;
-import com.example.aquaflow.mapper.BarrelRecordMapper;
-import com.example.aquaflow.mapper.CustomerEnterpriseApplyMapper;
 import com.example.aquaflow.mapper.GrossProfitMapper;
 import com.example.aquaflow.mapper.OrderMapper;
 import com.example.aquaflow.mapper.PaymentRecordMapper;
@@ -16,6 +14,8 @@ import com.example.aquaflow.mapper.StaffStationApplicationMapper;
 import com.example.aquaflow.service.OrderBarrelExceptionService;
 import com.example.aquaflow.service.ReceivableService;
 import com.example.aquaflow.service.BusinessWaitingService;
+import com.example.aquaflow.service.EnterpriseIdentityService;
+import com.example.aquaflow.service.HistoricalAssetClaimService;
 import com.example.aquaflow.util.AuthContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -96,13 +96,13 @@ public class ManagerPendingSummaryController {
     private StaffStationApplicationMapper staffStationApplicationMapper;
 
     @Autowired
-    private CustomerEnterpriseApplyMapper customerEnterpriseApplyMapper;
+    private EnterpriseIdentityService enterpriseIdentityService;
+
+    @Autowired
+    private HistoricalAssetClaimService historicalAssetClaimService;
 
     @Autowired
     private OrderBarrelExceptionService orderBarrelExceptionService;
-
-    @Autowired
-    private BarrelRecordMapper barrelRecordMapper;
 
     @Autowired
     private ReceivableService receivableService;
@@ -157,7 +157,7 @@ public class ManagerPendingSummaryController {
             BigDecimal amount = null;
             Integer count = switch (def) {
                 // 2026-10-02：办理页和首页使用同一责任谓词的 COUNT，不扫描截断列表。
-                case WAITING_STOCK, RETURN_REFUND, RECOVERY_SEND, RECOVERY_RECEIVE,
+                case WAITING_STOCK, BARREL_RETURN, RETURN_HANDOVER, RETURN_REFUND, RECOVERY_SEND, RECOVERY_RECEIVE,
                         BARREL_HANDOVER, BARREL_DISPUTE -> businessCounts.get(def.key());
                 // —— P0 ——
                 // 待分配：与「待办/配送」页 station-pending 同一方法，**同一道推送闸门**
@@ -173,13 +173,10 @@ public class ManagerPendingSummaryController {
                 case CUSTOMER_CANCEL -> orderMapper.listPendingCustomerCancelRequests(stationId).size();
                 // 他站定向外派：与「他站外派」页签同一个方法
                 case DIRECTED_INCOMING -> orderMapper.listDirectedIncoming(stationId).size();
-                // 待审退桶沿用 type=2/status=1；不依赖新模型状态或提醒时限。
-                case BARREL_RETURN -> countPendingBarrelReturn(stationId);
-
                 // —— P1 ——
-                // 待确认收款：与「待确认收款」页同一个 mapper 方法（含线上购票的无订单流水）
                 case REFUND_DISPUTE -> refundDisputeService.pendingCount(stationId);
-                case PENDING_PAYMENT -> paymentRecordMapper.listPendingByStation(stationId, 200).size();
+                // 与「待确认收款」清单同口径，汇总覆盖全部分页。
+                case PENDING_PAYMENT -> paymentRecordMapper.countPendingAtStation(stationId);
                 case OVERDUE_RECEIVABLE -> {
                     amount = decOf(ar.get("overdueAmount"));
                     yield intOf(ar.get("overdueCustomerCount"));
@@ -187,8 +184,10 @@ public class ManagerPendingSummaryController {
                 // 员工绑定/解绑申请：listByStationAndStatus 传 PENDING（与员工页同一个方法）
                 case STAFF_BINDING -> staffStationApplicationMapper
                         .listByStationAndStatus(stationId, StaffStationApplication.STATUS_PENDING).size();
-                // 企业身份待审：平台总开关关着时该方法返回空列表（不报错）→ 自然为 0
-                case ENTERPRISE_APPLY -> customerEnterpriseApplyMapper.listPendingByStation(stationId).size();
+                // 与审核清单使用同一个开关和本站待审查询。
+                case ENTERPRISE_APPLY -> enterpriseIdentityService.isEnabled()
+                        ? enterpriseIdentityService.listPending(stationId).size() : 0;
+                case HISTORICAL_ASSET_CLAIM -> historicalAssetClaimService.pendingCount();
                 // 待确认结算单：与 todo-summary 同一个 mapper 计数（保证两处一致）
                 case DRAFT_PAYROLL -> staffPayrollMapper.countByStatus(stationId, StaffPayroll.Status.DRAFT);
                 // 站间未结清（v67）：与「站间结算」页**同一个读数入口** —— 角标与落地页必须同源，
@@ -260,9 +259,6 @@ public class ManagerPendingSummaryController {
     }
 
     /** 2026-10-11：列表先截断再过滤会漏掉老申请；按本站 type=2/status=1 全量 COUNT。 */
-    private int countPendingBarrelReturn(Long stationId) {
-        return barrelRecordMapper.countPendingReturns(stationId);
-    }
 
     private static Map<String, Object> item(String level, String key, String label,
                                            Integer count, BigDecimal amount) {

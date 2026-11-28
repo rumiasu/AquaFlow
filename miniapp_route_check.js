@@ -117,7 +117,8 @@ const D = 'DELIVERY'
 const APPLY = 'pages/station-mgmt/apply-bind/index'
 const CREATE = 'pages/station-mgmt/create-station/index'
 const WAIT = 'pages/bind-wait/index'
-const HOME = '/pages/home/index'
+const DELIVERY = '/pages/home/index'
+const MANAGER_HOME = '/pages/coordination/index'
 
 async function main() {
   console.log('== 1. _targetRoute 纯决策 ==')
@@ -141,7 +142,7 @@ async function main() {
   SERVER = { role: D, bindingStatus: 'BOUND', stationId: 42 }
   const left = await app.refreshIdentityAndRoute(APPLY)
   eq(left, true, '应判定为已跳走')
-  eq(log, ['reLaunch /pages/login/index', 'switchTab ' + HOME], '应放行到首页（"在别处注册了却出不去"的修复点）')
+  eq(log, ['reLaunch /pages/login/index', 'switchTab ' + DELIVERY], '已绑定的配送员应进入配送页')
   eq(app.globalData.userInfo.stationId, 42, '本地 stationId 应被服务器值覆盖')
 
   console.log('\n== 3. 本地与服务器都是 UNBOUND（确实还没注册） ==')
@@ -171,7 +172,7 @@ async function main() {
   SERVER = { role: M, bindingStatus: 'UNBOUND', stationId: 11 }
   const left4 = await app.refreshIdentityAndRoute(CREATE)
   eq(left4, true, '应跳走')
-  eq(log, ['reLaunch /pages/login/index', 'switchTab ' + HOME], '应放行到首页')
+  eq(log, ['reLaunch /pages/login/index', 'switchTab ' + MANAGER_HOME], '已建站的站长应进入首页')
 
   console.log('\n== 7. UNSELECTED 虚拟会话不发同步请求 ==')
   app.globalData.userInfo = app._normalizeUserInfo({ role: U, needSelectRole: true })
@@ -199,7 +200,7 @@ async function main() {
   eq(nativeErrors.length, 1, '实际导航收到未注册页面的失败回调')
   eq(log, [], '错误路径不能被桩伪装成跳转成功')
   nativeErrors.length = 0
-  wx.navigateTo({ url: HOME })
+  wx.navigateTo({ url: DELIVERY })
   eq(nativeErrors.length, 1, 'navigateTo 打开 tab 必须失败')
   nativeErrors.length = 0
   wx.switchTab({ url: '/pages/login/index' })

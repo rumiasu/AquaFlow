@@ -1,6 +1,7 @@
+@import "../../styles/commercial-review.wxss";
 /* 2026-10-07：只整理独立押金的呈现，不改变原购买恢复、报价和禁用条件。 */
 .page { padding: 28rpx 24rpx calc(40rpx + env(safe-area-inset-bottom)); background: var(--bg-color); }
-.intro-card, .purchase-form, .quote-card, .record { background: #fff; border: 1rpx solid var(--border-color); border-radius: var(--radius-md); padding: 28rpx; margin-bottom: 24rpx; }
+.intro-card, .purchase-form, .quote-card, .record { background: var(--spring-card,#fff); border: 1rpx solid var(--border-color); border-radius: var(--radius-md); padding: 28rpx; margin-bottom: 24rpx; }
 .title { display: block; color: var(--text-primary); font-size: 36rpx; font-weight: 600; line-height: 1.5; }
 .tip { display: block; color: var(--text-regular); font-size: 26rpx; line-height: 1.7; margin: 16rpx 0; overflow-wrap: anywhere; }
 .field { min-height: 88rpx; padding: 16rpx 0; border-bottom: 1rpx solid var(--border-light); display: flex; align-items: center; gap: 20rpx; font-size: 28rpx; line-height: 1.6; overflow-wrap: anywhere; }
@@ -65,20 +66,20 @@ button.method-choice { display:flex; width:100%; margin-top:8px; }
 .page { padding:16px 16px calc(24px + env(safe-area-inset-bottom)); }
 .purchase-form { margin-bottom:8px; padding:14px; }
 .selected-product { display:flex; align-items:center; gap:10px; min-width:0; }
-.selected-photo { flex:none; width:64px; height:64px; border-radius:8px; background:#F3F7FC; }
-.selected-placeholder { display:flex; align-items:center; justify-content:center; color:#5D6B7D; }
+.selected-photo { flex:none; width:64px; height:64px; border-radius:8px; background:var(--spring-soft,#F3F7FC); }
+.selected-placeholder { display:flex; align-items:center; justify-content:center; color:var(--spring-muted,#5D6B7D); }
 .selected-copy { flex:1; min-width:0; }.selected-name,.selected-detail { display:block; overflow-wrap:anywhere; }
-.selected-name { font-size:16px; line-height:23px; font-weight:700; }.selected-detail { font-size:14px; line-height:21px; color:#5D6B7D; }
-button.change-product { flex:none; width:auto; min-width:48px; margin:0; padding:8px; color:#1264D6; }
+.selected-name { font-size:16px; line-height:23px; font-weight:700; }.selected-detail { font-size:14px; line-height:21px; color:var(--spring-muted,#5D6B7D); }
+button.change-product { flex:none; width:auto; min-width:48px; margin:0; padding:8px; color:var(--spring-jade,#1264D6); }
 .field { justify-content:space-between; border:0; padding:12px 0 0; }.field integer-stepper { width:150px; flex:none; }
-.quote-card { margin-bottom:12px; padding:14px; background:#EAF2FF; border-left:3px solid #1264D6; }
-.amount { margin:4px 0; font-size:26px; }.quote-notice { display:block; font-size:14px; line-height:22px; color:#244D7D; }
+.quote-card { margin-bottom:12px; padding:14px; background:var(--spring-soft,#EAF2FF); border-left:3px solid var(--spring-jade,#1264D6); }
+.amount { margin:4px 0; font-size:26px; }.quote-notice { display:block; font-size:14px; line-height:22px; color:var(--spring-jade,#244D7D); }
 .payment-options { margin:12px 0; }.history { margin-top:12px; padding-top:8px; }
 .product-mask { position:fixed; inset:0; z-index:1100; background:rgba(0,0,0,.4); }
-.product-sheet { position:fixed; z-index:1101; left:0; right:0; bottom:0; box-sizing:border-box; max-height:calc(100vh - env(safe-area-inset-top) - 88px); padding:16px 16px calc(16px + env(safe-area-inset-bottom)); border-radius:18px 18px 0 0; background:#fff; display:flex; flex-direction:column; }
+.product-sheet { position:fixed; z-index:1101; left:0; right:0; bottom:0; box-sizing:border-box; max-height:calc(100vh - env(safe-area-inset-top) - 88px); padding:16px 16px calc(16px + env(safe-area-inset-bottom)); border-radius:18px 18px 0 0; background:var(--spring-card,#fff); display:flex; flex-direction:column; }
 .product-sheet-head { display:flex; align-items:center; justify-content:space-between; font-size:18px; font-weight:700; }.product-sheet-head button { width:auto; margin:0; }
-.product-search { box-sizing:border-box; min-height:44px; margin:8px 0 12px; padding:0 12px; border:1px solid #CFD9E6; border-radius:8px; font-size:15px; }.product-results { min-height:0; max-height:55vh; }
-.recovery { border-color:#1264D6; }
+.product-search { box-sizing:border-box; min-height:44px; margin:8px 0 12px; padding:0 12px; border:1px solid var(--spring-line,#CFD9E6); border-radius:8px; font-size:15px; }.product-results { min-height:0; max-height:55vh; }
+.recovery { border-color:var(--spring-jade,#1264D6); }
 
 /* K3.1: 押金报价像收据，购买与恢复明确分组。 */
 .intro-card { padding-bottom:24rpx; }
@@ -89,3 +90,9 @@ button.change-product { flex:none; width:auto; min-width:48px; margin:0; padding
 .recovery-record { border-top:1rpx solid var(--border-color); padding-top:24rpx; margin-top:24rpx; }
 .field { flex-wrap:wrap; gap:16rpx; }
 .payment-options { margin-top:24rpx; }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .intro-card { background: var(--spring-soft); border-radius: 8px; }
+.approved-ui .quote-card { background: var(--spring-soft); box-shadow: none; border-radius: 8px; }
+.approved-ui .quote-card .amount { color: var(--spring-link); font-size: 32px; font-weight: 700; }
+.approved-ui .purchase-form { border-radius: 8px; box-shadow: none; }

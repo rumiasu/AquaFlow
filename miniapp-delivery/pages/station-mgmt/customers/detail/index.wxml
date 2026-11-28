@@ -1,5 +1,5 @@
-<view class="page">
-  <view class="loading" wx:if="{{loading}}"><text>加载中...</text></view>
+<view class="approved-ui page spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-people">
+  <view class="loading" wx:if="{{loading && !barrelAccountMode}}"><text>加载中...</text></view>
 
   <view class="error-banner" wx:if="{{error}}">
     <text class="error-text">加载失败：{{error}}</text>
@@ -15,10 +15,10 @@
     <button size="mini" bindtap="onShowReturnEmpty" disabled="{{returnSubmitting}}" class="af-entry b3-on-show-return-empty" hover-class="af-action--pressed"><view class="af-entry__body">核对还桶登记</view><text class="af-entry__arrow" aria-hidden="true">›</text></button>
   </view>
 
-  <block wx:if="{{!loading && profile}}">
+  <block wx:if="{{!barrelAccountMode && !loading && profile}}">
     <!-- 头部画像卡 -->
     <view class="profile-header">
-      <view class="avatar" style="background:{{profile.customerLevelColor}}">{{profile.avatarText}}</view>
+      <view class="avatar" style="--identity-mark:{{profile.customerLevelColor}}">{{profile.avatarText}}</view>
       <view class="header-info">
         <view class="name-row">
           <text class="name">{{profile.name}}</text>
@@ -26,7 +26,7 @@
         </view>
         <view class="af-action af-action--quiet b3-on-call" bindtap="onCall" data-phone="{{profile.phone}}"><view class="af-action__face">{{profile.phone || '未填写电话'}}</view></view>
         <view class="badge-row">
-          <text class="badge level" style="background:{{profile.customerLevelColor}}">{{profile.customerLevel}}</text>
+          <text wx:if="{{profile.customerLevel}}" class="badge level" style="--identity-mark:{{profile.customerLevelColor}}">{{profile.customerLevel}}</text>
           <text class="badge act-{{profile.activityStatus}}">{{profile.activityText}}</text>
           <text class="badge {{profile.codEnabled ? 'cod-on' : 'cod-off'}}">{{profile.codEnabled ? '货到付款' : '未开通货到付款'}}</text>
         </view>
@@ -47,10 +47,11 @@
   </block>
 
     <!-- 2026-10-23：画像失败曾把成功资产一同隐藏；资产按独立权限/读取状态显示。 -->
-    <view class="section" wx:if="{{canViewAssets}}">
+    <view class="section {{barrelAccountMode ? 'barrel-account-focus' : ''}}" id="customer-barrel-account" wx:if="{{canViewAssets}}">
       <view class="section-title-row">
-        <view class="section-title no-mb">本站资产</view>
-        <text class="section-note" wx:if="{{!profile}}">客户编号：{{id}}</text>
+        <view class="section-title no-mb">{{barrelAccountMode ? '核对客户桶账' : '本站资产'}}</view>
+        <text class="barrel-account-customer" wx:if="{{barrelAccountMode && profile}}">{{profile.name}}</text>
+        <text class="section-note" wx:elif="{{!profile}}">客户编号：{{id}}</text>
         <text class="section-note">仅统计 {{assets && assets.stationName || '本水站'}}</text>
         <view class="af-entry b3-on-open-adjust" bindtap="onOpenAdjust"><view class="af-entry__body">资产调整</view><text class="af-entry__arrow" aria-hidden="true">›</text></view>
       </view>
@@ -64,6 +65,7 @@
 
       <block wx:elif="{{assets}}">
         <!-- 资产概览 -->
+        <block wx:if="{{!barrelAccountMode}}">
         <view class="metric-grid asset-grid">
           <view class="metric s-asset-physical">
             <text class="metric-value">{{assets.independentRights ? assets.actualBucketsDisplay : assets.heldBucketsDisplay}}</text>
@@ -100,22 +102,35 @@
             <text class="metric-label">资产合计</text>
           </view>
         </view>
+        </block>
+        <view class="barrel-review-metrics" wx:else>
+          <view class="barrel-review-balance {{assets.hasOwed ? 'barrel-review-owed' : ''}}">
+            <text class="barrel-review-label">本站当前欠桶</text>
+            <text class="barrel-review-number">{{assets.owedBucketsDisplay}}<text wx:if="{{assets.owedBucketsDisplay !== '待核实'}}"> 桶</text></text>
+          </view>
+          <view class="barrel-review-summary">
+            <text>{{assets.independentRights ? '实际在手' : '持有桶'}} {{assets.independentRights ? assets.actualBucketsDisplay : assets.heldBucketsDisplay}}</text>
+            <text>配送中 {{assets.inTransitBucketsDisplay}}</text>
+          </view>
+        </view>
 
         <!-- 空资产提示 -->
-        <view class="asset-empty" wx:if="{{assets.empty}}">
+        <view class="asset-empty" wx:if="{{barrelAccountMode && !assets.barrels.length}}">本站暂无水桶明细</view>
+        <view class="asset-empty" wx:elif="{{assets.empty}}">
           <text>该客户在本站暂无任何水桶、水票或押金</text>
         </view>
         <!-- 资产为空时「水桶明细」标题行不渲染，这里补一个入口：
              历史漏录的客户正是最需要「资产调整」补录的人，不能让他们无路可走 -->
-        <view class="af-entry b3-on-open-adjust" wx:if="{{assets.empty}}" bindtap="onOpenAdjust"><view class="af-entry__body"><text>历史漏录？去「资产调整」补录</text></view><text class="af-entry__arrow" aria-hidden="true">›</text></view>
+        <view class="af-entry b3-on-open-adjust" wx:if="{{!barrelAccountMode && assets.empty}}" bindtap="onOpenAdjust"><view class="af-entry__body"><text>历史漏录？去「资产调整」补录</text></view><text class="af-entry__arrow" aria-hidden="true">›</text></view>
 
-        <block wx:else>
+        <block wx:if="{{!assets.empty}}">
           <!-- 水桶明细 -->
-          <view class="sub-title-row" wx:if="{{assets.barrels.length}}">
+          <view class="asset-group asset-group-barrels" wx:if="{{assets.barrels.length}}">
+          <view class="sub-title-row">
             <text class="sub-title no-mb">水桶明细</text>
             <view class="link-row">
               <view class="af-entry b3-on-show-return-empty" bindtap="onShowReturnEmpty"><view class="af-entry__body">还空桶</view><text class="af-entry__arrow" aria-hidden="true">›</text></view>
-              <view class="af-entry b3-on-open-adjust" bindtap="onOpenAdjust"><view class="af-entry__body">资产调整</view><text class="af-entry__arrow" aria-hidden="true">›</text></view>
+              <view class="af-entry b3-on-open-adjust" wx:if="{{!barrelAccountMode}}" bindtap="onOpenAdjust"><view class="af-entry__body">资产调整</view><text class="af-entry__arrow" aria-hidden="true">›</text></view>
             </view>
           </view>
           <view class="asset-item" wx:for="{{assets.barrels}}" wx:key="productId">
@@ -130,9 +145,11 @@
               <text class="asset-item-sub {{item.overQty > 0 ? 'over-owed' : 'over-storage'}}" wx:if="{{item.hasOver}}">{{item.overText}}</text>
             </view>
           </view>
+          </view>
 
           <!-- 水票明细 -->
-          <view class="sub-title" wx:if="{{assets.tickets.length}}">水票明细</view>
+          <view class="asset-group" wx:if="{{!barrelAccountMode && assets.tickets.length}}">
+          <view class="sub-title">水票明细</view>
           <view class="asset-item" wx:for="{{assets.tickets}}" wx:key="productId">
             <view class="asset-item-main">
               <text class="asset-item-name">{{item.productName}}</text>
@@ -143,16 +160,19 @@
               <text class="asset-item-sub">¥{{item.unitPriceText}}/张 · 折算 ¥{{item.totalValueText}}</text>
             </view>
           </view>
+          </view>
 
           <!-- 资产流水 -->
-          <view class="sub-title" wx:if="{{assets.records.length}}">资产流水</view>
-          <view class="section-note" wx:if="{{assets.records.length}}">{{assets.recordsTruncated ? '仅显示最近 ' + assets.recordsLimit + ' 条，可能还有更早流水' : '已加载 ' + assets.records.length + ' 条资产流水'}}。购票收款可在「收款确认 → 水票购买收款历史」查询。</view>
+          <view class="asset-group" wx:if="{{barrelAccountMode ? assets.barrelRecords.length : assets.records.length}}">
+          <view class="sub-title">{{barrelAccountMode ? '水桶流水' : '资产流水'}}</view>
+          <view class="section-note" wx:if="{{barrelAccountMode && assets.recordsTruncated}}">较早流水可能未显示</view>
+          <view class="section-note" wx:elif="{{!barrelAccountMode}}">{{assets.recordsTruncated ? '仅显示最近 ' + assets.recordsLimit + ' 条，可能还有更早流水' : '已加载 ' + assets.records.length + ' 条资产流水'}}。购票收款可在「收款确认 → 水票购买收款历史」查询。</view>
           <view class="record-item"
-                wx:for="{{recordsExpanded ? assets.records : assets.recordsPreview}}"
+                wx:for="{{barrelAccountMode ? (recordsExpanded ? assets.barrelRecords : assets.barrelRecordsPreview) : (recordsExpanded ? assets.records : assets.recordsPreview)}}"
                 wx:key="idx">
             <view class="record-left">
               <view class="record-line1">
-                <text class="record-cat {{item.category === 'BARREL' ? 'cat-barrel' : (item.category === 'TICKET' ? 'cat-ticket' : 'cat-deposit')}}">{{item.categoryText}}</text>
+                <text wx:if="{{!barrelAccountMode}}" class="record-cat {{item.category === 'BARREL' ? 'cat-barrel' : (item.category === 'TICKET' ? 'cat-ticket' : 'cat-deposit')}}">{{item.categoryText}}</text>
                 <text class="record-type">{{item.typeText}}</text>
               </view>
               <text class="record-meta">{{item.timeText}}<text wx:if="{{item.productName}}"> · {{item.productName}}</text><text wx:if="{{item.orderId}}"> · 订单#{{item.orderId}}</text></text>
@@ -163,12 +183,14 @@
               <text class="record-status" wx:if="{{item.statusText}}">{{item.statusText}}</text>
             </view>
           </view>
-          <view class="af-action af-action--quiet b3-on-toggle-records" wx:if="{{assets.hasMoreRecords}}" bindtap="onToggleRecords"><view class="af-action__face"><text>{{recordsExpanded ? '收起' : '展开已加载 ' + assets.records.length + ' 条'}}</text></view></view>
+          <view class="af-action af-action--quiet b3-on-toggle-records" wx:if="{{barrelAccountMode ? assets.hasMoreBarrelRecords : assets.hasMoreRecords}}" bindtap="onToggleRecords"><view class="af-action__face"><text>{{recordsExpanded ? '收起' : '展开已加载 ' + (barrelAccountMode ? assets.barrelRecords.length : assets.records.length) + ' 条'}}</text></view></view>
+          </view>
         </block>
       </block>
+      <button class="af-action af-action--quiet af-action--block barrel-review-full" wx:if="{{barrelAccountMode}}" bindtap="onShowFullCustomer">查看完整客户详情 ›</button>
     </view>
 
-  <block wx:if="{{!loading && profile}}">
+  <block wx:if="{{!barrelAccountMode && !loading && profile}}">
     <view class="section">
       <view class="section-title-row consumption-toggle b3-disclosure" bindtap="onToggleConsumption"><text class="section-title no-mb">消费概览</text><text>{{consumptionExpanded ? '收起' : '展开'}}</text></view>
       <view wx:if="{{consumptionExpanded}}">
@@ -297,7 +319,7 @@
           <text class="label">货到付款</text>
           <text class="hint">开通后该客户在本站下单可选择货到付款</text>
         </view>
-        <switch checked="{{profile.codEnabled}}" bindchange="onToggleCod" color="#409EFF" disabled="{{saving}}" />
+        <switch checked="{{profile.codEnabled}}" bindchange="onToggleCod" color="{{appearance === 'dark' ? '#23594b' : '#244d69'}}" disabled="{{saving}}" />
       </view>
     </view>
 
@@ -317,7 +339,7 @@
     "这个客户的情况"。入口按钮已统一改成「详情」（customers/index 与 staff/index），
     空态跟着说人话；判定条件（`!loading && !profile`）一个字没动。
   -->
-  <view class="empty" wx:if="{{!loading && !error && !profile}}"><text>暂无该客户资料</text></view>
+  <view class="empty" wx:if="{{!barrelAccountMode && !loading && !error && !profile}}"><text>暂无该客户资料</text></view>
 
   <!-- ============ 纯还桶弹窗：只冲减 over，不扣权益、不退款 ============ -->
   <view class="modal-mask" wx:if="{{showReturnEmpty}}" bindtap="onCloseReturnEmpty"></view>
@@ -346,4 +368,4 @@
     </view>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

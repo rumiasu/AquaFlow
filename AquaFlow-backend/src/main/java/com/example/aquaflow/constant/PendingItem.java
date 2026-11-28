@@ -56,7 +56,7 @@ public enum PendingItem {
      * 只留在后端与设计文档里，不下发给用户。</p>
      */
     DIRECTED_INCOMING("directedIncoming", "指定外派待确认", Level.P0),
-    /** 客户已提交退桶申请、等站长确认收桶（{@code barrel_record.status = 1}）。 */
+    /** 客户已提交退桶申请，等待站长批准。 */
     BARREL_RETURN("barrelReturn", "待审退桶", Level.P0),
     /*
      * [2026-09-27 决定：**不做成本目录里的一条**] 原计划加 `DISPATCH_STALE("dispatchStale", "外派久未接单")`
@@ -81,6 +81,10 @@ public enum PendingItem {
     STAFF_BINDING("staffBinding", "员工绑定申请", Level.P1),
     /** 企业身份待审；平台总开关关着时后端返回空列表 → 自然为 0、前端不显示。 */
     ENTERPRISE_APPLY("enterpriseApply", "企业身份待审", Level.P1),
+    /** 已提交、等待本站核对的历史资产认领。 */
+    HISTORICAL_ASSET_CLAIM("assetClaim", "历史资产认领待核对", Level.P1),
+    /** 已完成必要确认的退桶交接，以及沿原流程待收桶的历史申请。 */
+    RETURN_HANDOVER("returnHandover", "退桶待交接", Level.P1),
     /** 已生成但还没确认的配送员工资结算单。 */
     DRAFT_PAYROLL("draftPayroll", "待确认结算单", Level.P1),
     /**

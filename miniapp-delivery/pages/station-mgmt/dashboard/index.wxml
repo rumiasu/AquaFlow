@@ -1,4 +1,9 @@
-<view class="page">
+<view class="approved-ui page spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-dispatch">
+  <view class="approved-dashboard-amount" wx:if="{{!loading && report}}">
+    <view><text>{{report.paymentMetric.label}}</text><text class="approved-dashboard-value">{{report.paymentMetric.valueText}}</text><text class="approved-dashboard-comparison" wx:if="{{report.paymentMetric.deltaText}}">{{report.paymentMetric.deltaText}}</text></view>
+    <image wx:if="{{!dashboardArtFailed}}" class="dashboard-water-art" src="/assets/ui/commercial/dashboard-water.png" mode="aspectFit" aria-hidden="true" binderror="onDashboardArtError" />
+    <view wx:else class="dashboard-water-art" aria-hidden="true"><icon name="bill" variant="duotone" size="46px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" /></view>
+  </view>
   <!-- 时间范围切换 -->
   <view class="range-bar">
     <view class="af-choice b3-on-range-change {{range === item.key ? 'af-choice--selected' : ''}}"
@@ -25,21 +30,20 @@
     <view class="section">
       <view class="section-head">
         <view class="section-title">{{report.label}}经营指标</view>
-        <text class="section-note">{{report.comparisonNote}}</text>
+        <text class="section-note">{{report.comparisonNote}}{{report.allComparisonsPending ? ' · 数据待核实' : ''}}</text>
       </view>
       <view class="metric-grid">
-        <view class="metric-card {{item.key === 'grossAmount' || item.key === 'paidAmount' ? 's-money-metric' : (item.key === 'deliveryBucketQty' ? 's-physical-metric' : 's-neutral-metric')}}" wx:for="{{report.metricCards}}" wx:key="key">
+        <view class="metric-card {{item.key === 'grossAmount' ? 's-money-metric' : (item.key === 'deliveryBucketQty' ? 's-physical-metric' : 's-neutral-metric')}}" wx:for="{{report.primaryMetrics}}" wx:key="key">
           <text class="metric-value">{{item.valueText}}</text>
           <text class="metric-label">{{item.label}}</text>
-          <view wx:if="{{item.showComparison}}" class="delta {{item.deltaDir}} {{item.good === true ? 'good' : (item.good === false ? 'bad' : '')}}">
+          <view wx:if="{{item.deltaText}}" class="delta {{item.deltaDir}} {{item.good === true ? 'good' : (item.good === false ? 'bad' : '')}}">
             <text class="delta-arrow" wx:if="{{item.deltaDir === 'up'}}"></text>
             <text class="delta-arrow" wx:elif="{{item.deltaDir === 'down'}}"></text>
-            <text class="delta-arrow" wx:else>—</text>
             <text class="delta-text">{{item.deltaText}}</text>
           </view>
           <!-- 2026-11-09：比较期间在区块标题说明一次，各指标只保留对应基准值。 -->
-          <text wx:if="{{item.showComparison}}" class="delta-prev">{{item.previousText}}</text>
-          <text wx:elif="{{item.comparisonPending}}" class="delta-prev">对比待核实</text>
+          <text wx:if="{{item.hasPrevious}}" class="delta-prev">{{item.previousText}}{{item.deltaText ? '' : ' · 变动待核实'}}</text>
+          <text wx:elif="{{item.comparisonPending && !report.allComparisonsPending}}" class="delta-prev">对比待核实</text>
         </view>
       </view>
       <!-- 2026-11-09：指标名称已经区分订单金额与收款；口径说明按需查看，不常驻重复警告。 -->
@@ -55,7 +59,7 @@
 
     <!-- 空数据提示 -->
     <view class="section" wx:if="{{!report.hasData}}">
-      <view class="care-empty"><icon name="order" size="28px" color="#8391A2" /><text class="care-title">{{report.emptyTitle}}</text><text class="care-note">{{report.emptyCare}}</text></view>
+      <view class="care-empty"><icon name="order" size="28px" color="{{appearance === 'dark' ? '#c1d5c9' : '#515e65'}}" /><text class="care-title">{{report.emptyTitle}}</text><text class="care-note">{{report.emptyCare}}</text></view>
     </view>
 
     <!-- 趋势图 -->
@@ -63,15 +67,21 @@
       <view class="section-head">
         <view class="section-title">{{trendTitle}}</view>
         <view class="metric-switch" wx:if="{{metricSwitchable}}">
+          <view class="af-choice b3-on-metric-change {{trendMetric === 'buckets' ? 'af-choice--selected' : ''}}" bindtap="onMetricChange" data-key="buckets"><view class="af-choice__face">桶数</view></view>
           <view class="af-choice b3-on-metric-change {{trendMetric === 'orders' ? 'af-choice--selected' : ''}}" bindtap="onMetricChange" data-key="orders"><view class="af-choice__face">单量</view></view>
           <view class="af-choice b3-on-metric-change {{trendMetric === 'amount' ? 'af-choice--selected' : ''}}" bindtap="onMetricChange" data-key="amount"><view class="af-choice__face">金额</view></view>
         </view>
       </view>
-      <canvas type="2d" id="trendCanvas" class="chart-canvas trend"></canvas>
+      <text wx:if="{{trendChart.hasValues}}" class="section-note">{{trendUnit}}</text>
+      <canvas wx:if="{{trendChart.hasValues}}" type="2d" id="trendCanvas" class="chart-canvas trend"></canvas>
+      <text wx:if="{{trendChart.hasUnknown}}" class="section-note">{{trendChart.hasValues ? '空缺时段桶数待核实' : '所选时段桶数待核实'}}</text>
     </view>
 
     <button class="af-action af-action--quiet b3-on-toggle-analysis" bindtap="onToggleAnalysis" wx:if="{{report.hasData}}" hover-class="af-action--pressed"><view class="af-action__face">{{analysisExpanded ? '收起详细分析' : '查看状态、收款方式与排行'}}</view></button>
     <block wx:if="{{analysisExpanded}}">
+    <view class="section metric-grid">
+      <view class="metric-card" wx:for="{{report.secondaryMetrics}}" wx:key="key"><text class="metric-value">{{item.valueText}}</text><text class="metric-label">{{item.label}}</text><text class="delta-prev" wx:if="{{item.deltaText}}">{{item.deltaText}}</text></view>
+    </view>
     <!-- 订单状态分布 + 支付方式 -->
     <view class="two-col" wx:if="{{report.hasData}}">
       <view class="section col">
@@ -171,4 +181,4 @@
     -->
   </block>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

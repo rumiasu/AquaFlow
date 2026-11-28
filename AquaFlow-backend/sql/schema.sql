@@ -347,7 +347,11 @@ CREATE TABLE IF NOT EXISTS `inventory` (
   `quantity` int NOT NULL DEFAULT '0' COMMENT '在库实物数量（≠可用量！可用量 = 本列 − inventory_reservation 里本站该商品活跃凭据的 reserved_qty 之和，见 v63 与 docs/design/28）',
   `enabled` int NOT NULL DEFAULT '1',
   `sale_price` decimal(10,2) DEFAULT NULL COMMENT '本站售价; NULL=回落 product.price(通用库参考价)。计价唯一入口 util/PriceUtil#calcUnitPrice',
-  `promotion_price` decimal(10,2) DEFAULT NULL COMMENT '本站零售促销价，NULL表示未促销',
+  `promotion_price` decimal(10,2) DEFAULT NULL COMMENT '原本站单件直降活动价',
+  `promotion_tiers_json` json DEFAULT NULL COMMENT '本站按销售件数计算的零售单价档位',
+  `promotion_group_id` varchar(36) DEFAULT NULL COMMENT '本站自选混款活动编号',
+  `promotion_group_name` varchar(100) DEFAULT NULL COMMENT '混款活动名称',
+  `group_promotion_tiers_json` json DEFAULT NULL COMMENT '本款在混款活动中的阶梯单价',
   `station_product_name` varchar(100) DEFAULT NULL COMMENT '本站商品名称覆盖，NULL使用商品库名称',
   `station_product_spec` varchar(100) DEFAULT NULL COMMENT '本站商品规格覆盖，NULL使用商品库规格',
   `pricing_confirmed` tinyint NOT NULL DEFAULT '0' COMMENT '本站定价成功确认：0未知/未确认，1已确认',
@@ -581,6 +585,20 @@ CREATE TABLE IF NOT EXISTS `orders` (
   CONSTRAINT `fk_orders_customer` FOREIGN KEY (`customer_id`) REFERENCES `customer` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单表';
 -- v73 技术请求封锁永久保留；与 payment_record 编号采用同一排序规则。
+CREATE TABLE IF NOT EXISTS ticket_group_item (
+  payment_id BIGINT NOT NULL,
+  product_id BIGINT NOT NULL,
+  group_id VARCHAR(64) NOT NULL,
+  group_name VARCHAR(120) NOT NULL,
+  product_name VARCHAR(255) NOT NULL,
+  min_qty INT NOT NULL,
+  quantity INT NOT NULL,
+  unit_price DECIMAL(10,2) NOT NULL,
+  refunded_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+  credited_at DATETIME NULL,
+  PRIMARY KEY (payment_id, product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS ticket_purchase_fence (
   customer_id BIGINT NOT NULL,
   idempotency_key VARCHAR(64) NOT NULL,
@@ -1632,3 +1650,20 @@ INSERT INTO product_image_library (image_key,label,brand,image_ref,source_kind,s
   ('pulisi-spring-photo','普利思 · 天然泉水','普利思','catalog-sample-20261023-pulisi-spring-f576447ab103.png','manufacturer','https://www.pulisi.com/product/130.html',1,30),
   ('pulisi-mineral-photo','普利思 · 天然矿泉水','普利思','catalog-sample-20261023-pulisi-mineral-cef12b0ef29a.png','manufacturer','https://www.pulisi.com/product/129.html',1,40)
 ON DUPLICATE KEY UPDATE image_key = product_image_library.image_key;
+
+CREATE TABLE IF NOT EXISTS trial_registered_account (
+  account VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  password_hash VARCHAR(60) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_type VARCHAR(8) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id BIGINT NOT NULL,
+  station_id BIGINT DEFAULT NULL,
+  invite_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (account),
+  UNIQUE KEY uk_trial_registered_identity (user_type, user_id),
+  UNIQUE KEY uk_trial_registered_invite (invite_hash),
+  CONSTRAINT chk_trial_registered_role CHECK (
+    (user_type = 'customer' AND station_id IS NULL)
+    OR (user_type = 'staff' AND station_id IS NOT NULL AND station_id > 0)
+  )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

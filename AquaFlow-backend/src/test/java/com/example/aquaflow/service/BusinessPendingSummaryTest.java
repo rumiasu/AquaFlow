@@ -4,6 +4,7 @@ import com.example.aquaflow.aspect.RequireRoleAspect;
 import com.example.aquaflow.constant.PendingItem;
 import com.example.aquaflow.controller.ManagerPendingSummaryController;
 import com.example.aquaflow.entity.BarrelRecord;
+import com.example.aquaflow.entity.CustomerEnterpriseApply;
 import com.example.aquaflow.exception.BusinessException;
 import com.example.aquaflow.mapper.*;
 import com.example.aquaflow.util.AuthContext;
@@ -27,12 +28,13 @@ class BusinessPendingSummaryTest {
 
     BusinessPendingSummaryTest() {
         ReflectionTestUtils.setField(service, "mapper", mapper);
+        ReflectionTestUtils.setField(service, "barrelRecords", mock(BarrelRecordMapper.class));
         ReflectionTestUtils.setField(service, "policy", policy);
         ReflectionTestUtils.setField(service, "approvedReturns", returns);
         ReflectionTestUtils.setField(service, "barrelLedger", ledger);
         ReflectionTestUtils.setField(service, "displayNames", mock(RecordDisplayNameService.class));
         when(policy.hasSchema()).thenReturn(true);
-        when(mapper.countWaitingReturns(anyLong())).thenReturn(Map.of("returnsTotal", 1, "returnRefund", 1));
+        when(mapper.countWaitingReturns(anyLong())).thenReturn(Map.of("returnsTotal", 1, "barrelReturn", 0, "returnHandover", 0, "returnRefund", 1));
         when(mapper.countWaitingRecoveries(anyLong())).thenReturn(Map.of("recoverySend", 2, "recoveryReceive", 3));
         when(mapper.countWaitingBarrels(anyLong())).thenReturn(Map.of("barrelHandover", 4, "barrelDispute", 5));
     }
@@ -99,8 +101,8 @@ class BusinessPendingSummaryTest {
         ReflectionTestUtils.setField(c, "orderMapper", mock(OrderMapper.class));
         ReflectionTestUtils.setField(c, "paymentRecordMapper", mock(PaymentRecordMapper.class));
         ReflectionTestUtils.setField(c, "staffStationApplicationMapper", mock(StaffStationApplicationMapper.class));
-        ReflectionTestUtils.setField(c, "customerEnterpriseApplyMapper", mock(CustomerEnterpriseApplyMapper.class));
-        ReflectionTestUtils.setField(c, "barrelRecordMapper", mock(BarrelRecordMapper.class));
+        ReflectionTestUtils.setField(c, "enterpriseIdentityService", mock(EnterpriseIdentityService.class));
+        ReflectionTestUtils.setField(c, "historicalAssetClaimService", mock(HistoricalAssetClaimService.class));
         ReflectionTestUtils.setField(c, "staffPayrollMapper", mock(StaffPayrollMapper.class));
         ReflectionTestUtils.setField(c, "alertLogMapper", mock(AlertLogMapper.class));
         ReflectionTestUtils.setField(c, "grossProfitMapper", mock(GrossProfitMapper.class));
@@ -114,6 +116,21 @@ class BusinessPendingSummaryTest {
     }
     private Map<String,Object> item(Map<String,Object> data, String key) {
         return ((List<Map<String,Object>>) data.get("items")).stream().filter(r -> key.equals(r.get("key"))).findFirst().orElseThrow();
+    }
+
+    @Test void enterpriseCountUsesTheSameFeatureGateAndStationAsReview() {
+        AuthContext.set(new AuthContext.AuthUser(9L, "staff", "STATION_MANAGER", 1L));
+        var c = controller();
+        var enterprise = mock(EnterpriseIdentityService.class);
+        ReflectionTestUtils.setField(c, "enterpriseIdentityService", enterprise);
+        when(enterprise.listPending(1L)).thenReturn(List.of(new CustomerEnterpriseApply()));
+
+        assertEquals(0, item(c.summary().getData(), "enterpriseApply").get("count"));
+        verify(enterprise, never()).listPending(anyLong());
+
+        when(enterprise.isEnabled()).thenReturn(true);
+        assertEquals(1, item(c.summary().getData(), "enterpriseApply").get("count"));
+        verify(enterprise).listPending(1L);
     }
 
     @Test void controllerPreservesOverridesAndP0NonzeroItemSemantics() {

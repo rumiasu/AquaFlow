@@ -1,30 +1,28 @@
+<import src="../../templates/colleague-picker.wxml" />
 <import src="../../templates/station-navbar.wxml" />
 
-<view class="container custom-tabbar-page b2-page b2-d08">
+<view class="delivery-ref approved-ui container custom-tabbar-page b2-page b2-d08 spring-ui spring-work {{appearance === 'dark' ? 'spring-night' : ''}}">
   <!--
     自绘导航栏（b 方案）：**水站营业状态就在「配送」字样的左边** ——
     配送员接单前第一眼看到"今天休息 / 配送延迟"。结构与尺寸见共用件
     templates/station-navbar.wxml（样式 styles/station-navbar.wxss，数据与方法 behaviors/stationNavbar.js）。
   -->
   <template is="stationNavbar"
-            data="{{title: '配送', statusBarHeight: statusBarHeight, navBarHeight: navBarHeight, navTitleRight: navTitleRight, navTitleLeft: navTitleLeft, navLeftMax: navLeftMax, stationStatusText: stationStatusText, stationStatusNote: stationStatusNote, stationStatusHint: stationStatusHint, stationStatusError: stationStatusError, stationPendingCount: stationPendingCount, rightPad: true, stationPanelShow: stationPanelShow, stationPanelLoading: stationPanelLoading, stationPanelItems: stationPanelItems, stationPanelPending: stationPanelPending, stationPanelDone: stationPanelDone, stationPanelShowAll: stationPanelShowAll, stationPanelSummary: stationPanelSummary, stationPanelOnlineHint: stationPanelOnlineHint, stationPanelError: stationPanelError, stationPanelReadReady: stationPanelReadReady, stationPanelRefreshing: stationPanelRefreshing}}" />
+            data="{{title: '配送', statusBarHeight: statusBarHeight, navBarHeight: navBarHeight, navTitleRight: navTitleRight, navTitleLeft: navTitleLeft, navLeftMax: navLeftMax, stationStatusText: (isManager || stationOperatingStatus !== 1 || stationStatusText === '已停业' || (stationDeliveryHours && !stationDeliveryHours.openNow)) ? stationStatusText : '', stationDeliveryHours: stationDeliveryHours, stationStatusNote: stationStatusNote, stationStatusHint: stationStatusHint, stationStatusError: stationStatusError, stationPendingCount: stationPendingCount, rightPad: true, stationPanelShow: stationPanelShow, stationPanelNext: stationPanelNext, setupRequiredPending: setupRequiredPending, stationOperatingStatus: stationOperatingStatus, stationPanelLoading: stationPanelLoading, stationPanelItems: stationPanelItems, stationPanelPending: stationPanelPending, stationPanelDone: stationPanelDone, stationPanelShowAll: stationPanelShowAll, stationPanelSummary: stationPanelSummary, stationPanelOnlineHint: stationPanelOnlineHint, stationPanelError: stationPanelError, stationPanelReadReady: stationPanelReadReady, stationPanelRefreshing: stationPanelRefreshing}}" />
 
   <!--
     [2026-09-20 真机联调] 部分列表接口失败时的显式提示。
     没有它的话，后端没起 / 换了网时配送员看到的只是几个空白列表，会读成「今天没有单」；
     失败与"确实没单"必须能区分（AGENTS §8.17 / §8.22）。loadError 为空串时整块不渲染。
   -->
-  <!-- 2026-10-14：配送角色标题不能代替具体站名；仅显示已核对的当前绑定站。 -->
-
   <view wx:if="{{isManager}}">
     <view class="setup-launch-entry" wx:if="{{stationOperatingStatus === 3}}" bindtap="openStationPanel">
       <text class="setup-launch-dot"></text><view class="setup-launch-main"><text>{{setupProgressKnown ? (setupRequiredPending > 0 ? '还需完成 ' + setupRequiredPending + ' 项必填' : '已具备上线条件') : '上线准备待核实'}}</text><text class="setup-launch-state">{{stationStatusText || '营业状态待核实'}}</text></view><text>查看 ›</text>
     </view>
   </view>
   <view class="delivery-launch-state" wx:elif="{{stationOperatingStatus === 3}}"><text>本站{{stationStatusText}}</text><text>请联系站长完成上线准备；已接配送任务仍可处理。</text></view>
-  <view class="delivery-launch-state" wx:elif="{{stationOperatingStatus == null}}"><text>营业状态待核实</text><text>可重新进入配送页核对，已接任务仍可处理。</text></view>
+  <view class="delivery-launch-state" wx:elif="{{stationStatusError}}"><text>营业状态暂未读到，已接订单可继续配送。</text></view>
 
-  <view class="home-station-identity"><text class="home-station-name">{{homeStationLabel}}</text><text wx:if="{{homeRoleLabel}}" class="home-role-chip home-role-{{isManager ? 'manager' : 'delivery'}}">{{homeRoleLabel}}</text></view>
   <view class="home-read-feedback" wx:if="{{loadError || (!loading && !readReady.unpaid)}}">
     <view class="home-read-feedback-copy">
       <text class="home-read-feedback-title">{{loadError || '待收款记录暂未加载'}}</text>
@@ -32,7 +30,6 @@
     </view>
     <button bindtap="onRetryVisibleData" loading="{{loading}}" disabled="{{loading}}" class="af-action af-action--quiet"><view class="af-action__face">重新加载</view></button>
   </view>
-  <button wx:if="{{deliveredUnpaidOrders.length > 0}}" bindtap="onShowUnpaidRecords" class="af-action af-action--quiet"><view class="af-action__face">已送达待收款 {{deliveredUnpaidOrders.length}} 单 · 查看收款记录 ›</view></button>
   <view class="collection-recovery" wx:if="{{collectionVerifiedText}}"><text>{{collectionVerifiedText}}</text></view>
   <button wx:if="{{collectionRecoveryItems.length}}" bindtap="onToggleRecovery" class="af-action af-action--quiet"><view class="af-action__face">{{collectionRecoveryItems.length}} 项操作待核对 · {{recoveryExpanded ? '收起' : '查看'}}</view></button>
   <view class="collection-recovery" wx:if="{{recoveryExpanded}}" wx:for="{{collectionRecoveryItems}}" wx:key="id">
@@ -69,7 +66,10 @@
   <!-- 待配送列表（站长分配给我、以及全站还没派出去的单；还没点「接单配送」）。
        §4 的字段顺序：小区/街道与楼栋门牌 → 楼层/电梯（知道才显示）→ 本单商品与数量
        → 「需收 / 已付 ¥X」→ 联系人 → 主动作；订单号留在卡头当次要信息（报问题用）。 -->
+  <button wx:if="{{deliveredUnpaidOrders.length > 0}}" bindtap="onShowUnpaidRecords" class="af-action af-action--quiet ref-unpaid-banner"><view class="af-action__face"><text>已送达待收款 {{deliveredUnpaidOrders.length}} 单</text><text>查看收款记录 ›</text></view></button>
   <view class="order-list" wx:if="{{activeTab === 'assigned'}}">
+    <button wx:if="{{lastAcceptedId}}" class="af-action af-action--secondary" bindtap="onGoAcceptedTask">去送刚接的单 ›</button>
+    <view wx:if="{{waitingReadFailed}}" class="load-error"><text>新任务暂未读取</text><button class="af-action af-action--quiet" bindtap="onRetryVisibleData">重新读取</button></view>
     <!--
       「转给我的单」（[2026-09-27] 产品裁定：**转单必须双方同意**）。
       ⚠️ 为什么放在这里而不是单开一个页签：转单只有一种终态 —— 同意后它**就是我的待配送单**，
@@ -99,100 +99,119 @@
         <text class="pay-amount {{item.isUnpaid ? 'pay-need' : ''}}">{{item.amountText}}</text>
       </view>
       <view class="contact-row">
-        <text class="customer-name">{{item.customerName || item.receiverName}}</text>
+        <text class="customer-name">{{item.contactName}}</text>
         <view wx:if="{{item.receiverPhone || item.customerPhone}}"
-              catchtap="onCallCustomer" data-phone="{{item.receiverPhone || item.customerPhone}}" class="af-action af-action--quiet b2-phone-tool"><icon class="phone-tool-icon" name="phone" size="18px" color="#5D6B7D" /><text class="phone-tool-label">联系</text><text class="phone-tool-number">{{item.receiverPhone || item.customerPhone}}</text></view>
+              catchtap="onCallCustomer" data-phone="{{item.receiverPhone || item.customerPhone}}" class="af-action af-action--quiet b2-phone-tool"><icon class="phone-tool-icon" name="phone" size="18px" color="{{appearance === 'dark' ? '#A2E6CE' : '#515E65'}}" /><text class="phone-tool-label">联系</text><text class="phone-tool-number">{{item.receiverPhone || item.customerPhone}}</text></view>
       </view>
       <view class="card-actions">
-        <button catchtap="onAcceptTransfer" data-id="{{item.id}}" disabled="{{loading || !readReady.transfers}}" class="af-action af-action--primary">同意，我来送</button>
-        <button catchtap="onRejectTransfer" data-id="{{item.id}}" disabled="{{loading || !readReady.transfers}}" class="af-action af-action--secondary">不接受</button>
+        <button catchtap="onAcceptTransfer" data-id="{{item.id}}" disabled="{{!readReady.transfers}}" class="af-action af-action--primary">同意，我来送</button>
+        <button catchtap="onRejectTransfer" data-id="{{item.id}}" disabled="{{!readReady.transfers}}" class="af-action af-action--secondary">不接受</button>
       </view>
     </view>
-    <view class="order-card" wx:for="{{assignedOrders}}" wx:key="id" data-id="{{item.id}}" bindtap="onOrderTap">
-      <view class="card-header">
-        <view class="tag-row">
-          <text class="status-tag status-pending">待配送</text>
-          <text class="aux-tag {{item.assignmentLabel === '派给我' ? 'aux-target' : 'aux-offline'}}" wx:if="{{isManager}}">{{item.assignmentLabel}}</text>
+    <view class="order-card task-ticket {{focusedTaskId === item.id || (focusedTaskId == null && index === 0) ? 'task-ticket-open' : ''}}" wx:for="{{assignedOrders}}" wx:key="id" data-id="{{item.id}}" bindtap="onOrderTap">
+      <view class="task-stop">
+        <view class="stop-pin" aria-hidden="true"><view></view></view>
+        <view class="task-destination">
+          <text class="address-text">{{item.addressText}}</text>
+          <view class="ref-task-chips" wx:if="{{item.floorText || item.deliveryDeadlineText}}">
+            <text class="task-floor" wx:if="{{item.floorText}}">{{item.floorText}}</text>
+            <text class="task-deadline" wx:if="{{item.deliveryDeadlineText}}">最迟送达 {{item.deliveryDeadlineText}}</text>
+          </view>
         </view>
-        <text class="order-id">#{{item.id}}</text>
+        <text class="task-chevron" aria-hidden="true">›</text>
       </view>
-      <view class="address-info">
-        <text class="address-text">{{item.addressText}}</text>
+      <view class="task-timing" wx:if="{{isManager}}">
+        <text class="aux-tag aux-target">{{item.assignmentLabel}}</text>
       </view>
-      <!-- 楼层/电梯：出车前就知道要不要上楼（文案按三态算好，不确定时整行不显示） -->
-      <view class="address-info" wx:if="{{item.floorText}}">
-        <text class="address-text floor-text">当前地址信息：{{item.floorText}}</text>
-      </view>
-      <view class="product-info">
-        <text class="product-name">{{item.itemSummaryText}}</text>
-        <text class="product-qty" wx:if="{{item.itemMetaText}}">{{item.itemMetaText}}</text>
-      </view>
-      <view class="pay-line">
-        <text class="pay-label {{item.isUnpaid ? 'pay-need' : ''}}">{{item.payLabel}}</text>
-        <text class="pay-amount {{item.isUnpaid ? 'pay-need' : ''}}">{{item.amountText}}</text>
-      </view>
-      <view class="contact-row">
-        <text class="customer-name">{{item.customerName || item.receiverName}}</text>
-        <view wx:if="{{item.receiverPhone || item.customerPhone}}"
-              catchtap="onCallCustomer" data-phone="{{item.receiverPhone || item.customerPhone}}" class="af-action af-action--quiet b2-phone-tool"><icon class="phone-tool-icon" name="phone" size="18px" color="#5D6B7D" /><text class="phone-tool-label">联系</text><text class="phone-tool-number">{{item.receiverPhone || item.customerPhone}}</text></view>
+      <view class="ref-task-manifest">
+        <view class="product-info">
+          <text class="product-name">{{item.itemSummaryText}}</text>
+          <text class="product-qty" wx:if="{{item.itemMetaText}}">{{item.itemMetaText}}</text>
+        </view>
+        <view class="pay-line">
+          <text class="pay-label {{item.isUnpaid ? 'pay-need' : ''}}">{{item.payLabel}}</text>
+          <text class="pay-amount {{item.isUnpaid ? 'pay-need' : ''}}">{{item.amountText}}</text>
+        </view>
       </view>
       <view class="customer-note-preview" wx:if="{{item.customerNotePreview}}">备注：{{item.customerNotePreview}}</view>
-      <view class="card-actions">
-        <button catchtap="onNavigateOrder" data-id="{{item.id}}" data-field="assignedOrders" disabled="{{loading || !readReady.assignedActions}}" class="af-action af-action--secondary">导航</button>
-        <button catchtap="onAcceptOrder" data-id="{{item.id}}" disabled="{{loading || !readReady.assignedActions}}" class="af-action af-action--primary">接单配送</button>
+      <button wx:if="{{!(focusedTaskId === item.id || (focusedTaskId == null && index === 0))}}" class="af-action af-action--quiet task-expand" catchtap="onFocusTask" data-id="{{item.id}}"><text class="af-action__face">办理这单 ›</text></button>
+      <block wx:else>
+      <view class="contact-row">
+        <text class="customer-name">{{item.contactName}}</text>
+        <view wx:if="{{item.receiverPhone || item.customerPhone}}"
+              catchtap="onCallCustomer" data-phone="{{item.receiverPhone || item.customerPhone}}" class="af-action af-action--quiet b2-phone-tool"><icon class="phone-tool-icon" name="phone" size="18px" color="{{appearance === 'dark' ? '#A2E6CE' : '#515E65'}}" /><text class="phone-tool-label">联系</text><text class="phone-tool-number">{{item.receiverPhone || item.customerPhone}}</text></view>
       </view>
+      <view class="card-actions">
+        <button catchtap="onNavigateOrder" data-id="{{item.id}}" data-field="assignedOrders" disabled="{{!readReady.assignedActions}}" class="af-action af-action--secondary">导航</button>
+        <button catchtap="onAcceptOrder" data-id="{{item.id}}" disabled="{{!readReady.assignedActions}}" class="af-action af-action--primary">接单配送</button>
+      </view>
+      </block>
     </view>
     <view class="empty-state" wx:if="{{!loading && readReady.assigned && assignedOrders.length === 0 && readReady.transfers && incomingTransfers.length === 0}}">
       <!-- [2026-09-26] 配送员看不到"本站还没派出去的单"（产品裁定：未分配的不该出现在配送员面前），
            所以空态要说清"等站长派单"，否则他会以为自己今天真的没活干。 -->
-      <icon name="order" size="28px" color="#8391A2" />
+      <icon name="order" size="28px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" />
       <text class="empty-text" wx:if="{{onlyAssigned}}">还没有派给你的单，等站长分配</text>
       <text class="empty-text" wx:else>暂无待配送订单</text>
-      <text class="care-note" wx:if="{{readReady.unpaid && deliveredUnpaidOrders.length === 0}}">有新任务时可下拉刷新。</text>
+      <text class="care-note" wx:if="{{!onlyAssigned && readReady.unpaid && deliveredUnpaidOrders.length === 0}}">可下拉刷新</text>
     </view>
   </view>
 
   <!-- 配送中列表 -->
   <view class="order-list" wx:elif="{{activeTab === 'delivering'}}">
-    <view class="order-card" wx:for="{{deliveringOrders}}" wx:key="id" data-id="{{item.id}}" bindtap="onOrderTap">
-      <view class="card-header">
-        <view class="tag-row">
-          <text class="status-tag status-delivering">配送中</text>
-          <text class="aux-tag aux-offline" wx:if="{{item.isOffline}}">线下</text>
+    <view class="trip-load" wx:if="{{onlyAssigned && readReady.delivering && deliveringOrders.length}}">
+      <button class="af-action af-action--secondary" bindtap="onToggleTrip" aria-expanded="{{tripOpen}}">这趟带什么{{tripOpen ? ' · 收起' : ''}}</button>
+      <block wx:if="{{tripOpen}}">
+        <checkbox-group bindchange="onSelectTrip" aria-label="选择这趟要送的订单">
+          <label class="trip-stop" wx:for="{{tripChoices}}" wx:key="id"><checkbox value="{{item.id}}" checked="{{item.checked}}" />{{item.address}}</label>
+        </checkbox-group>
+        <text wx:if="{{!tripSelectedIds.length}}" class="trip-hint">勾选这趟要送的订单</text>
+        <view class="trip-missing" wx:for="{{tripMissing}}" wx:key="id">{{item.address}} · 商品明细待核对</view>
+        <text wx:if="{{tripMissing.length && tripProducts.length}}" class="trip-hint">已核实商品</text>
+        <view wx:for="{{tripProducts}}" wx:key="key">
+          <button class="trip-product" bindtap="onExpandTripProduct" data-key="{{item.key}}" aria-expanded="{{tripExpandedKey === item.key}}"><text>{{item.name}} {{item.spec}}</text><text>{{item.quantity}} {{item.unit}} ›</text></button>
+          <view wx:if="{{tripExpandedKey === item.key}}" wx:for="{{item.stops}}" wx:for-item="stop" wx:key="id" class="trip-stop-detail">{{stop.address}} · {{stop.quantity}} {{item.unit}}</view>
         </view>
-        <text class="order-id">#{{item.id}}</text>
+      </block>
+    </view>
+    <view id="delivery-task-{{item.id}}" class="order-card task-ticket {{focusedTaskId === item.id || (focusedTaskId == null && index === 0) ? 'task-ticket-open' : ''}}" wx:for="{{deliveringOrders}}" wx:key="id" data-id="{{item.id}}" bindtap="onOrderTap">
+      <view class="task-stop">
+        <view class="stop-pin" aria-hidden="true"><view></view></view>
+        <view class="task-destination">
+          <text class="address-text">{{item.addressText}}</text>
+          <view class="ref-task-chips" wx:if="{{item.floorText || item.deliveryDeadlineText}}">
+            <text class="task-floor" wx:if="{{item.floorText}}">{{item.floorText}}</text>
+            <text class="task-deadline" wx:if="{{item.deliveryDeadlineText}}">最迟送达 {{item.deliveryDeadlineText}}</text>
+          </view>
+        </view>
+        <text class="task-chevron" aria-hidden="true">›</text>
       </view>
-      <view class="address-info">
-        <text class="address-text">{{item.addressText}}</text>
-      </view>
-      <!-- 楼层/电梯：正在送的这一单要不要上楼 -->
-      <view class="address-info" wx:if="{{item.floorText}}">
-        <text class="address-text floor-text">当前地址信息：{{item.floorText}}</text>
-      </view>
-      <view class="product-info">
-        <text class="product-name">{{item.itemSummaryText}}</text>
-        <text class="product-qty" wx:if="{{item.itemMetaText}}">{{item.itemMetaText}}</text>
-      </view>
-      <view class="pay-line">
-        <text class="pay-label {{item.isUnpaid ? 'pay-need' : ''}}">{{item.payLabel}}</text>
-        <text class="pay-amount {{item.isUnpaid ? 'pay-need' : ''}}">{{item.amountText}}</text>
-      </view>
-      <view class="contact-row">
-        <text class="customer-name">{{item.customerName || item.receiverName}}</text>
-        <view wx:if="{{item.receiverPhone || item.customerPhone}}"
-              catchtap="onCallCustomer" data-phone="{{item.receiverPhone || item.customerPhone}}" class="af-action af-action--quiet b2-phone-tool"><icon class="phone-tool-icon" name="phone" size="18px" color="#5D6B7D" /><text class="phone-tool-label">联系</text><text class="phone-tool-number">{{item.receiverPhone || item.customerPhone}}</text></view>
+      <view class="ref-task-manifest">
+        <view class="product-info">
+          <text class="product-name">{{item.itemSummaryText}}</text>
+          <text class="product-qty" wx:if="{{item.itemMetaText}}">{{item.itemMetaText}}</text>
+        </view>
+        <view class="pay-line">
+          <text class="pay-label {{item.isUnpaid ? 'pay-need' : ''}}">{{item.payLabel}}</text>
+          <text class="pay-amount {{item.isUnpaid ? 'pay-need' : ''}}">{{item.amountText}}</text>
+        </view>
       </view>
       <view class="customer-note-preview" wx:if="{{item.customerNotePreview}}">备注：{{item.customerNotePreview}}</view>
-      <view class="card-actions">
-        <button catchtap="onNavigateOrder" data-id="{{item.id}}" data-field="deliveringOrders" disabled="{{loading || !readReady.delivering}}" class="af-action af-action--secondary">导航</button>
-        <button catchtap="onCompleteOrder" data-id="{{item.id}}" disabled="{{loading || !readReady.delivering}}" class="af-action af-action--primary af-action--final af-action--grow">完成配送</button>
-        <button catchtap="onMediateOrder" data-id="{{item.id}}" class="af-action af-action--quiet task-problem-action">配送遇到问题</button>
+      <view class="contact-row">
+        <text class="customer-name">{{item.contactName}}</text>
+        <view wx:if="{{item.receiverPhone || item.customerPhone}}"
+              catchtap="onCallCustomer" data-phone="{{item.receiverPhone || item.customerPhone}}" class="af-action af-action--quiet b2-phone-tool"><icon class="phone-tool-icon" name="phone" size="18px" color="{{appearance === 'dark' ? '#A2E6CE' : '#515E65'}}" /><text class="phone-tool-label">联系</text><text class="phone-tool-number">{{item.receiverPhone || item.customerPhone}}</text></view>
+      </view>
+      <view class="card-actions delivering-card-actions">
+        <button catchtap="onNavigateOrder" data-id="{{item.id}}" data-field="deliveringOrders" disabled="{{!readReady.delivering}}" class="af-action af-action--secondary">导航</button>
+        <button catchtap="onCompleteOrder" data-id="{{item.id}}" disabled="{{!readReady.delivering}}" class="af-action af-action--primary af-action--final af-action--grow">完成配送</button>
+        <button catchtap="onMediateOrder" data-id="{{item.id}}" class="af-action af-action--quiet task-problem-action">遇到问题</button>
       </view>
     </view>
-    <view class="empty-state" wx:if="{{!loading && readReady.delivering && deliveringOrders.length === 0}}">
-      <icon name="order" size="28px" color="#8391A2" />
+    <view class="empty-state" wx:if="{{readReady.delivering && deliveringOrders.length === 0}}">
+      <icon name="order" size="28px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" />
       <text class="empty-text">暂无配送中订单</text>
-      <text class="care-note">空下来记得喝口水、歇一会儿。</text>
+      <text class="care-note">接单后可在这里查看。</text>
     </view>
   </view>
 
@@ -220,21 +239,21 @@
         <text class="pay-amount {{item.isUnpaid ? 'pay-need' : ''}}">{{item.amountText}}</text>
       </view>
       <view class="contact-row">
-        <text class="customer-name">{{item.receiverName || item.customerName}}</text>
+        <text class="customer-name">{{item.contactName}}</text>
         <!-- 2026-10-07：完成卡沿用收件快照拨号，不另读跨站客户档案。 -->
         <view wx:if="{{item.receiverPhone || item.customerPhone}}"
-          catchtap="onCallCustomer" data-phone="{{item.receiverPhone || item.customerPhone}}" class="af-action af-action--quiet b2-phone-tool"><icon class="phone-tool-icon" name="phone" size="18px" color="#5D6B7D" /><text class="phone-tool-label">联系</text><text class="phone-tool-number">{{item.receiverPhone || item.customerPhone}}</text></view>
+          catchtap="onCallCustomer" data-phone="{{item.receiverPhone || item.customerPhone}}" class="af-action af-action--quiet b2-phone-tool"><icon class="phone-tool-icon" name="phone" size="18px" color="{{appearance === 'dark' ? '#A2E6CE' : '#515E65'}}" /><text class="phone-tool-label">联系</text><text class="phone-tool-number">{{item.receiverPhone || item.customerPhone}}</text></view>
       </view>
       <view class="customer-note-preview" wx:if="{{item.customerNotePreview}}">备注：{{item.customerNotePreview}}</view>
       <view class="complete-footer">
         <text class="return-barrel" wx:if="{{item.returnBucketQty > 0}}">回桶 {{item.returnBucketQty}} 个</text>
       </view>
     </view>
-    <view class="empty-state" wx:if="{{!loading && readReady.completed && completedOrders.length === 0}}">
-      <icon name="order" size="28px" color="#8391A2" />
+    <view class="empty-state" wx:if="{{readReady.completed && completedOrders.length === 0}}">
+      <icon name="order" size="28px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" />
       <text class="empty-text">今日暂无已送达订单</text>
-      <text class="care-note">路上注意安全。</text>
     </view>
+    <button wx:if="{{onlyAssigned}}" class="af-action af-action--secondary" bindtap="onGoHandover">收工交接 ›</button>
   </view>
 
   <!-- 待收款明细完整保留；配送任务优先，顶部入口可直接定位到此。 -->
@@ -267,8 +286,8 @@
           <text class="pay-extra" wx:if="{{item.returnBucketQty > 0}}">回桶 {{item.returnBucketQty}} 个</text>
         </view>
         <view class="contact-row">
-          <text class="customer-name">{{item.customerName || item.receiverName}}</text>
-          <view wx:if="{{item.receiverPhone}}" catchtap="onCallCustomer" data-phone="{{item.receiverPhone}}" class="af-action af-action--quiet b2-phone-tool"><icon class="phone-tool-icon" name="phone" size="18px" color="#5D6B7D" /><text class="phone-tool-label">联系</text><text class="phone-tool-number">{{item.receiverPhone}}</text></view>
+          <text class="customer-name">{{item.contactName}}</text>
+          <view wx:if="{{item.receiverPhone}}" catchtap="onCallCustomer" data-phone="{{item.receiverPhone}}" class="af-action af-action--quiet b2-phone-tool"><icon class="phone-tool-icon" name="phone" size="18px" color="{{appearance === 'dark' ? '#A2E6CE' : '#515E65'}}" /><text class="phone-tool-label">联系</text><text class="phone-tool-number">{{item.receiverPhone}}</text></view>
         </view>
         <view class="customer-note-preview" wx:if="{{item.customerNotePreview}}">备注：{{item.customerNotePreview}}</view>
         <view class="card-actions">
@@ -282,7 +301,7 @@
 
   <!--
     配送员「配送遇到问题」弹层。
-    ⚠️ [2026-09-27 产品口径] **异常上报是主项，排在最前**，转单与退回站长降为"这单我确实送不了"
+    ⚠️ [2026-09-27 产品口径] **异常上报是主项，排在最前**，转单与退回站长降为"需要换人配送"
     之后的安排。原先把"请同事接手"排在第一项，配送员遇到"客户不接电话"这类**现场问题**时
     第一眼看到的是"把单转走"—— 于是问题本身没有留痕，只是换了个人去撞同一堵墙。
     三行的顺序不是排版偏好：它决定配送员第一反应点哪一个。
@@ -303,7 +322,7 @@
           <text class="modal-item-arrow">›</text>
         </view>
       </view>
-      <text class="modal-sub-title">这单我确实送不了</text>
+      <text class="modal-sub-title">需要换人配送</text>
       <view class="modal-list">
         <view bindtap="onMediateToColleague" hover-class="press-feedback" class="modal-item af-entry">
           <view class="modal-item-info">
@@ -324,5 +343,6 @@
       <button bindtap="onCloseMediateModal" class="af-action af-action--cancel">取消</button>
     </view>
   </view>
+  <template is="colleaguePicker" data="{{colleaguePickerOpen: colleaguePickerOpen, colleagueNames: colleagueNames}}" />
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

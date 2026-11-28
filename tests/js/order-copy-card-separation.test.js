@@ -13,7 +13,8 @@ const page=loadPage(route+'.js',{app:createApp(),wx:createWx()})
 const items=[{id:11,orderId:10001,pending:true,statusText:'待处理',categoryText:'少回桶',customerText:'长客户名'.repeat(20),qtyText:'送 9999 / 回 0',staffNote:'现场说明'.repeat(50)},{id:12,orderId:10002,pending:false,statusText:'已核实',categoryText:'多回桶',customerText:'另一客户',qtyText:'送 0 / 回 9999'}]
 const nodes=renderElements(parseWxml(read(route+'.wxml')),{...page.data,loading:false,activeTab:'exceptions',items,total:2,stats:null},{includeText:true})
 assert.equal(nodes.filter(n=>n.className.split(/\s+/).includes('ex')).length,2)
-assert.deepEqual(nodes.filter(n=>n.attrs.bindtap==='onOpenExceptionOrder').map(n=>n.id),[11,12])
+// 异常卡先进入各自的处理详情，原订单链接由详情按本站权限提供。
+assert.deepEqual(nodes.filter(n=>n.attrs.bindtap==='onOpenResolution').map(n=>n.id),[11,12])
 assert.equal(nodes.filter(n=>n.attrs.bindtap==='onApproveSuggested').length,0)
 assert(nodes.some(n=>n.text.includes('10001'))&&nodes.some(n=>n.text.includes('10002')))
 const css=read(route+'.wxss');assert(/\.exception-list \.ex\s*{[^}]*margin:0 0 18px/.test(css));assert(css.includes('safe-area-inset-bottom'));assert(css.includes('white-space:normal'))

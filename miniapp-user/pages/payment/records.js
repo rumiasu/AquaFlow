@@ -24,6 +24,8 @@ function viewError(error) {
 
 // 2026-10-07：失败曾只弹 toast，空数组被说成“暂无账单”；只用成功读取确认空态。
 // 用途/方式/状态文案读服务端，尤其不能把无订单的独立押金误标成买水票。
+const appearance = require('../../utils/spring-appearance')
+
 Page({
   data: {
     loading: true,
@@ -34,11 +36,13 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     this._hidden = false
     return this.loadRecords()
   },
 
   onHide() {
+    appearance.hide(this)
     this._hidden = true
     this.invalidatePullRefresh()
     this._recordsSeq = (this._recordsSeq || 0) + 1
@@ -46,6 +50,7 @@ Page({
   },
 
   onUnload() {
+    appearance.hide(this)
     this._destroyed = true
     this.invalidatePullRefresh()
     this._recordsSeq = (this._recordsSeq || 0) + 1

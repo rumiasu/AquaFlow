@@ -1,4 +1,5 @@
 const accountHistory = require('../../utils/account-history-entry')
+const appearance = require('../../utils/spring-appearance')
 const { showBusinessModal } = require('../../utils/business-dialog')
 // 设置页
 const app = getApp()
@@ -19,6 +20,7 @@ Page({
   onOpenAccountHistory() { return accountHistory.onOpenAccountHistory.call(this) },
   onRetryAccountHistory() { return accountHistory.onRetryAccountHistory.call(this) },
   data: {
+    appearance: 'light', appearancePreference: 'system',
     staffId: '',
     stationName: '',
     /** [2026-09-27 走查 D06] 真实的绑定状态文案（未绑定时说"未绑定水站"，缺名字时说"名称暂未加载"） */
@@ -47,9 +49,13 @@ Page({
   },
 
   onShow() {
+    appearance.show(this, { nav: true })
     this.refreshAccountHistory()
     this.loadSettings()
   },
+
+  onHide() { appearance.hide(this) },
+  onUnload() { appearance.hide(this) },
 
   loadSettings() {
     const userInfo = app.globalData.userInfo || {}

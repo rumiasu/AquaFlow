@@ -50,7 +50,7 @@ class GrossProfitIntegrationTest extends AbstractIntegrationTest {
   long pay=createPaymentRecord(null,customer,station,"36",1,2);
   jdbc.update("update payment_record set ticket_water_type_id=?,ticket_qty=2,update_time=? where id=?",product,TestBusinessClock.now(),pay);
   JsonNode samePeriod=report();
-  assertEquals("订单按下单日，购票按收款日；水票收款与兑水成本可能跨期。", samePeriod.path("periodBasisNote").asText());
+  assertEquals("订单按下单日，购票按原入账日扣除该批已退票款。兑水成本可能跨期。", samePeriod.path("periodBasisNote").asText());
   money("0",samePeriod,"orderRevenue");
   money("36",samePeriod,"ticketRevenue");
   money("24",samePeriod,"totalCost");
@@ -106,7 +106,10 @@ class GrossProfitIntegrationTest extends AbstractIntegrationTest {
 
  @Test void fullAndPartialTicketExitDoNotTurnMatchingIntoCostCompleteness() {
   long original=createPaymentRecord(null,customer,station,"36",2,2);
-  jdbc.update("update payment_record set ticket_water_type_id=?,ticket_qty=3,update_time=? where id=?",product,TestBusinessClock.now(),original);
+  jdbc.update("update payment_record set ticket_water_type_id=?,ticket_qty=3,create_time=?,update_time=? where id=?",
+          product,TestBusinessClock.now().minusMinutes(1),TestBusinessClock.now(),original);
+  insert("insert into ticket_lot(lot_no,customer_id,station_id,product_id,unit_price,qty,remain_qty,source_type,price_source,is_migrated,payment_record_id,create_time)"
+          + " values('PROFIT-EXIT-RECEIPT',?,?,?,12,3,0,1,1,0,?,?)",customer,station,product,original,TestBusinessClock.now());
   long partial=createPaymentRecord(null,customer,station,"-12",2,3);
   insert("insert into ticket_exit_refund(original_payment_id,refund_payment_id,idempotency_key,quantity,amount,operator_id,create_time) values(?,?,'profit-partial-exit',1,12,?,NOW())",original,partial,manager);
   JsonNode remaining=report();ticketSeparated(remaining);money("24",remaining,"ticketRevenue");

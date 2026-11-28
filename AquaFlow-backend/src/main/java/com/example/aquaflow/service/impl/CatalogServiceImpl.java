@@ -2,6 +2,7 @@ package com.example.aquaflow.service.impl;
 
 import com.example.aquaflow.constant.InventoryChangeType;
 import com.example.aquaflow.dto.ManagerProductDTO;
+import com.example.aquaflow.dto.RetailPromotionTier;
 import com.example.aquaflow.dto.ProductWithInventoryVO;
 import com.example.aquaflow.dto.StationCatalogSettingDTO;
 import com.example.aquaflow.entity.Inventory;
@@ -134,8 +135,12 @@ public class CatalogServiceImpl implements CatalogService {
         }
         String stationImage = dto.getImageObjectName() == null ? null : StationProductImage.normalize(dto.getImageObjectName());
         Inventory current = inventoryMapper.getByStationAndProductForUpdate(stationId, productId);
+        if (current != null && current.getPromotionGroupId() != null
+                && (dto.getPromotionTiers() != null || dto.getPromotionActive() != null || dto.getPromotionPrice() != null)) {
+            throw new BusinessException("该商品已参加「" + current.getPromotionGroupName() + "」，请在活动中修改");
+        }
         boolean editingDetails = dto.getStationProductName() != null || dto.getStationProductSpec() != null;
-        boolean editingPromotion = dto.getPromotionActive() != null || dto.getPromotionPrice() != null;
+        boolean editingPromotion = dto.getPromotionActive() != null || dto.getPromotionPrice() != null || dto.getPromotionTiers() != null;
         if (!selecting && current == null && (editingDetails || editingPromotion)) {
             throw new BusinessException("请先选用这件商品");
         }
@@ -145,6 +150,13 @@ public class CatalogServiceImpl implements CatalogService {
         validateStationMoney(dto.getSalePrice(), "本站售价");
         validateStationMoney(dto.getDepositPrice(), "本站押金");
         validateStationMoney(dto.getTicketPrice(), "本站水票价");
+        if (!BarrelScope.isBarrelCategory(vo.getCategory())) {
+            boolean newlyEnabled = Integer.valueOf(1).equals(dto.getTicketEnabled())
+                    && (current == null || !Integer.valueOf(1).equals(current.getTicketEnabled()));
+            boolean newTicketPrice = dto.getTicketPrice() != null && dto.getTicketPrice().signum() > 0
+                    && (current == null || current.getTicketPrice() == null || dto.getTicketPrice().compareTo(current.getTicketPrice()) != 0);
+            if (newlyEnabled || newTicketPrice) throw new BusinessException("水票仅用于循环桶；一次性包装商品请设置数量促销");
+        }
 
         // [2026-09-19] 押金只对桶装水生效：非桶装商品**不允许**设站级押金。
         // 读侧（PriceUtil.calcDeposit）已经会把非桶装押金算成 0，但只靠读侧会变成"站长填了、系统不认、还不报错"
@@ -166,7 +178,7 @@ public class CatalogServiceImpl implements CatalogService {
                 : (current != null && current.getEnabled() != null ? current.getEnabled() : 0));
         setting.setSalePrice(pickPrice(dto.getSalePrice(), current != null ? current.getSalePrice() : null));
         BigDecimal regular = PriceUtil.regularPrice(vo.getPrice(), setting.getSalePrice());
-        setting.setPromotionPrice(promotionPrice(dto, current, regular));
+        applyPromotion(dto, current, setting, regular, vo);
         setting.setStationProductName(stationText(dto.getStationProductName(), current == null ? null : current.getStationProductName(), "商品名称"));
         setting.setStationProductSpec(stationText(dto.getStationProductSpec(), current == null ? null : current.getStationProductSpec(), "规格"));
         setting.setDepositPrice(pickPrice(dto.getDepositPrice(), current != null ? current.getDepositPrice() : null));
@@ -178,6 +190,11 @@ public class CatalogServiceImpl implements CatalogService {
         // 0 与 null 在计价口径上等价（PriceUtil 只认 >0），所以这里回落 0。
         if (setting.getTicketPrice() == null) {
             setting.setTicketPrice(BigDecimal.ZERO);
+        }
+        if (current != null && current.getPromotionGroupId() != null) {
+            BigDecimal base = BarrelScope.isBarrelCategory(vo.getCategory())
+                    ? PriceUtil.ticketPrice(regular, vo.getReferenceTicketPrice(), setting.getTicketPrice()) : regular;
+            RetailPromotionTier.validateAndEncode(RetailPromotionTier.read(current.getGroupPromotionTiersJson()), base, null);
         }
         Integer priority = dto.getPriorityDisplay() != null ? dto.getPriorityDisplay()
                 : (current != null && current.getPriorityDisplay() != null ? current.getPriorityDisplay() : 0);
@@ -213,10 +230,11 @@ public class CatalogServiceImpl implements CatalogService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void removeFromStation(Long stationId, Long productId) {
-        Inventory current = inventoryMapper.getByStationAndProduct(stationId, productId);
+        Inventory current = inventoryMapper.getByStationAndProductForUpdate(stationId, productId);
         if (current == null) {
             throw new BusinessException("本站没有配置过该商品");
         }
+        if (current.getPromotionGroupId() != null) throw new BusinessException("请先在活动中移除这款商品，再移出本站商品");
         int qty = current.getQuantity() == null ? 0 : current.getQuantity();
         if (qty != 0) {
             // 带着库存直接删行 = 库存数与 inventory_record 从此对不上（审计断链）
@@ -312,6 +330,11 @@ public class CatalogServiceImpl implements CatalogService {
         if (dto.getStatus() != null) product.setStatus(1);
         if (dto.getCategory() != null) {
             requireCategory(dto.getCategory());
+            if (!dto.getCategory().equals(product.getCategory())) {
+                Inventory current = inventoryMapper.getByStationAndProductForUpdate(stationId, productId);
+                if (current != null && current.getPromotionGroupId() != null)
+                    throw new BusinessException("请先在活动中移除这款商品，再改分类");
+            }
             product.setCategory(dto.getCategory());
         }
         if (dto.getName() != null && !dto.getName().trim().isEmpty()) product.setName(dto.getName().trim());
@@ -416,21 +439,28 @@ public class CatalogServiceImpl implements CatalogService {
         return value.isEmpty() ? null : value;
     }
 
-    private static BigDecimal promotionPrice(StationCatalogSettingDTO dto, Inventory current, BigDecimal regular) {
-        BigDecimal price = current == null ? null : current.getPromotionPrice();
-        if (dto.getPromotionPrice() != null && !Boolean.TRUE.equals(dto.getPromotionActive())) {
-            throw new BusinessException("设置促销价时请同时开启促销");
+    private static void applyPromotion(StationCatalogSettingDTO dto, Inventory current, Inventory setting,
+                                       BigDecimal regular, ProductWithInventoryVO product) {
+        List<RetailPromotionTier> requested = dto.getPromotionTiers();
+        if (dto.getPromotionPrice() != null || (Boolean.TRUE.equals(dto.getPromotionActive()) && requested == null)) {
+            throw new BusinessException("请在新版商品页设置起购数量和每档售价；循环桶请设置水票套餐");
         }
-        if (Boolean.FALSE.equals(dto.getPromotionActive())) return null;
-        if (Boolean.TRUE.equals(dto.getPromotionActive())) {
-            price = dto.getPromotionPrice();
-            validateStationMoney(price, "促销价");
-            if (price == null) throw new BusinessException("请填写促销价");
+        if (requested != null && dto.getPromotionActive() != null && dto.getPromotionActive() == requested.isEmpty()) {
+            throw new BusinessException("促销开关与数量档位不一致");
         }
-        if (price != null && !PriceUtil.promotionActive(regular, price)) {
-            throw new BusinessException("促销价须大于0元，且低于日常售价");
+        if (Boolean.FALSE.equals(dto.getPromotionActive()) || (requested != null && requested.isEmpty())) return;
+        String existing = current == null ? null : current.getPromotionTiersJson();
+        if (requested != null || existing != null) {
+            if (!Integer.valueOf(2).equals(product.getCategory())) throw new BusinessException("数量促销仅用于一次性包装商品；循环桶请设置水票套餐");
+            var tiers = requested == null ? RetailPromotionTier.read(existing) : requested;
+            setting.setPromotionTiersJson(RetailPromotionTier.validateAndEncode(tiers, regular, product.getMaxPerOrder()));
+            return;
         }
-        return price;
+        BigDecimal legacy = current == null ? null : current.getPromotionPrice();
+        if (legacy != null && !PriceUtil.promotionActive(regular, legacy)) {
+            throw new BusinessException("请先结束原促销，或设置低于日常价的数量档位");
+        }
+        setting.setPromotionPrice(legacy);
     }
 
     private static void validateStationMoney(BigDecimal amount, String label) {

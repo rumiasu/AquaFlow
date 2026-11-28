@@ -18,6 +18,21 @@ async function test(name, run) {
   catch (e) { failed++; console.error('FAIL ' + name + ' [' + e.name + ']') }
 }
 ;(async () => {
+  await test('entering the tab reads once and reselecting the current filter does not restart it', async () => {
+    const t = fixture(() => ({ data: [] }))
+    const choose = index => t.page.onTabChange({ currentTarget: { dataset: { index } } })
+    t.page.onLoad()
+    await t.page.onShow()
+    await choose(0)
+    await choose(-1)
+    await choose('invalid')
+    assert.equal(t.requests.length, 1)
+    await choose(2)
+    assert.equal(t.requests[1].status, 2)
+    await choose(0)
+    assert.equal(t.requests.length, 3)
+    assert.equal(t.requests[2].status, undefined)
+  })
   await test('explicit page and page size expose history beyond the previous 200-row cutoff', async () => {
     const history = rows(1, 201), t = fixture(q => ({ data: history.slice((q.page - 1) * q.pageSize, q.page * q.pageSize) }))
     await t.page.loadOrders()

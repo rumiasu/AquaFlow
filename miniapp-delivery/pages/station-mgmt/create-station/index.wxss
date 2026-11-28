@@ -1,3 +1,5 @@
+@import "../../../styles/commercial-review.wxss";
+@import "../station-atlas.wxss";
 .container {
   min-height: 100vh;
   /* 底部留白要盖过固定 footer 的总高（提交按钮 + 两行操作），否则最后一段表单会被遮住 */
@@ -7,7 +9,7 @@
 }
 
 .form-card {
-  background: #ffffff;
+  background: var(--spring-card);
   border-radius: 24rpx;
   padding: 40rpx 36rpx;
   box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.04);
@@ -121,8 +123,8 @@
   right: 0;
   bottom: 0;
   padding: 24rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
-  background: #ffffff;
-  border-top: 1rpx solid #E8ECF1;
+  background:var(--spring-card,#ffffff);
+  border-top: 1rpx solid var(--spring-line);
 }
 
 .btn-submit {
@@ -141,7 +143,7 @@
   margin-top: 16rpx;
   padding: 18rpx;
   border-radius: 12rpx;
-  border: 1rpx solid #DAE0E8;
+  border: 1rpx solid var(--spring-line);
   text-align: center;
   font-size: 28rpx;
   color: var(--text-secondary);
@@ -212,3 +214,18 @@
 .lv2-create .location-text { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; font-size:28rpx; line-height:1.6; }
 .lv2-create .form-input { font-size:32rpx; min-height:96rpx; }
 .lv2-create .location-error { color:var(--error-color); line-height:1.6; overflow-wrap:anywhere; }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .form-card { background: var(--spring-card); border-radius: 8px; box-shadow: none; }
+.approved-ui .form-header { margin: 0 0 8px; padding: 0; background: transparent; }
+.approved-ui .approved-create-columns { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; align-items: start; }
+.approved-ui .approved-create-columns > view { min-width: 0; }
+.approved-ui .approved-create-map { background: var(--spring-soft); border-radius: 8px; padding: 6px; }
+.approved-ui .approved-create-map .af-action { width: 100%; min-width: 0; white-space: normal; margin-top: 4px; padding: 5px; font-size: 12px; }
+.approved-ui .approved-map-frame, .approved-ui .approved-map-empty { display: grid; place-items: center; min-height: 180px; position: relative; background: var(--spring-card); border-radius: 8px; overflow: hidden; }
+.approved-ui .approved-map-frame map { width: 100%; height: 180px; }
+.approved-ui .approved-map-pin { position: absolute; top: 50%; left: 50%; color: var(--spring-action); transform: translate(-50%,-50%); }
+.approved-ui .form-input { box-sizing: border-box; min-width: 0; border-radius: 7px; }
+.approved-ui .secondary-actions { margin-top: 8px; }
+
+@media (min-width: 540px) { .approved-ui .approved-create-columns { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); } }

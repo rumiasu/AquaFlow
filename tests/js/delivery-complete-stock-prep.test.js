@@ -4,12 +4,13 @@ const assert = require('assert')
 const fs = require('fs')
 const path = require('path')
 const { loadPage, createWx, createApp, armWatchdog } = require('./harness')
+const { parseWxml, renderElements } = require('./wxml-tree')
 
 const prep = { ready: false, items: [{ productName: 'Water', shortage: 2 }] }
-const order = (status, extra = {}) => ({ id: 55, status, items: [], stockPrep: prep, ...extra })
-function newPage(read, complete = async () => ({ data: {} })) {
+const order = (status, extra = {}) => ({ id: 55, stationId: 1, status, items: [], stockPrep: prep, ...extra })
+function newPage(read, complete = async () => ({ data: {} }), options = {}) {
   return loadPage('miniapp-delivery/pages/order/complete.js', {
-    wx: createWx(), app: createApp(),
+    wx: options.wx || createWx(), app: options.app || createApp(),
     stubs: {
       'api/delivery': { getOrderDetail: read, completeOrder: complete },
       'utils/request': { get: async () => ({ data: {} }) }
@@ -76,6 +77,68 @@ async function test(name, run) {
       assert.deepStrictEqual(page.data.orderInfo.stockPrep, prep)
     })
   }
+  await test('stock shortage shows the actual product unit and keeps the restock action for managers', async () => {
+    const bottlePrep = { ready: false, items: [{ productId: 7, productName: '瓶装水', shortage: 2 }] }
+    const item = { id: 1, productId: 7, category: 2, quantity: 3 }
+    const tree = parseWxml(markup)
+    for (const role of ['STATION_MANAGER', 'DELIVERY']) {
+      const app = createApp({ globalData: { isLogin: true, userInfo: { staffId: 8, stationId: 1, role } } })
+      const page = newPage(async () => ({ data: order(2, { items: [item], stockPrep: bottlePrep }) }), undefined, { app })
+      await page.loadOrder(55)
+      page.onShow()
+      assert.match(page.data.stockPrepText, /瓶装水 还缺 2 瓶/)
+      const hasRestock = renderElements(tree, page.data).some(node => node.attrs.catchtap === 'onGoInventory')
+      assert.equal(hasRestock, role === 'STATION_MANAGER')
+    }
+  })
+  await test('shortage opens the actual product and a different station cannot stock it', async () => {
+    const wx = createWx(), app = createApp({ globalData: { isLogin: true, userInfo: { staffId: 8, stationId: 1, role: 'STATION_MANAGER' } } })
+    const facts = order(2, { deliveryStationId: 1, stockPrep: { ready: false, items: [{ productId: 17, shortage: 2, productName: '桶装水' }] } })
+    const page = newPage(async () => ({ data: facts }), undefined, { wx, app })
+    page.setData({ orderId: 55 }); await page.loadOrder(55)
+    page.onGoInventory({ currentTarget: { dataset: { id: 18 } } })
+    assert.equal(wx.__calls.nav.length, 0)
+    page.onGoInventory({ currentTarget: { dataset: { id: 17 } } })
+    assert.equal(wx.__calls.nav[0].url, '/pages/station-mgmt/products/index?stockProductId=17&stationId=1')
+    facts.deliveryStationId = 4
+    await page.loadOrder(55)
+    assert.equal(page.data.stockAction.manage, false); assert.equal(page.data.stockAction.call, true)
+    page.onGoInventory({ currentTarget: { dataset: { id: 17 } } })
+    assert.equal(wx.__calls.nav.length, 1)
+  })
+  await test('returning from inventory rereads only the stock facts and keeps delivery inputs', async () => {
+    const wx = createWx(), app = createApp({ globalData: { isLogin: true, userInfo: { staffId: 8, stationId: 1, role: 'STATION_MANAGER' } } })
+    let reads = 0
+    const ready = { ready: true, items: [], itemsWithoutCredential: 0 }
+    const page = newPage(async () => ({ data: ++reads === 1 ? order(2) : order(2, { stockPrep: ready }) }), undefined, { wx, app })
+    page.setData({ orderId: 55 })
+    await page.loadOrder(55)
+    await page.onShow()
+    page.setData({ collected: true, collectedChosen: true, reportedFloor: '3' })
+    page.onGoInventory()
+    page.onHide()
+    await page.onShow()
+    assert.equal(reads, 2)
+    assert.equal(visible(page), false)
+    assert.equal(page.data.stockPrep, ready)
+    assert.equal(page.data.collected, true)
+    assert.equal(page.data.reportedFloor, '3')
+  })
+  await test('an order read from a previous login cannot publish its contact or delivery form', async () => {
+    const app = createApp({ _loginGeneration: 1, globalData: { isLogin: true, userInfo: { staffId: 8, stationId: 1, role: 'DELIVERY' } } })
+    const oldRead = deferred()
+    const page = newPage(() => oldRead.promise, undefined, { app })
+    page.setData({ orderId: 55 })
+    const reading = page.loadOrder(55)
+    app._loginGeneration++
+    app.globalData.userInfo = { staffId: 9, stationId: 2, role: 'DELIVERY' }
+    oldRead.resolve({ data: order(2, { receiverPhone: '13800000001', addressSnapshot: '旧订单地址' }) })
+    await reading
+    assert.equal(page.data.orderLoaded, false)
+    assert.equal(page.data.contactPhone || '', '')
+    assert.equal(page.data.addressText || '', '')
+    assert.match(page.data.orderLoadError, /身份已变化/)
+  })
   for (const status of [3, 4, 5, null]) {
     await test('non-active status=' + status + ' preserves projection but hides prompt', async () => {
       const page = newPage(async () => ({ data: order(status) }))

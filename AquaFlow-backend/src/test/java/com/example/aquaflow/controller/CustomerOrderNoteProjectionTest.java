@@ -15,12 +15,28 @@ import static org.mockito.Mockito.*;
 class CustomerOrderNoteProjectionTest {
     private final OrderService orders = mock(OrderService.class);
     private final PaymentService payments = mock(PaymentService.class);
+    private final com.example.aquaflow.util.ProductImageResolver images = mock(com.example.aquaflow.util.ProductImageResolver.class);
     private final OrderController controller = new OrderController();
     CustomerOrderNoteProjectionTest() {
         ReflectionTestUtils.setField(controller, "orderService", orders);
         ReflectionTestUtils.setField(controller, "paymentService", payments);
+        ReflectionTestUtils.setField(controller, "imageResolver", images);
     }
     @AfterEach void clear() { AuthContext.clear(); }
+    @Test void customerCardsResolveOnlyTheFirstProductImageAndKeepTheStorageKeyPrivate() {
+        AuthContext.set(new AuthContext.AuthUser(7L, "customer", null, null));
+        Orders first = source(null), second = source(null);
+        second.setId(21L);
+        for (Orders row : List.of(first, second)) row.setListImageObjectName("public/test-key");
+        when(orders.list(null, 7L, null, null, null, 200, 0, false)).thenReturn(List.of(first, second));
+        when(images.resolve("public/test-key")).thenReturn("/assets/product/example.webp");
+        for (Orders row : controller.list(null, null, null, null, null, null, null).getData()) {
+            var json = JsonMapper.builder().build().valueToTree(row);
+            assertEquals("/assets/product/example.webp", json.path("firstProductImageUrl").asString());
+            assertFalse(json.toString().contains("test-key"));
+        }
+        verify(images, times(1)).resolve("public/test-key");
+    }
     private Orders source(String customerNote) {
         Orders o = new Orders(); o.setId(20L); o.setCustomerId(7L); o.setStationId(11L);
         o.setStatus(2); o.setPaymentMethod(2); o.setCustomerNote(customerNote);

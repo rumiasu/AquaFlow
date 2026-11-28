@@ -26,13 +26,38 @@ function fixture(manager = false) {
     'utils/business-dialog': { showBusinessModal: options => modals.push(options) }
   } })
   page.setData({ isManager: manager })
-  page.loadStationPending = () => {}; page.loadHomeStationIdentity = () => {}
+  page.loadStationPending = () => {}; page.loadStationStatus = () => {}
   return { page, wx, app, sources, reads, writes, modals, api: actions }
 }
 async function loaded(manager = false) { const t = fixture(manager); await t.page.loadData(manager); return t }
 function buttons(page) {
   return renderElements(tree, page.data).filter(node => ['onAcceptOrder', 'onAcceptTransfer', 'onRejectTransfer', 'onCompleteOrder'].includes(node.attrs.catchtap))
 }
+test('同趟按商品规格合计，返回保留原户，撤走的订单从备货清单移出', async () => {
+  const t = fixture()
+  const item = (productId, quantity, specSnapshot, category) => ({ productId, quantity, specSnapshot, category, productNameSnapshot: '饮用水' })
+  const deliveries = [
+    { ...row(51), addressSnapshot: '401', items: [item(1, 2, '18.9L', 1)] },
+    { ...row(52), addressSnapshot: '502', items: [item(1, 1, '18.9L', 1), item(2, 3, '550ml', 2)] },
+    { ...row(53), addressSnapshot: '101', items: [] }
+  ]
+  t.sources.getDeliveringOrders = () => ok(deliveries)
+  t.page.onShow(); await tick()
+  t.page.setData({ activeTab: 'delivering' }); t.page.onToggleTrip()
+  t.page.onSelectTrip({ detail: { value: ['51','52','53','777'] } })
+  assert.deepEqual(t.page.data.tripProducts.map(x => [x.quantity, x.unit]), [[3,'桶'],[3,'瓶']])
+  assert.deepEqual(t.page.data.tripMissing.map(x => x.address), ['101'])
+  t.page.onOrderTap(event(52)); t.page.onHide(); t.page.onShow(); await tick()
+  assert.equal(t.page.data.focusedTaskId, 52)
+  assert.deepEqual(t.page.data.tripSelectedIds, ['51','52','53'])
+  deliveries.splice(1,1); await t.page.onRetryVisibleData()
+  assert.equal(t.page.data.focusedTaskId, null)
+  assert.deepEqual(t.page.data.tripProducts.map(x => [x.quantity,x.unit]), [[2,'桶']])
+  t.app._loginGeneration++; t.page.onShow(); await tick()
+  assert.deepEqual(t.page.data.tripSelectedIds, [])
+  assert.equal(t.page.data.tripOpen, false)
+  t.page.onHide()
+})
 function disabled(node, data) {
   assert.ok(node.attrs.disabled, 'task button must expose its disabled state')
   return !!vm.runInNewContext(node.attrs.disabled.slice(2, -2), data)
@@ -46,7 +71,8 @@ test('refresh retains readable old cards but disables their actual WXML and hand
     t.page.setData({ activeTab: tab }); assert.ok(buttons(t.page).length)
     for (const button of buttons(t.page)) assert.strictEqual(disabled(button, t.page.data), true)
   }
-  for (const [handler, id] of [['onAcceptOrder', 5], ['onAcceptTransfer', 8], ['onRejectTransfer', 8], ['onCompleteOrder', 6]]) await t.page[handler](event(id))
+  await Promise.all([['onAcceptOrder', 5], ['onAcceptTransfer', 8], ['onRejectTransfer', 8], ['onCompleteOrder', 6]]
+    .map(([handler, id]) => t.page[handler](event(id))))
   assert.strictEqual(t.modals.length, 0); assert.strictEqual(t.wx.__calls.nav.length, 0)
   pending.resolve(ok([row()])); await refresh
   t.page.setData({ activeTab: 'assigned' }); assert.ok(buttons(t.page).every(node => !disabled(node, t.page.data)))
@@ -70,14 +96,31 @@ test('manager partial success preserves only the actual returned assigned or pen
     await t.page.onAcceptOrder(event(validId)); assert.strictEqual(t.modals.length, 1)
   }
 })
-test('a malformed refresh cannot leave retained old cards actionable after the loading flag clears', async () => {
+test('a malformed assigned refresh disables its retained card and preserves other verified actions', async () => {
   const t = await loaded(); t.sources.getAssignedToMe = () => ok([null])
   await t.page.onRetryVisibleData()
   assert.strictEqual(t.page.data.loading, false); assert.ok(t.page.data.loadError)
   assert.strictEqual(t.page.data.assignedOrders[0].id, 5)
-  assert.ok(buttons(t.page).every(node => disabled(node, t.page.data)))
-  await t.page.onAcceptOrder(event()); await t.page.onAcceptTransfer(event(8)); t.page.onCompleteOrder(event(6))
-  assert.strictEqual(t.modals.length, 0); assert.strictEqual(t.wx.__calls.nav.length, 0)
+  assert.ok(buttons(t.page).filter(node => node.attrs.catchtap === 'onAcceptOrder').every(node => disabled(node, t.page.data)))
+  await t.page.onAcceptOrder(event())
+  assert.strictEqual(t.modals.length, 0)
+  t.page.onCompleteOrder(event(6))
+  assert.strictEqual(t.wx.__calls.nav[0].url, '/pages/order/complete?id=6&from=home')
+})
+
+test('a current delivery can be opened while completed history is still loading', async () => {
+  const t = fixture(), history = deferred()
+  t.sources.getCompletedToday = () => history.promise
+  const read = t.page.loadData(false)
+  try {
+    await new Promise(resolve => setImmediate(resolve))
+    assert.strictEqual(t.page.data.loading, true)
+    assert.strictEqual(t.page.data.readReady.delivering, true)
+    t.page.setData({ activeTab: 'delivering' })
+    assert.ok(buttons(t.page).every(node => !disabled(node, t.page.data)))
+    t.page.onCompleteOrder(event(6))
+    assert.strictEqual(t.wx.__calls.nav[0].url, '/pages/order/complete?id=6&from=home')
+  } finally { history.resolve(ok([])); await read }
 })
 test('late confirmations after hide, unload, login, station change or a newer read never submit', async () => {
   for (const handler of ['onAcceptOrder', 'onAcceptTransfer', 'onRejectTransfer']) {
@@ -155,6 +198,7 @@ test('stale finally cannot stop a newer load or change a hidden page', async () 
     let second
     if (hidden) t.page.onHide()
     else { t.app._loginGeneration++; t.sources.getAssignedToMe = () => newer.promise; second = t.page.onRetryVisibleData() }
+    await new Promise(resolve => setImmediate(resolve))
     const snapshot = JSON.stringify(t.page.data); older.resolve(ok([row(50)])); await first
     assert.strictEqual(JSON.stringify(t.page.data), snapshot)
     if (!hidden) { assert.strictEqual(t.page.data.loading, true); newer.resolve(ok([row(60)])); await second; assert.strictEqual(t.page.data.assignedOrders[0].id, 60) }
@@ -179,6 +223,42 @@ test('tab metrics prioritize bucket quantities after dedupe and keep legacy unkn
   assert.equal(t.page.data.completedMetricText, '0 桶 · 2 单')
   const units = renderElements(tree, t.page.data, { includeText: true }).filter(n => n.className === 'stat-unit').map(n => n.text)
   assert.deepStrictEqual(units, ['5 桶 · 2 单', '桶数待核实 · 1 单', '0 桶 · 2 单'])
+})
+test('foreground empty wait picks up a new assignment and does not refresh in the background', async () => {
+  const t = fixture()
+  t.sources.getAssignedToMe = t.sources.getTransferList = () => ok([])
+  await t.page.loadData(false)
+  const before = t.reads.length
+  t.sources.getAssignedToMe = () => ok([{ ...row(), receiverName: '李女士', receiverPhone: '18800000000', customerName: '王先生' }])
+  await t.page.refreshWaitingOrders()
+  assert.deepStrictEqual(t.reads.slice(before), ['getAssignedToMe', 'getTransferList'])
+  assert.equal(t.page.data.assignedOrders[0].contactName, '李女士')
+  await t.page.refreshWaitingOrders()
+  assert.equal(t.reads.length, before + 2)
+  t.sources.getAssignedToMe = () => ok([])
+  await t.page.loadData(false)
+  const pending = deferred(); t.sources.getAssignedToMe = () => pending.promise
+  const poll = t.page.refreshWaitingOrders()
+  t.page.onHide(); pending.resolve(ok([row(77)])); await poll
+  assert.equal(t.page.data.assignedOrders.length, 0)
+})
+
+test('single acceptance focuses its own address while a batch preserves the next assignment', async () => {
+  for (const batch of [false, true]) {
+    const t = await loaded()
+    await t.page.onAcceptOrder(event(5))
+    t.sources.getAssignedToMe = () => ok(batch ? [row(7)] : [])
+    t.sources.getDeliveringOrders = () => ok([{ ...row(5), status: 2 }])
+    t.sources.getTransferList = () => ok([])
+    await t.modals[0].success({ confirm: true }); await tick()
+    if (batch) {
+      assert.equal(t.page.data.activeTab, 'assigned')
+      assert.equal(t.page.data.lastAcceptedId, 5)
+      t.page.onGoAcceptedTask()
+    }
+    assert.equal(t.page.data.activeTab, 'delivering')
+    assert.equal(t.page.data.focusedTaskId, 5)
+  }
 })
 test('a malformed bucket quantity never becomes a zero-bucket fact', async () => {
   const t = fixture()

@@ -22,7 +22,7 @@ class DeliveryProblemReadServiceTest {
         when(mapper.listMyDeliveryProblems(7L, 2L)).thenReturn(List.of(row));
         AuthContext.set(new AuthContext.AuthUser(7L, "staff", "DELIVERY", 2L));
         var result = new DeliveryProblemReadService(mapper).listMine();
-        assertEquals(1, result.size()); assertEquals("核实结案（无需补偿）", result.get(0).statusText());
+        assertEquals(1, result.size()); assertEquals("已核实", result.get(0).statusText());
         assertEquals("客户不接电话", result.get(0).staffNote());
         assertEquals(List.of("id", "orderId", "staffNote", "statusText", "createdAt", "decidedAt", "executedAt"),
                 java.util.Arrays.stream(DeliveryProblemReadService.Receipt.class.getRecordComponents()).map(java.lang.reflect.RecordComponent::getName).toList());
@@ -42,7 +42,7 @@ class DeliveryProblemReadServiceTest {
         assertTrue(sql.contains("e.station_id=#{stationId}"));
         assertTrue(sql.contains("coalesce(o.delivery_station_id,o.station_id)=#{stationId}"));
         assertFalse(sql.contains("manager_note")); assertFalse(sql.contains("customer_id"));
-        var roles = DeliveryProblemReadController.class.getMethod("listMine").getAnnotation(RequireRole.class).value();
+        var roles = DeliveryProblemReadController.class.getMethod("listMine", Long.class).getAnnotation(RequireRole.class).value();
         assertEquals(java.util.Set.of("DELIVERY", "STATION_MANAGER"), java.util.Set.of(roles));
     }
 }

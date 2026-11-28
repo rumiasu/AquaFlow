@@ -33,6 +33,8 @@ function compensationOf(item) {
   if (item.managerAction === 'IGNORE') return '水站未执行补偿，请查看处理说明'
   return '补偿结果待核实'
 }
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   onContactStation() { wx.navigateTo({ url: '/pages/service/index' }) },
   data: { loading: true, loaded: false, loadError: '', accessDenied: false,
@@ -45,11 +47,19 @@ Page({
     }
   },
   onShow() {
+    appearance.show(this)
+    this.syncRefreshBackground(this.data.appearance)
     this._disposed = false
     if (!this._loginRequired) this.loadExceptions()
   },
-  onHide() { this._readId = (this._readId || 0) + 1; this.setData({ loading: false, loadingMore: false, detailVisible: false }) },
-  onUnload() { this._disposed = true; this._readId = (this._readId || 0) + 1 },
+  onHide() { appearance.hide(this); this._readId = (this._readId || 0) + 1; this.setData({ loading: false, loadingMore: false, detailVisible: false }) },
+  onUnload() { appearance.hide(this); this._disposed = true; this._readId = (this._readId || 0) + 1 },
+  onSpringAppearanceChange(theme) { this.syncRefreshBackground(theme) },
+  syncRefreshBackground(theme) {
+    if (typeof wx.setBackgroundColor !== 'function') return
+    const color = theme === 'dark' ? '#102623' : '#ffffff'
+    wx.setBackgroundColor({ backgroundColor: color, backgroundColorTop: color, backgroundColorBottom: color, fail() {} })
+  },
   onPullDownRefresh() { return this.loadExceptions().finally(() => wx.stopPullDownRefresh()) },
   onRetry() { return this.loadExceptions() },
   onLogin() { wx.navigateTo({ url: '/pages/login/index' }) },

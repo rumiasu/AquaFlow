@@ -18,6 +18,10 @@ function fixture(shared, options = {}) {
   const state = { stock: 10 }, calls = [], packages = [], receipts = new Map()
   const api = {
     getSetupGuide: async () => state.setupGuide,
+    getCatalog: async () => state.catalog ? state.catalog() : { code: 0, data: [] },
+    getMyStation: async () => state.station ? state.station() : { code: 0, data: { id: 11, name: '合成水站' } },
+    getMySubmissions: async () => ({ code: 0, data: [] }),
+    getInventoryRecords: async (n,id)=>state.inventoryRecords ? state.inventoryRecords(n,id) : {code:0,data:[]},
     updateCatalogSetting: async (id, body) => { calls.push(['setting', id, copy(body)]); return state.setting ? state.setting(id, body) : { code: 0 } },
     updateMyProduct: async (id, body) => { calls.push(['edit', id, copy(body)]); return state.edit ? state.edit(id, body) : { code: 0 } },
     createMyProduct: async body => { calls.push(['create', copy(body)]); return state.create ? state.create(body) : { code: 0, data: 91 } },
@@ -38,7 +42,7 @@ function fixture(shared, options = {}) {
   const page = loadPage(pagePath, { wx, app, stubs: {
     'config/api': { API: {}, getTransportConfig: () => ({ mode: 'https', baseUrl: 'https://synthetic.invalid' }) },
     'api/station-mgmt': api,
-    'utils/request': { get: async () => ({ code: 0, data: [] }), post: async (url, body) => {
+    'utils/request': { get: async url => state.ticketRead ? state.ticketRead(url) : ({ code: 0, data: [] }), post: async (url, body) => {
       packages.push(copy(body)); return state.package ? state.package(body, packages.length) : { code: 0 }
     }, del: async url => { packages.push({ delete: url }); return { code: 0 } } },
     'utils/upload-recovery-page': { wrapUploadRecovery: page => page },
@@ -53,7 +57,7 @@ function fixture(shared, options = {}) {
     if (cb) cb()
   }
   page.loadPkgRows = async () => {}
-  page.loadData = async () => { state.reads = (state.reads || 0) + 1; page.setData({ list: [{ ...item(), quantity: state.stock }], loadError: '' }) }
+  if (!options.realCatalog) page.loadData = async () => { state.reads = (state.reads || 0) + 1; page.setData({ list: [{ ...item(), quantity: state.stock }], loadError: '' }) }
   page.setData({ stationId: 11 })
   const openSetting = (id = 17) => { page.onOpenSetting({ currentTarget: { dataset: { item: item(id) } } }); page.setData({ pkgReady: true, pkgRows: [row()] }) }
   const openEdit = (id = 17) => { page.openEdit({ currentTarget: { dataset: { item: item(id) } } }); page.setData({ pkgReady: true, pkgRows: [row()] }) }

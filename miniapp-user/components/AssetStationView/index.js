@@ -3,6 +3,7 @@ const { captureSession, isCurrentSession } = require('../../utils/token')
 
 Component({
   properties: {
+    appearance: { type: String, value: 'light' },
     compact: { type: Boolean, value: false },
     stationId: { type: Number, value: null },
     stationName: { type: String, value: '' },

@@ -1,0 +1,76 @@
+/* Commercial review, November 22. Imported only by the approved pages. */
+page, .approved-ui.spring-ui:not(.spring-night), .approved-ui:not(.spring-night) {
+  --spring-canvas: #f3f6fa;
+  --spring-card: #ffffff;
+  --spring-soft: #eaf2ff;
+  --spring-ink: #13233a;
+  --spring-muted: #506176;
+  --spring-line: #dde5ef;
+  --spring-link: #074bb9;
+  --spring-deep: #0a479e;
+  --spring-on-deep: #ffffff;
+  --spring-action: #0753ca;
+  --spring-pressed: #03419f;
+  --spring-jade: #187653;
+  --spring-disabled: #e7ecf3;
+  --spring-hint: #65778e;
+  --approved-teal: #008474;
+  --approved-teal-bg: #e6f6f3;
+  --approved-soft-ink: #074bb9;
+  --approved-selected: #0753ca;
+  --approved-on-selected: #ffffff;
+}
+.approved-ui.spring-night {
+  --approved-teal: #8edccc;
+  --approved-teal-bg: #24443c;
+  --approved-soft-ink: #a2e6ce;
+  --approved-selected: #23594b;
+  --approved-on-selected: #ffffff;
+}
+.approved-ui {
+  --approved-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.approved-ui .af-action--primary:not([disabled]) {
+  background: var(--spring-action);
+  color: #fff;
+  border: 1px solid var(--spring-action);
+  border-radius: 8px;
+}
+.approved-ui .af-action--secondary:not([disabled]) {
+  color: var(--spring-link);
+  border-color: var(--spring-link);
+  border-radius: 8px;
+}
+.approved-ui .af-action--primary:not([disabled]) .af-action__face { color: #fff; }
+.approved-ui .af-choice--selected .af-choice__face {
+  color: var(--spring-link);
+  background: var(--spring-soft);
+  border-color: var(--spring-action);
+}
+.approved-ui .approved-solid {
+  color: #fff;
+  background: var(--approved-selected);
+  border-color: var(--approved-selected);
+}
+.approved-ui .approved-solid text { color: inherit; }
+.approved-ui .approved-section-title {
+  display: block;
+  color: var(--spring-ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.approved-ui .approved-bar-row {
+  display: grid;
+  grid-template-columns: minmax(64px, 1fr) minmax(62px, 1.8fr) auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 32px;
+  font-size: 12px;
+  color: var(--spring-muted);
+  overflow-wrap: anywhere;
+}
+.approved-ui .approved-bar-track { height: 8px; background: var(--spring-soft); border-radius: 3px; }
+.approved-ui .approved-bar-fill { height: 100%; background: var(--spring-action); border-radius: 3px; }
+.approved-ui .approved-bar-alternate { background: var(--approved-teal); }

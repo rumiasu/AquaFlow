@@ -58,11 +58,19 @@ function reportPayload(record) {
   if (!payload || typeof payload.clientRequestId !== 'string' || !/^DR-[A-Za-z0-9_-]+$/.test(payload.clientRequestId)
     || payload.clientRequestId.length > 64 || typeof payload.reason !== 'string' || !payload.reason.trim()
     || payload.reason.length > 50 || typeof payload.reasonKey !== 'string' || !payload.reasonKey) return null
-  return { clientRequestId: payload.clientRequestId, reason: payload.reason, reasonKey: payload.reasonKey }
+  if (payload.reasonKey === 'partial_cash' && !/^(?:0|[1-9]\d{0,7})\.\d{2}$/.test(payload.note || '')) return null
+  return { clientRequestId: payload.clientRequestId, reason: payload.reason, reasonKey: payload.reasonKey,
+    ...(payload.reasonKey === 'partial_cash' ? { note: payload.note } : {}) }
 }
 function beginReport(id, order, reason) {
   const payload = { reason: reason.label, reasonKey: reason.key,
     clientRequestId: 'DR-' + Date.now().toString(36) + '-' + (++reportSequence).toString(36) + '-' + (Math.random().toString(36).slice(2) || '0') }
+  if (reason.key === 'partial_cash') {
+    if (!/^(?:0|[1-9]\d{0,7})\.\d{2}$/.test(reason.note) || Number(reason.note) <= 0) throw Error('请核对实际收到的金额')
+    payload.note = reason.note
+    // 同一师傅在同一单报告的是累计实收；相同累计额从另一台手机重试也应取回同一份回执。
+    payload.clientRequestId = 'DR-PC-' + id + '-' + reason.note.replace('.', '')
+  }
   return begin(id, 'onReport', order || {}, payload)
 }
 function retryReport(id) {

@@ -14,6 +14,7 @@ function componentFixture(relative = 'StationDiscoveryScope', read = async () =>
   let config, epoch = 1
   const wx = createWx(), maps = [], events = []
   wx.chooseLocation = options => maps.push(options)
+  wx.getLocation = options => maps.push(options)
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'miniapp-user/components', relative, 'index.js'), 'utf8'), {
     Component: value => { config = value }, wx, console,
     require: id => {
@@ -205,29 +206,35 @@ test('shop native map navigation does not dismiss the selector through page-cont
 })
 test('guest has no initial global read and receives only explicitly scoped results', async () => {
   const reads = [], f = componentFixture('GuestStationGuide', async scope => { reads.push(plain(scope)); return result(1) })
-  await f.c.open(); assert.equal(reads.length, 0); assert.equal(f.c.data.scopeReady, false)
-  await f.c.onScopeChange({ detail: both }); assert.deepStrictEqual(reads, [{ ...point, city: city.city, province: city.province }])
+  assert.equal(f.maps.length, 0)
+  const pending = f.c.open(); assert.equal(reads.length, 0); assert.equal(f.c.data.scopeReady, false)
+  f.maps[0].success({ latitude: point.lat, longitude: point.lng }); await pending
+  assert.deepStrictEqual(reads, [point])
   assert.equal(f.c.data.stations.length, 1)
 })
-test('guest map hide preserves open selector and clears interrupted loading for return', async () => {
-  const old = deferred(), f = componentFixture('GuestStationGuide', () => old.promise)
-  await f.c.open(); const pending = f.c.onScopeChange({ detail: city }); f.c.onLocationStart(); f.hide()
+test('guest permission prompt can hide the page and discovery waits for return', async () => {
+  let reads = 0
+  const f = componentFixture('GuestStationGuide', async () => { reads++; return result(1) })
+  const pending = f.c.open(); f.hide()
   assert.equal(f.c.data.open, true); assert.equal(f.c.data.loading, false)
-  old.resolve(result(1)); await pending; assert.equal(f.c.data.stations.length, 0)
-  f.c.onLocationEnd(); f.hide(); assert.equal(f.c.data.open, false)
+  f.maps[0].success({ latitude: point.lat, longitude: point.lng }); await pending
+  assert.equal(reads, 0)
+  await f.show(); assert.equal(reads, 1); assert.equal(f.c.data.stations[0].id, 1)
+  f.hide(); assert.equal(f.c.data.open, false)
 })
-test('guest canceling native map while a prior list is pending reloads on actual return', async () => {
-  const old = deferred(); let reads = 0
-  const f = componentFixture('GuestStationGuide', () => ++reads === 1 ? old.promise : Promise.resolve(result(2)))
-  await f.c.open(); const pending = f.c.onScopeChange({ detail: city }); f.c.onLocationStart(); f.hide()
-  f.c.onLocationEnd(); await f.show()
-  assert.equal(reads, 2); assert.equal(f.c.data.loading, false); assert.equal(f.c.data.stations[0].id, 2)
-  old.resolve(result(1)); await pending; assert.equal(f.c.data.stations[0].id, 2)
+test('guest denying location never queries a directory and can still log in', async () => {
+  let reads = 0
+  const f = componentFixture('GuestStationGuide', async () => { reads++; return result(1) })
+  const pending = f.c.open(); f.maps[0].fail({ errMsg: 'getLocation:fail auth deny' }); await pending
+  assert.equal(reads, 0); assert.equal(f.c.data.locationError, true)
+  f.c.login(); assert.equal(f.events.at(-1).name, 'login')
 })
-test('guest newer city and close reject previous scope responses', async () => {
+test('guest closing and reopening rejects the previous location query response', async () => {
   const old = deferred(); let call = 0
   const f = componentFixture('GuestStationGuide', () => ++call === 1 ? old.promise : Promise.resolve(result(2)))
-  await f.c.open(); const pending = f.c.onScopeChange({ detail: city }); await f.c.onScopeChange({ detail: otherCity })
+  const pending = f.c.open(); f.maps[0].success({ latitude: point.lat, longitude: point.lng }); await Promise.resolve()
+  assert.equal(call, 1)
+  f.c.close(); const latest = f.c.open(); f.maps[1].success({ latitude: 36.7, longitude: 117.2 }); await latest
   old.resolve(result(1)); await pending; assert.equal(f.c.data.stations[0].id, 2)
   f.c.close(); assert.equal(f.c.data.stations.length, 0)
 })

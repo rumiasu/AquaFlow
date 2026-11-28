@@ -1,7 +1,9 @@
 const { createDraftGuard } = require('../../utils/draft-guard')
 const { showBusinessModal } = require('../../utils/business-dialog')
-const { getTicketAccounts, getTicketRecords, getTicketPackages, purchaseTicket, getTicketPurchaseResult, closeTicketPurchaseIntent } = require('../../api/ticket')
+const { getTicketAccounts, getTicketRecords, getTicketPackages, purchaseTicket, quoteTicketGroup, purchaseTicketGroup, getTicketPurchaseResult, closeTicketPurchaseIntent } = require('../../api/ticket')
+const groupOffer = require('./group-offer')
 const { getStationProducts } = require('../../api/product')
+const { getStationPublicPhone } = require('../../api/station')
 const { getBarrelSummaryByType } = require('../../api/barrel')
 const assetViewStation = require('../../utils/asset-view-station')
 const { getBaseUrl, API, isReleaseEnv } = require('../../config/api')
@@ -20,8 +22,29 @@ function viewError(error, fallback = '暂时无法完成，请稍后重试') {
     ? text : fallback
 }
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
-  onExitHelp() { showBusinessModal({ confirmColor: '#1264D6', cancelColor: '#637083',  title:'剩余水票退还',content:'请联系购票水站核对剩余张数和退款金额。已用票不退；赠票或缺少付款记录的水票需另行核实。退票与退桶、退押金分别办理。',showCancel:false }) },
+  onExitHelp() {
+    const scope = assetViewStation.beginRead(this, 'refundHelp')
+    showBusinessModal({ title: '退还剩余水票', content: '购票水站可核对未用张数和原款。赠票或缺少付款记录的水票需另外核实。',
+      showCancel: !!scope.stationId, confirmText: scope.stationId ? '联系水站' : '关闭', cancelText: '关闭',
+      success: async res => {
+        if (!res.confirm || !scope.stationId || !assetViewStation.current(this, scope)) return
+        try {
+          const result = await getStationPublicPhone(scope.stationId)
+          if (!assetViewStation.current(this, scope)) return
+          if (!result || result.code !== 0 || !result.data || Number(result.data.id) !== Number(scope.stationId)) throw new Error()
+          const phone = String(result.data.phone || '').trim()
+          if (!phone) { wx.showToast({ title: '购票水站尚未留电话', icon: 'none' }); return }
+          wx.makePhoneCall({ phoneNumber: phone, fail: err => {
+            if (assetViewStation.current(this, scope) && !/cancel/i.test(err && err.errMsg || '')) wx.showToast({ title: '电话未拨出，可重试', icon: 'none' })
+          } })
+        } catch (_) {
+          if (assetViewStation.current(this, scope)) wx.showToast({ title: '水站电话暂未读到，可重试', icon: 'none' })
+        }
+      } })
+  },
   data: {
     loading: true, uiDraftAvailable: false, uiDraftError: '',
     refreshing: false,
@@ -46,6 +69,7 @@ Page({
     showPurchase: false,
     purchaseDraftSaved: false,
     buyProducts: [], buyProductOptions: [], buyCopiesMax: 5000,
+    ticketGroups: [], ticketGroup: null, groupSelection: null, groupQuote: null, groupQuoteLoading: false, groupQuoteError: '', groupDepositNeeded: false, groupPaymentMethod: 1,
     buyForm: {
       productId: null,
       productName: '',
@@ -95,16 +119,24 @@ Page({
     packagesError: '',      // 套餐未读取时提示重试，不另起无套餐购买
   },
 
-  onLoad(options) { assetViewStation.init(this, options) },
+  onLoad(options = {}) {
+    assetViewStation.init(this, options)
+    if (options.purchase === '1' && Number(options.stationId) === assetViewStation.id(this)) {
+      this._checkoutPurchase = { stationId: Number(options.stationId), productId: options.productId || null, session: captureSession() }
+    }
+  },
   onHide() {
+    appearance.hide(this)
     this.persistUiDraft()
     assetViewStation.suspend(this)
+    this.cancelGroupQuote()
     // 2026-10-26：旧档位回调离页后会失效，原加载锁却未释放，返回后无法就近重试。
     if (this.data.packagesLoading) this.setData({ packagesLoading: false, packagesLoaded: false,
       packagesError: '水票套餐加载已暂停，请重新加载。' })
   },
-  onUnload() { this.onHide() },
+  onUnload() { appearance.hide(this); this.onHide() },
   async onShow() {
+    appearance.show(this)
     assetViewStation.activate(this)
     this.readUiDraft()
     const session = captureSession(), scope = session.epoch + ':' + session.customerId + ':' + this.data.viewStationId
@@ -114,9 +146,23 @@ Page({
   },
 
   onRetryAssets() { return this.loadData() },
+  onTicketProductPhotoError(e) {
+    const { id, src } = e.currentTarget.dataset
+    this.setData({ accounts: this.data.accounts.map(account =>
+      String(account.id) === String(id) && account.photoUrl === src ? { ...account, photoUrl: '' } : account) })
+  },
+
+  onRedeem(e) {
+    if (this.data.loading || this.data.refreshing || this.data.accountsFailed || this.data.productsFailed || this.data.submitting
+      || !this._lastAssetScope || !assetViewStation.current(this,this._lastAssetScope)) return
+    const productId = e.currentTarget.dataset.id
+    if (!this.data.accounts.some(account => account.canRedeem && String(account.productId) === String(productId))) return
+    wx.navigateTo({ url: '/pages/order/create?source=ticket&stationId=' + this._lastAssetScope.stationId + '&productId=' + productId })
+  },
   onLogin() { wx.navigateTo({ url: '/pages/login/index' }) },
   onAssetStationChange(e) {
     if (!assetViewStation.select(this, e.detail)) return
+    this._checkoutPurchase = null
     this._purchaseDraftScope = null
     this.resetPurchaseDraft()
     this.setData({ packagesError: '', purchaseDraftSaved: false })
@@ -135,10 +181,13 @@ Page({
     const positive = value => this.purchasePositiveInteger(value)
     const b = saved && saved.body
     if (!b || String(saved.customerId) !== String(customerId) || !positive(customerId)
-      || !['stationId', 'productId', 'quantity'].every(k => positive(b[k]))
+      || !positive(b.stationId)
       || !positive(b.paymentMethod) || ![1, 2].includes(Number(b.paymentMethod))
       || typeof b.idempotencyKey !== 'string' || !b.idempotencyKey.trim()
-      || b.idempotencyKey.trim() !== b.idempotencyKey || b.idempotencyKey.length > 64
+      || b.idempotencyKey.trim() !== b.idempotencyKey || b.idempotencyKey.length > 64) return false
+    if (b.groupId != null || b.items != null) {
+      if (b.productId != null || b.quantity != null || b.packageId != null || b.unifiedQty != null || !groupOffer.validExpected(b)) return false
+    } else if (!positive(b.productId) || !positive(b.quantity)
       || (b.packageId != null && !positive(b.packageId)) || (b.unifiedQty != null && !positive(b.unifiedQty))
       || (b.packageId != null && b.unifiedQty != null)
       || (b.unifiedQty != null && Number(b.quantity) % Number(b.unifiedQty) !== 0)) return false
@@ -146,12 +195,20 @@ Page({
   },
   validPurchaseResult(saved, result) {
     if (!result || !this.purchasePositiveInteger(result.paymentId)
-      || !['stationId', 'productId', 'quantity', 'paymentMethod', 'status'].every(k => this.purchasePositiveInteger(result[k]))
+      || !['stationId', 'quantity', 'paymentMethod', 'status'].every(k => this.purchasePositiveInteger(result[k]))
       || ![1, 2, 3, 4].includes(Number(result.status))
       || (result.packageId != null && !this.purchasePositiveInteger(result.packageId))
       || (result.unifiedQty != null && !this.purchasePositiveInteger(result.unifiedQty))
       || !['number', 'string'].includes(typeof result.amount) || result.amount === ''
       || !Number.isFinite(Number(result.amount)) || Number(result.amount) < 0) return false
+    if (saved.body.groupId != null) {
+      const b = saved.body
+      return String(b.stationId) === String(result.stationId) && String(b.groupId) === String(result.groupId)
+        && String(b.paymentMethod) === String(result.paymentMethod) && Number(b.expectedAmount) === Number(result.amount)
+        && groupOffer.sameItems(b.expectedItems,result.items,true)
+        && b.items.reduce((sum,row) => sum + Number(row.quantity),0) === Number(result.quantity)
+    }
+    if (!this.purchasePositiveInteger(result.productId) || result.groupId != null) return false
     return ['stationId', 'productId', 'quantity', 'paymentMethod', 'packageId', 'unifiedQty']
       .every(k => String(result[k] == null ? '' : result[k]) === String(saved.body[k] == null ? '' : saved.body[k]))
   },
@@ -182,11 +239,17 @@ Page({
     return saved || null
   },
   purchaseSummary(saved) {
-    return '原购票：' + (saved.productName || '水票') + ' ' + saved.body.quantity + ' 张（' + (saved.stationName || '原水站') + '）。'
+    const quantity = saved.body.groupId != null ? saved.body.items.reduce((sum,row) => sum + Number(row.quantity),0) : saved.body.quantity
+    return '原购票：' + (saved.productName || '水票') + ' ' + quantity + ' 张（' + (saved.stationName || '原水站') + '）。'
       + (saved.result ? (saved.result.statusText || '已登记，等待核实到账') + '，金额 ¥' + saved.result.amount
         : '结果尚未确认，请先查询或重试原购买。')
   },
   samePurchaseBody(a, b) {
+    if (a.groupId != null || b.groupId != null) {
+      return ['stationId', 'groupId', 'paymentMethod'].every(k => String(a[k]) === String(b[k]))
+        && Number(a.expectedAmount) === Number(b.expectedAmount) && groupOffer.sameItems(a.items,b.items)
+        && groupOffer.sameItems(a.expectedItems,b.expectedItems,true)
+    }
     return ['stationId', 'productId', 'quantity', 'paymentMethod', 'packageId', 'unifiedQty']
       .every(k => String(a[k] == null ? '' : a[k]) === String(b[k] == null ? '' : b[k]))
   },
@@ -332,7 +395,7 @@ Page({
     const needLogin = !context.session.loggedIn || !context.session.customerId
     this.setData({ needLogin })
     if (needLogin) { this.setData({ loading: false, refreshing: false, productsLoading: false, accounts: [], records: [], buyProducts: [], buyProductOptions: [], totalTickets: null, totalValue: null,
-      accountsFailed: true, recordsFailed: true, loadError: '请先登录后查看本人水票与购买记录。' }); return }
+      ticketGroups: [], accountsFailed: true, recordsFailed: true, loadError: '登录后可查看水票和购买记录。' }); return }
     const keep = this._lastAssetScope && this._lastAssetScope.stationId === stationId && isCurrentSession(this._lastAssetScope.session)
     let previous = keep ? { accounts: this.data.accounts, records: this.data.records, totalTickets: this.data.totalTickets, totalValue: this.data.totalValue } : null
     // 2026-10-27：同站刷新曾把旧余额当成最新，并把尚在读取的商品列表当成空列表。
@@ -341,7 +404,7 @@ Page({
       loading: !keep, refreshing: !!keep, productsLoading: !!stationId,
       ...(keep ? {} : { accounts: [], records: [], totalTickets: null, totalValue: null,
         accountsStale: false, recordsStale: false, accountsFailed: false, recordsFailed: false }),
-      buyProducts: [], buyProductOptions: [], productsFailed: false, loadError: '' })
+      buyProducts: [], buyProductOptions: [], ticketGroups: [], productsFailed: false, loadError: '' })
     if (!stationId) { this.setData({ loading: false, refreshing: false, productsLoading: false, accountsFailed: true, recordsFailed: true,
       loadError: '请在上方选择要查看的资产水站' }); return }
     const failed = []
@@ -362,7 +425,16 @@ Page({
         && accountsRes.data.every(a => a && count(a.remainQuantity)))
       const recordsOK = !!(recordsRes && recordsRes.code === 0 && Array.isArray(recordsRes.data))
       const productsOK = !!(productsRes && productsRes.code === 0 && Array.isArray(productsRes.data))
-      const accounts = accountsOK ? accountsRes.data : previous ? previous.accounts : []
+      const buyProducts = productsOK ? productsRes.data.filter(p => p && Number(p.category) === 1) : []
+      const productsById = new Map(productsOK ? productsRes.data.filter(Boolean).map(p => [String(p.id), p]) : [])
+      const accounts = accountsOK ? accountsRes.data.map(account => {
+        const product = productsById.get(String(account.productId))
+        const spec = account.productSpec || account.waterTypeSpec
+        return { ...account,
+          photoUrl: product && (!spec || !product.spec || spec === product.spec) ? product.imageUrl || '' : '',
+          canRedeem: count(account.availableQuantity) && Number(account.availableQuantity) > 0 && !!product
+        }
+      }) : previous ? previous.accounts : []
       this.setData({ accounts, records: recordsOK ? recordsRes.data.map(record => this.presentTicketRecord(record)) : previous ? previous.records : [],
         totalTickets: accountsOK ? accounts.reduce((sum, a) => sum + Number(a.remainQuantity), 0) : previous ? previous.totalTickets : null,
         // 延续原展示金额；不将当前售价估值称作可退款金额。
@@ -372,15 +444,41 @@ Page({
         accountsStale: !accountsOK && !!previous && previous.totalTickets != null,
         recordsStale: !recordsOK && !!previous && previous.records.length > 0,
         productsFailed: !productsOK,
-        buyProducts: productsOK ? productsRes.data.filter(p => p.ticketEnabled === 1 || p.category === 1) : [],
-        buyProductOptions: productsOK ? productsRes.data.filter(p => p.ticketEnabled === 1 || p.category === 1).map(p => ({
-          id: p.id, name: p.name, spec: p.spec || '', image: p.imageUrl || '', priceText: '选择后查看水票套餐' })) : [],
+        buyProducts, ticketGroups: groupOffer.ticketGroups(buyProducts),
+        buyProductOptions: buyProducts.map(p => ({
+          id: p.id, name: p.name, spec: p.spec || '', image: p.imageUrl || '', priceText: '选择后查看水票套餐' })),
         loadError: !accountsOK || !recordsOK || !productsOK ? '部分水票信息未能更新，暂显示上次记录。请重新加载核对。' : '' })
       this._lastAssetScope = context
+      if (this.data.showPurchase && this.data.ticketGroup) {
+        const updated = this.data.ticketGroups.find(group => String(group.id) === String(this.data.ticketGroup.id))
+        if (updated) this.setTicketGroup(updated,this._groupQuantities || {})
+        else {
+          this.clearGroupSelection()
+          this.setData({ purchaseNotice: productsOK ? '这项水票活动已结束。' : '活动信息尚未读取，请重试。' })
+        }
+      }
     } catch (error) {
       if (assetViewStation.current(this, context)) this.setData({ accountsFailed: true, recordsFailed: true, productsFailed: true,
         loadError: viewError(error, '水票数据暂未加载，请重试') })
-    } finally { if (assetViewStation.current(this, context)) this.setData({ loading: false, refreshing: false, productsLoading: false }) }
+    } finally {
+      if (assetViewStation.current(this, context)) {
+        this.setData({ loading: false, refreshing: false, productsLoading: false })
+        const arrival = this._checkoutPurchase
+        if (arrival && arrival.stationId === stationId && isCurrentSession(arrival.session) && !this.data.productsFailed) {
+          this._checkoutPurchase = null
+          if (arrival.productId && !this.data.buyProducts.some(p => String(p.id) === String(arrival.productId) && assetViewStation.canBrowseTicketPackages(p))) {
+            this.setData({ purchaseNotice: '这款水在本站暂无可购水票套餐。' })
+            return
+          }
+          this.onShowPurchase()
+          if (arrival.productId && this.data.showPurchase) {
+            const group = this.data.ticketGroups.find(g => g.rows.some(row => String(row.id) === String(arrival.productId)))
+            if (group && !this.data.pendingPurchase && !this.data.purchaseStorageError) this.setTicketGroup(group,{})
+            else await this.onBuyProductSelect({ currentTarget: { dataset: { id: arrival.productId } } }, false)
+          }
+        }
+      }
+    }
   },
 
   // 兼容旧事件名，统一由本人资产关系选择器管理；不修改全局下单水站。
@@ -502,6 +600,11 @@ Page({
   onClosePurchase() {
     if (this.data.pendingPurchase) return this.resetPurchaseDraft()
     if (this.data.submitting || this._closePurchasePrompt) return
+    if (this.data.ticketGroup) {
+      this.clearGroupSelection()
+      this.setData({ showPurchase: false })
+      return
+    }
     const context = assetViewStation.beginRead(this, 'closePurchase')
     const close = () => {
       if (!assetViewStation.current(this, context)) return
@@ -518,6 +621,7 @@ Page({
   },
 
   resetPurchaseDraft() {
+    this.clearGroupSelection()
     this.setData({ showPurchase: false, purchaseDraftSaved: false, buyPackages: [], packagesLoading: false, packagesLoaded: false, buyForm: { productId: null, productName: '', faceValue: 0, quantity: 1, totalPrice: 0, paymentMethod: 1, packageId: null, unifiedQty: null, looseFaceValue: 0 } })
   },
 
@@ -526,7 +630,103 @@ Page({
 
   onBuyProductChange(e) { return this.onBuyProductSelect({ currentTarget: { dataset: { id: e.detail.id } } }) },
 
-  onBuyProductSelect(e) {
+  cancelGroupQuote() {
+    clearTimeout(this._groupQuoteTimer)
+    this._groupQuoteSeq = (this._groupQuoteSeq || 0) + 1
+    this._groupQuoteContext = null
+    this.setData({ groupQuote: null, groupQuoteLoading: false })
+  },
+
+  clearGroupSelection() {
+    this.cancelGroupQuote()
+    this._groupQuantities = {}
+    this.setData({ ticketGroup: null, groupSelection: null, groupQuoteError: '', groupDepositNeeded: false, groupPaymentMethod: 1 })
+  },
+
+  onGroupSelect(e) {
+    if (this.purchaseEditBlocked() || this.data.productsLoading || this.data.productsFailed) return
+    const group = this.data.ticketGroups.find(g => String(g.id) === String(e.currentTarget.dataset.id))
+    if (group) this.setTicketGroup(group,{})
+  },
+
+  onLeaveGroup() {
+    if (!this.purchaseEditBlocked()) this.clearGroupSelection()
+  },
+
+  setTicketGroup(group,quantities) {
+    this.cancelGroupQuote()
+    this._groupQuantities = quantities
+    const groupSelection = groupOffer.selection(group,quantities)
+    this.setData({ ticketGroup: group, groupSelection, groupQuoteError: '', groupDepositNeeded: false })
+    if (groupSelection.eligible) {
+      this.setData({ groupQuoteLoading: true })
+      this._groupQuoteTimer = setTimeout(() => this.loadGroupQuote(),200)
+    }
+  },
+
+  onGroupQuantity(e) {
+    if (this.purchaseEditBlocked() || !this.data.showPurchase || this.data.productsLoading || this.data.productsFailed) return
+    const group = this.data.ticketGroup, id = e.currentTarget.dataset.id
+    if (!group || !group.rows.some(row => String(row.id) === String(id))) return
+    this.setTicketGroup(group,{ ...this._groupQuantities, [id]: String(e.detail.value) })
+  },
+
+  async loadGroupQuote() {
+    const group = this.data.ticketGroup, selection = this.data.groupSelection
+    if (!this.data.showPurchase || !group || !selection || !selection.eligible || this.data.pendingPurchase || this.data.productsFailed || this.data.productsLoading) return
+    const context = assetViewStation.beginRead(this,'groupQuote')
+    const sequence = this._groupQuoteSeq
+    const current = () => assetViewStation.current(this,context) && sequence === this._groupQuoteSeq && this.data.showPurchase
+    if (!current()) return
+    const body = { stationId: context.stationId, groupId: group.id, items: selection.items }
+    this.setData({ groupQuoteLoading: true, groupQuoteError: '', groupDepositNeeded: false, groupQuote: null })
+    try {
+      const res = await quoteTicketGroup(body)
+      if (!current()) return
+      if (!res || res.code !== 0) throw res || new Error('本次价格尚未核实')
+      if (!groupOffer.validQuote(body,res.data)) throw new Error('张数或金额尚未核实，请重新报价')
+      const byId = new Map(res.data.items.map(line => [String(line.productId),line]))
+      const rows = selection.rows.map(row => ({ ...row, line: byId.get(String(row.id)) || null }))
+      this._groupQuoteContext = context
+      this.setData({ groupQuote: res.data, groupSelection: { ...selection, rows } })
+    } catch (error) {
+      if (current()) {
+        const message = viewError(error,'本次价格尚未核实，请重新报价')
+        this.setData({ groupQuoteError: message, groupDepositNeeded: message.includes('先') && message.includes('桶押金') })
+      }
+    } finally {
+      if (current()) this.setData({ groupQuoteLoading: false })
+    }
+  },
+
+  onGroupPaymentMethod(e) {
+    if (this.purchaseEditBlocked()) return
+    const id = Number(e.currentTarget.dataset.id)
+    if ([1,2].includes(id)) this.setData({ groupPaymentMethod: id })
+  },
+
+  onGroupDeposit() {
+    if (!this.data.groupDepositNeeded || !this.data.showPurchase || this.purchaseEditBlocked()) return
+    if (this.data.currentStationId !== assetViewStation.id(this)) return
+    wx.navigateTo({ url: '/pages/barrel/purchase?stationId=' + this.data.currentStationId })
+  },
+
+  onGroupSubmit() {
+    if (this.data.submitting || this.data.recoveringPurchase || this.data.productsFailed || this.data.productsLoading || !this.data.showPurchase) return
+    const saved = this.restorePurchaseIntent()
+    if (saved || this.data.purchaseStorageError || !this._purchaseOwner) return
+    const q = this.data.groupQuote, g = this.data.ticketGroup, selection = this.data.groupSelection
+    if (!g || !selection || !selection.eligible || !this._groupQuoteContext || !assetViewStation.current(this,this._groupQuoteContext)) return
+    const body = { stationId: this.data.currentStationId, groupId: g.id, items: selection.items, paymentMethod: this.data.groupPaymentMethod }
+    if (!groupOffer.validQuote(body,q)) return
+    body.expectedAmount = q.amount
+    body.expectedItems = q.items.map(({productId,quantity,unitPrice}) => ({productId,quantity,unitPrice}))
+    body.idempotencyKey = this.genPurchaseIdempotencyKey()
+    return this.submitPurchaseIntent({ customerId: this._purchaseOwner, body, productName: g.name,
+      stationName: this.data.stationName || '水站 ' + body.stationId },false)
+  },
+
+  onBuyProductSelect(e, edited = true) {
     if (this.purchaseEditBlocked()) return
     const { id } = e.currentTarget.dataset
     // dataset 类型可能是 string/number，统一按字符串比较，避免 === 恒 false
@@ -550,8 +750,10 @@ Page({
       'buyForm.totalPrice': null,
       'buyForm.selectedTierKey': '', 'buyForm.copies': 1, 'buyForm.packageQty': null, 'buyForm.packagePrice': null, purchaseCopiesError: ''
     })
-    this._uiDraftEdited = true
-    this.persistUiDraft()
+    if (edited) {
+      this._uiDraftEdited = true
+      this.persistUiDraft()
+    }
     return this.loadBuyPackages(product.id)
   },
 
@@ -700,18 +902,23 @@ Page({
 
   async submitPurchaseIntent(saved, replay) {
     if (this.data.submitting || this.data.recoveringPurchase) return
-    const { productId } = saved.body
+    let { productId } = saved.body
+    const isGroup = saved.body.groupId != null
     const session = captureSession()
     this.setData({ submitting: true })
     try {
       if (!replay) {
         const rights = await getBarrelSummaryByType(saved.body.stationId)
-        const holding = (rights.data || []).find(h => String(h.productId || h.waterTypeId) === String(productId))
-        if (holding && holding.independentRights && !(holding.assetQty > 0)) throw new Error('请先交该商品的桶押金')
+        const needed = isGroup ? saved.body.items.map(i => String(i.productId)) : [String(productId)]
+        const holding = (rights.data || []).find(h => needed.includes(String(h.productId || h.waterTypeId)) && h.independentRights && !(h.assetQty > 0))
+        if (holding) {
+          productId = holding.productId || holding.waterTypeId
+          throw new Error('请先交' + (holding.productName || '该商品') + '的桶押金')
+        }
       }
       if (!isCurrentSession(session) || String(getCustomerId()) !== String(saved.customerId)) throw new Error('登录身份已变化，请重新进入')
       this.savePurchaseIntent(saved)
-      const res = await purchaseTicket(saved.body)
+      const res = await (isGroup ? purchaseTicketGroup(saved.body) : purchaseTicket(saved.body))
       if (!isCurrentSession(session)) return
       if (!res || res.code !== 0) throw res || new Error('购买结果尚未确认')
       // 后端返回的是流水的**真实状态**，不要替它猜：
@@ -736,7 +943,7 @@ Page({
       console.error('Purchase ticket error:', error)
       if ((viewError(error, '')).includes('先') && (viewError(error, '')).includes('桶')) {
         showBusinessModal({ confirmColor: '#1264D6', cancelColor: '#637083',  title: '先交桶押金', content: viewError(error, '请先核实该商品的桶押金。'), confirmText: '交桶押金', success: (r) => {
-          if (r.confirm) wx.navigateTo({ url: '/pages/barrel/purchase?stationId=' + saved.body.stationId + '&productId=' + productId })
+          if (r.confirm) wx.navigateTo({ url: '/pages/barrel/purchase?stationId=' + saved.body.stationId + (productId ? '&productId=' + productId : '') })
         } })
       } else {
         this.setData({ purchaseNotice: viewError(error, '结果未确认，请查询原购买；已填写内容保留。') })

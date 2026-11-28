@@ -15,12 +15,15 @@ const { getOwedBarrels } = require('../../../api/station-mgmt')
 const { STORAGE_KEYS } = require('../../../utils/storage-keys')
 function validId(value) { return /^[1-9][0-9]*$/.test(String(value)) }
 
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
+  onHide() { appearance.hide(this) },
   data: { list: [], groups: [], loading: true, loaded: false, error: '', minDays: 0, filters: [{ value: 0, label: '全部' }, { value: 7, label: '欠 ≥ 7 天' }], },
 
   onLoad() { this._unloaded = false },
   // 2026-10-02：首屏只在 onShow 读取，重试也走同一访问守卫。
-  onShow() { return this.loadData() },
+  onShow() { appearance.show(this); return this.loadData() },
   onRetry() { return this.loadData() },
   _context() {
     const app = getApp(), u = app.globalData.userInfo || wx.getStorageSync(STORAGE_KEYS.USER_INFO) || {}
@@ -93,6 +96,7 @@ Page({
     }
   },
   onUnload() {
+    appearance.hide(this)
     this._unloaded = true
     this._requestVersion = (this._requestVersion || 0) + 1
     this._pullVersion = (this._pullVersion || 0) + 1

@@ -1,3 +1,6 @@
+@import "../../../styles/commercial-review.wxss";
+@import "../../../styles/commercial-fee-form.wxss";
+@import "../station-atlas.wxss";
 /* Financial page presentation consumes visual-v2-V0-3. Business controls stay in actions.wxss. */
 page { background:var(--af2-page); color:var(--af2-ink); }
 .finance-page { box-sizing:border-box; padding:16px 16px calc(24px + env(safe-area-inset-bottom)); font-size:14px; line-height:1.5; }
@@ -52,7 +55,7 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 .product-placeholder { flex-direction:column; color:var(--af2-muted); font-size:12px; line-height:18px; }.default-image { font-size:28px; color:var(--af2-ink-money); background:var(--af2-surface-money); }
 .product-copy { flex:1; min-width:0; }.product-name { display:block; font-size:16px; font-weight:600; line-height:24px; overflow-wrap:anywhere; }
 .product-spec,.product-price { display:block; font-size:14px; line-height:22px; color:var(--af2-muted); }.product-price { color:var(--af2-ink); }
-.product-check { flex:none; font-size:18px; color:var(--af-primary); }
+.product-check { flex:none; font-size:18px; color:var(--spring-link); }
 .payroll-amount-panel { padding:16px; margin-top:16px; border-radius:14px; }
 .slip-hero { padding:8px 0 16px; }.slip-hero-amount { display:block; font-size:30px; line-height:38px; font-weight:600; color:var(--af2-ink-money); overflow-wrap:anywhere; }
 .slip-hero-label { display:block; font-size:14px; color:var(--af2-ink-money); margin-top:4px; }
@@ -88,8 +91,26 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 .payroll-page .slip { margin:24rpx 0; padding:28rpx; background:var(--af2-surface); border:1rpx solid var(--border-light); border-radius:12px; box-shadow:none; }
 .payroll-page .slip-label { display:block; color:var(--text-secondary); font-size:24rpx; line-height:1.6; margin-bottom:8rpx; }
 .payroll-page .slip-money { padding:24rpx 0; border-top:1rpx dashed var(--border-color); border-bottom:1rpx dashed var(--border-color); }
-.payroll-page .slip-amount { color:var(--af2-ink-money); font-size:40rpx; font-weight:700; font-variant-numeric:tabular-nums; }
+.payroll-page .slip-amount { color:var(--af2-ink-money); font-size:40rpx; font-weight:500; font-variant-numeric:tabular-nums; }
 .payroll-page .slip-actions { flex-wrap:wrap; gap:16rpx; }
 .payroll-page .slip-detail-entry { min-height:44px; }
 .payroll-page .pay-caution { color:var(--text-regular); font-size:26rpx; line-height:1.65; }
 .payroll-page .load-error { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .tabs { border-radius: 8px; background: var(--spring-card); }
+.approved-ui .approved-period-pay { border-radius: 8px; background: var(--spring-soft); }
+.approved-ui .approved-period-pay .card-title-row { border-bottom: 1px solid var(--spring-line); }
+.approved-ui .configured-rate, .product-card { border-radius: 7px; }
+
+.approved-ui .approved-payroll-person { margin: 8px 2px; color: var(--spring-muted); font-size: 12px; }
+.approved-ui .approved-payroll-overview { display: grid; grid-template-columns: .95fr 1fr; align-items: center; gap: 10px; }
+.approved-ui .approved-payroll-overview text { display: block; }
+.approved-ui .approved-payroll-amount { color: var(--spring-link); font-size: 32px; font-weight: 750; margin: 2px 0; }
+.approved-ui .approved-payroll-state { color: var(--approved-teal); font-size: 12px; font-weight: 700; }
+.approved-ui .approved-payroll-period { padding-left: 10px; border-left: 1px solid var(--spring-line); font-size: 12px; line-height: 1.65; }
+.approved-ui .approved-payroll-link { margin: 0; width: 100%; }
+.approved-ui .approved-payroll-menu { display: grid; gap: 1px; border: 1px solid var(--spring-line); border-radius: 7px; }
+.approved-ui .approved-payroll-menu button { display: flex; margin: 0; width: 100%; border-bottom: 1px solid var(--spring-line); }
+.approved-ui .approved-payroll-menu button:last-child { border-bottom: 0; }
+.approved-ui .approved-payroll-menu .af-action__face { display: flex; justify-content: space-between; width: 100%; }

@@ -17,7 +17,7 @@ function fixture() {
     'utils/request': { get: () => { const read = pending(); reads.push(read); return read.promise } },
     'utils/pending-reminder': reminder,
     'utils/navigation': { show() {}, hide() {}, dispose() {} }, 'utils/tabbar': { syncTabBar() {} },
-    'api/delivery': {}, 'behaviors/stationNavbar': {}
+    'api/delivery': {}, 'behaviors/stationNavbar': { methods: { stopStationStatusRefresh() {} } }
   } })
   const complete = async n => { const task = page.loadTodo(); reads.at(-1).resolve(summary(n)); await task }
   return { page, app, wx, reads, complete,
@@ -35,6 +35,17 @@ for (const field of ['stationId', 'staffId', 'role', 'bindStatus', 'generation',
     await task; assert.strictEqual(t.page.data.todo, null)
   })
 }
+test('首页首项随服务端级别变更，同级沿用服务端顺序，零项退出', () => {
+  const { page } = fixture()
+  const stock = { key: 'waitingStock', count: 1, level: 'P0' }
+  const cost = { key: 'costNotFilled', count: 8, level: 'P2' }
+  const inspect = () => page.decorateTodo({ items: [cost, stock] }).items.map(item => item.key)
+  assert.deepStrictEqual(inspect(), ['waitingStock', 'costNotFilled'])
+  cost.level = 'P0'
+  assert.deepStrictEqual(inspect(), ['costNotFilled', 'waitingStock'])
+  cost.count = 0
+  assert.deepStrictEqual(inspect(), ['waitingStock'])
+})
 test('same-context failure retains its own numbers and retry can replace them', async () => {
   const t = fixture(); await t.complete(7); const original = t.page.data.todo
   const failed = t.page.loadTodo(); t.reads.at(-1).reject(Error('synthetic offline')); await failed

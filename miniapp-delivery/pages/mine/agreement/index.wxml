@@ -1,5 +1,5 @@
 <!-- Reading/retrying never invokes login or records acceptance. Draft notices cannot be removed by a switch. -->
-<view class="page b2-page b2-d02 af2-page lv2-page lv2-agreement">
+<view class="approved-ui page b2-page b2-d02 af2-page lv2-page lv2-agreement spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
   <view class="doc-notice" wx:if="{{error}}">
     <text class="doc-notice-text">{{error}} {{fallbackNotice}}</text>
     <button bindtap="onRetry" loading="{{loading}}" disabled="{{loading}}" class="af-action af-action--quiet"><view class="af-action__face">重试</view></button>
@@ -24,4 +24,4 @@
     <text class="doc-foot-text">仅阅读本页，不会登录或记录你同意协议。</text>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

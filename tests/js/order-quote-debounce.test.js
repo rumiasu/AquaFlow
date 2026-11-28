@@ -39,6 +39,46 @@ test('rapid plus/minus presses also share one quote', async timer => {
   assert.equal(t.calls.quotes.length, 0); await timer.advance(300)
   assert.equal(t.calls.quotes.length, 1); assert.equal(t.calls.quotes[0].items[0].quantity, 2)
 })
+test('checkout retail unit and subtotal follow the selected tier in either direction', async timer => {
+  const t = fixture()
+  t.page.setData({products:[{id:5,category:2,name:'一次性桶装水',quantity:1,price:20,effectivePrice:20,
+    promotionTiers:[{minQty:10,unitPrice:16},{minQty:20,unitPrice:14}],promotionActive:true}]})
+  for (const [qty, price] of [[9,20],[10,16],[20,14],[19,16],[1,20]]) {
+    t.input(qty)
+    const row = t.page.data.products[0]
+    assert.equal(row.displayPrice,price); assert.equal(row.subtotalText,(qty * price).toFixed(2))
+  }
+  await timer.advance(300); assert.equal(t.calls.quotes[0].items[0].quantity,1)
+})
+test('checkout recalculates every group member on quantity, removal and undo', async timer => {
+  const t = fixture()
+  t.page.setData({products:[{id:5,category:2,quantity:6,price:20,promotionGroupId:'A',promotionTiers:[{minQty:10,unitPrice:12}]},
+    {id:6,category:2,quantity:4,price:16,promotionGroupId:'A',promotionTiers:[{minQty:10,unitPrice:10}]}]})
+  t.input(6); assert.deepStrictEqual(t.page.data.products.map(p => p.displayPrice),[12,10])
+  t.page.onRemoveProduct({currentTarget:{dataset:{index:1}}}); assert.equal(t.page.data.products[0].displayPrice,20)
+  t.page.onUndoRemovedProduct({currentTarget:{dataset:{index:0}}}); assert.deepStrictEqual(t.page.data.products.map(p => p.displayPrice),[12,10])
+  t.input(5); assert.deepStrictEqual(t.page.data.products.map(p => p.displayPrice),[20,16])
+  await timer.advance(300); assert.deepStrictEqual(t.calls.quotes[0].items.map(p => p.quantity),[5,4])
+})
+test('ticket redemption starts in the asset station with ticket payment and does not silently select cash', async () => {
+  let available = true
+  const t = fixture(body => {
+    const response = quote(body.items[0].quantity)
+    response.data.methods = [{id:2,name:'现金',enabled:true},{id:3,name:'水票',enabled:available}]
+    response.data.defaultMethod = 2
+    return response
+  })
+  t.app.globalData.isLogin = true; t.app.globalData.tempStationId = 77
+  t.page.data.selectedMethod = 2
+  t.page.loadItemsProducts = () => {}
+  t.page.loadAddress = () => {}
+  t.page.loadBarrel = () => {}
+  t.page.onLoad({source:'ticket',stationId:'1',productId:'5'})
+  assert.equal(t.app.globalData.tempStationId,77); assert.equal(t.page.data.selectedMethod,3)
+  await t.page.refreshQuote(); assert.equal(t.calls.quotes[0].paymentMethod,3); assert.equal(t.page.data.ticketPay.fullyCovered,true)
+  available=false; await t.page.refreshQuote(); assert.equal(t.page.data.selectedMethod,3); assert.equal(t.page.data.blocked,true)
+  assert.equal(t.calls.orders.length,0)
+})
 test('an older in-flight quote cannot restore readiness during debounce', async timer => {
   const old = deferred(); let count = 0
   const t = fixture(body => ++count === 1 ? old.promise : Promise.resolve(quote(body.items[0].quantity)))

@@ -1,18 +1,51 @@
-<view class="case-page">
- <view class="case-head"><text class="case-title">{{kind === 'EXCEPTION' ? '核实异常' : '水站回复'}}</text><text class="case-ref">记录 #{{id}}</text></view>
- <view class="case-note">{{kind === 'EXCEPTION' ? '核实原事项及实际还桶记录后办理。结案不代表已退款或调整资产。' : '顾客可在“我的反馈”查看回复和结案记录；结案不代表已退款或调整资产。'}}</view>
- <view class="case-card case-subject" wx:if="{{ready}}"><text class="case-label">原事项</text><text class="case-status" wx:if="{{statusText}}">{{statusText}}</text><text class="case-time" wx:if="{{subjectCategory}}">{{subjectCategory}}</text><text class="case-reason">{{subjectText || '事项摘要未提供，请返回原列表核对。'}}</text><text class="case-note" wx:if="{{handlingHint}}">{{handlingHint}}</text><text class="case-note" wx:if="{{blockReason && blockReason !== handlingHint}}">{{blockReason}}</text><button wx:if="{{canReturnEmpty && !pending}}" bindtap="onReturnEmpty" class="af-action af-action--primary af-action--block">办理还桶</button><button wx:if="{{orderId}}" bindtap="onOpenOrder" class="af-action af-action--quiet">查看原订单</button></view>
- <text wx:if="{{loading}}">正在核对…</text>
- <view class="case-error" wx:if="{{error}}">{{error}}</view><text class="case-result" wx:if="{{result}}">{{result}}</text>
- <view class="case-card" wx:for="{{history}}" wx:key="id"><view class="case-row"><text class="case-status">{{item.label}}</text><text>{{item.stationName || '水站名称待核实'}}</text></view><text class="case-reason">{{item.reason}}</text><text class="case-time">{{item.createTime}}</text></view>
- <text wx:if="{{ready && !history.length}}">暂无办理记录</text>
- <view class="case-card" wx:if="{{(ready && (canReply || canClose || canResolve)) || pending}}">
-  <text class="case-label">{{kind === 'EXCEPTION' ? '核实理由' : '回复内容或处理结果'}}</text>
-  <textarea value="{{reason}}" bindinput="onReason" disabled="{{busy || pending}}" maxlength="{{kind === 'EXCEPTION' ? 500 : 1000}}" placeholder="请写明核实经过及结果" auto-height />
-  <text class="case-note" wx:if="{{pending}}">结果待核对，重试沿用原内容，不会重复办理。</text>
-  <button wx:if="{{pending}}" bindtap="onRetry" disabled="{{busy}}" loading="{{busy}}" class="af-action af-action--primary">核对原办理结果</button>
-  <block wx:else><button wx:if="{{canResolve}}" bindtap="onResolve" disabled="{{busy}}" loading="{{busy}}" class="af-action af-action--primary">{{resolveActionText}}</button><button wx:if="{{canReply}}" bindtap="onReply" disabled="{{busy}}" loading="{{busy}}" class="af-action af-action--primary">回复顾客</button><button wx:if="{{canClose}}" bindtap="onClose" disabled="{{busy}}" class="af-action af-action--secondary">回复并结案</button></block>
+<view class="approved-ui case-page spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
+ <view class="case-head"><text class="case-title">{{kind === 'EXCEPTION' ? '异常详情' : '水站回复'}}</text><text class="case-ref">记录 #{{id}}</text></view>
+ <view class="case-card case-subject" wx:if="{{ready}}">
+  <view class="case-row">
+   <text class="case-label">{{subjectCategory || '原事项'}}</text>
+   <text class="case-status" wx:if="{{statusText}}">{{statusText}}</text>
+  </view>
+  <text class="case-reason" wx:if="{{subjectText && subjectText !== subjectCategory}}">{{subjectText}}</text>
+  <view class="case-fact" wx:if="{{barrelFacts}}"><text>本单当时</text><text>{{barrelFacts}}</text></view>
+  <view class="case-fact" wx:if="{{currentOwed !== null}}"><text>相关桶型当前欠桶</text><text>{{currentOwed}} 桶</text></view>
+  <view class="case-fact" wx:if="{{paymentStatusText}}"><text>本单收款</text><text>{{paymentStatusText}}</text></view>
+  <text class="case-note" wx:if="{{handlingHint}}">{{handlingHint}}</text>
+  <text class="case-note" wx:if="{{blockReason && blockReason !== handlingHint}}">{{blockReason}}</text>
+  <block wx:if="{{!pending}}">
+   <button wx:if="{{canReturnEmpty && customerId}}" bindtap="onReturnEmpty" class="af-action af-action--primary af-action--block">办理还桶</button>
+   <button wx:elif="{{receiverPhone}}" bindtap="onCallReceiver" class="af-action af-action--primary af-action--block">联系收件人</button>
+   <button wx:elif="{{refusalOrderId}}" bindtap="onOpenRefusal" class="af-action af-action--primary af-action--block">查看本单拒付记录</button>
+   <button wx:elif="{{canContinueRefusal}}" bindtap="onContinueRefusal" class="af-action af-action--primary af-action--block">继续核实拒付</button>
+   <button wx:elif="{{customerId && !canResolve}}" bindtap="onOpenBarrelAccount" class="af-action af-action--primary af-action--block">核对客户桶账</button>
+   <button wx:if="{{orderId}}" bindtap="onOpenOrder" class="af-action {{canReturnEmpty || receiverPhone || refusalOrderId || canContinueRefusal || customerId && !canResolve ? 'af-action--quiet' : 'af-action--primary'}}">{{orderActionText}}</button>
+  </block>
  </view>
- <button wx:if="{{!pending}}" bindtap="onRetry" disabled="{{busy || loading}}" class="af-action af-action--quiet">刷新处理记录</button>
+ <text wx:if="{{loading}}">{{kind === 'EXCEPTION' ? '加载异常详情…' : '加载回复记录…'}}</text>
+ <view class="case-error" wx:if="{{error}}">{{error}}</view>
+ <text class="case-result" wx:if="{{result}}">{{result}}</text>
+ <view class="approved-case-timeline" wx:if="{{history.length}}">
+  <text class="approved-section-title">处理记录</text>
+  <view class="case-card approved-case-event" wx:for="{{history}}" wx:key="id">
+   <view class="case-row"><text class="case-status">{{item.label}}</text><text class="case-time">{{item.createTime}}</text></view>
+   <text class="case-reason">{{item.reason}}</text>
+   <text class="case-time" wx:if="{{kind === 'FEEDBACK' && item.stationName}}">{{item.stationName}}</text>
+  </view>
+ </view>
+ <view class="case-card approved-case-editor" wx:if="{{(ready && (canReply || canClose || canResolve || canRecordOutcome)) || pending}}">
+  <text class="case-label">{{kind === 'EXCEPTION' ? '登记处理结果' : '回复顾客'}}</text>
+  <textarea value="{{reason}}" bindinput="onReason" disabled="{{busy || pending}}" maxlength="{{kind === 'EXCEPTION' ? 500 : 1000}}" placeholder="{{kind === 'EXCEPTION' ? '简述结果或原因' : '填写回复内容'}}" auto-height />
+  <text class="case-note" wx:if="{{pending}}">上次提交结果待核对。</text>
+  <button wx:if="{{pending}}" bindtap="onRetry" disabled="{{busy}}" loading="{{busy}}" class="af-action af-action--primary">核对原办理结果</button>
+  <block wx:else>
+   <view class="case-outcomes" wx:if="{{canRecordOutcome}}">
+    <button bindtap="onRecordResolved" disabled="{{busy}}" class="af-action af-action--primary">记录已解决</button>
+    <button wx:if="{{canRecordNoAction}}" bindtap="onRecordNoAction" disabled="{{busy}}" class="af-action af-action--secondary">误报／无需处理</button>
+   </view>
+   <button wx:elif="{{canResolve}}" bindtap="onResolve" disabled="{{busy}}" loading="{{busy}}" class="af-action af-action--primary">{{resolveActionText}}</button>
+   <button wx:if="{{canReply}}" bindtap="onReply" disabled="{{busy}}" loading="{{busy}}" class="af-action af-action--primary">回复顾客</button>
+   <button wx:if="{{canClose}}" bindtap="onClose" disabled="{{busy}}" loading="{{busy}}" class="af-action af-action--secondary">回复并结案</button>
+  </block>
+ </view>
+ <button wx:if="{{error && !pending}}" bindtap="onRetry" disabled="{{busy || loading}}" class="af-action af-action--quiet">重新加载</button>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

@@ -1,10 +1,18 @@
-<view class="order-card" wx:if="{{order && order.id}}" bindtap="onOrderTap">
+<view class="order-card {{order.status === 1 || order.status === 2 ? 'order-current' : 'order-history'}} {{appearance === 'dark' ? 'order-night' : ''}}" wx:if="{{order && order.id}}" bindtap="onOrderTap" aria-role="button" aria-label="查看订单详情">
   <view class="card-header">
-    <text class="order-id">订单 #{{order.id}}</text>
     <view class="status-group">
       <text class="status-tag {{statusClass}}" wx:if="{{statusText}}">{{statusText}}</text>
       <text class="pay-tag {{payStatusClass}}" wx:if="{{payStatusText}}">{{payStatusText}}</text>
     </view>
+    <view class="deadline" wx:if="{{(order.status === 1 || order.status === 2) && order.deliveryDeadlineText}}"><text class="deadline-unit" wx:if="{{deadline.day}}">{{deadline.day}}</text><text class="deadline-value">{{deadline.time}}</text><text class="deadline-unit">前送达</text></view>
+    <text class="time" wx:else>{{createTimeText ? '下单于 ' + createTimeText : '下单时间待核实'}}</text>
+  </view>
+  <view class="current-address" wx:if="{{order.status === 1 || order.status === 2}}">{{addressText || '配送地址待核实'}}</view>
+  <view class="commercial-order-progress" wx:if="{{!actionsSuspended && (order.status === 1 || order.status === 2)}}" aria-label="配送进度">
+    <view class="commercial-step done"><text>已下单</text></view>
+    <view class="commercial-step {{order.status === 2 ? 'done' : 'current'}}"><text>待配送</text></view>
+    <view class="commercial-step {{order.status === 2 ? 'current' : ''}}"><text>配送中</text></view>
+    <view class="commercial-step"><text>送达</text></view>
   </view>
   <view class="card-content">
     <!--
@@ -15,7 +23,11 @@
            `quantity` 是**全单总件数**（含瓶装水/饮水器），3 桶水 + 1 瓶水也会显示成「×4桶」，
            既漏商品又报错数量（`itemSummary` 的存在就是为了消灭这条错误口径）。
     -->
-    <view class="product-info">
+    <view class="order-thumb" aria-hidden="true">
+      <image wx:if="{{thumbnail}}" class="order-thumb-image" src="{{thumbnail}}" mode="aspectFit" data-src="{{thumbnail}}" data-id="{{order.id}}" binderror="onThumbnailError" />
+      <view wx:else class="parcel-symbol"><view class="parcel-tape"></view></view>
+    </view>
+    <view class="order-copy"><view class="product-info">
       <text class="product-summary" wx:if="{{order.itemSummary}}">{{order.itemSummary}}</text>
       <block wx:elif="{{order.items && order.items.length > 0}}">
         <view wx:for="{{displayItems}}" wx:for-item="itm" wx:key="id" class="order-item-row">
@@ -28,22 +40,22 @@
         <text class="product-name">{{order.firstProductName || order.productName || order.waterTypeName || '商品信息暂未加载'}}</text>
       </block>
     </view>
-    <view class="delivery-info">
-      <text class="address">{{order.addressDetail || '配送地址待核实'}}</text>
-      <text class="time" wx:if="{{(order.status === 1 || order.status === 2) && order.deliveryDeadlineText}}">最迟送达 {{order.deliveryDeadlineText}}</text>
-      <text class="time">{{createTimeText ? '下单于 ' + createTimeText : '下单时间待核实'}}</text>
+    <view class="delivery-info" wx:if="{{order.status !== 1 && order.status !== 2}}">
+      <text class="address">{{addressText || '配送地址待核实'}}</text>
+    </view>
+    </view>
+    <view class="footer-left">
+      <text class="amount-label" wx:if="{{amountKnown && amountLabel}}">{{amountLabel}}</text>
+      <text class="amount" wx:if="{{amountKnown}}">¥{{amountText}}</text>
+      <text class="amount-unknown" wx:else>金额待核实</text>
     </view>
   </view>
   <view class="customer-note-preview" wx:if="{{customerNotePreview}}">备注：{{customerNotePreview}}</view>
-  <view class="card-footer">
-    <view class="footer-left">
-      <text class="amount" wx:if="{{amountKnown}}">{{amountLabel ? amountLabel + ' ' : ''}}¥{{amountText}}</text>
-      <text class="amount-unknown" wx:else>金额待核实</text>
-    </view>
+  <view class="card-footer" wx:if="{{canRepay || canCancel || canReorder}}">
     <view class="footer-actions">
-      <button wx:if="{{canRepay}}" class="af-action af-action--primary" catchtap="onPayNow">{{repayLabel}}</button>
-      <button wx:if="{{canCancel}}" class="af-action af-action--danger-quiet" catchtap="onCancel">{{cancelLabel}}</button>
-      <button wx:if="{{order.status === 5}}" class="af-action af-action--secondary" catchtap="onReorder">再次购买</button>
+      <button wx:if="{{canRepay}}" class="af-action af-action--primary" catchtap="onPayNow" disabled="{{actionsSuspended}}">{{repayLabel}}</button>
+      <button wx:if="{{canCancel}}" class="af-action af-action--danger-quiet" catchtap="onCancel" disabled="{{actionsSuspended}}">{{cancelLabel}}</button>
+      <button wx:if="{{canReorder}}" class="af-action af-action--secondary" catchtap="onReorder" disabled="{{actionsSuspended}}">再订一单</button>
     </view>
   </view>
 </view>

@@ -1,4 +1,4 @@
-<view class="container">
+<view class="approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-case">
   <view class="denied" wx:if="{{denied}}">
     <text>{{deniedText}}</text>
   </view>
@@ -84,7 +84,7 @@
       <view class="card-title">证据图（{{detail.evidenceList.length}} 张）</view>
       <view class="evidence-row">
         <view class="evidence-img ui-proof-frame" wx:for="{{detail.evidenceList}}" wx:key="*this"><image src="{{item}}"
-               mode="aspectFill" data-index="{{index}}" bindtap="onPreviewEvidence" style="width:100%;height:100%;" binderror="onDisplayImageError" data-src="{{item}}" wx:if="{{!displayImageErrors[item]}}" /><view class="ui-image-fallback" wx:else bindtap="onPreviewEvidence" data-index="{{index}}">图片暂无法显示，点此预览原图</view></view>
+               mode="aspectFill" data-index="{{index}}" bindtap="onPreviewEvidence" style="width:100%;height:100%;" binderror="onDisplayImageError" data-src="{{item}}" wx:if="{{!displayImageErrors[item]}}" /><view class="ui-image-fallback" wx:else bindtap="onPreviewEvidence" data-index="{{index}}">图片暂未显示，查看原图</view></view>
       </view>
     </view>
 
@@ -134,7 +134,7 @@
     <text class="verification-reason" wx:if="{{detail.reverseUnavailableReason}}">{{detail.reverseUnavailableReason}}</text>
     <text class="verification-reason" wx:if="{{reverseError}}">上次撤销提示：{{reverseError}}</text>
     <text class="verification-copy">请核对原单、关联反向单及客户资产流水，勿另建相反调整代替撤销。</text>
-    <text class="verification-copy">更早流水需结合原凭证核实；可复制单据摘要交由本站负责人核对。</text>
+    <text class="verification-copy">更早的流水请核对原凭据。可复制本单摘要交给本站负责人。</text>
     <view class="verification-actions">
       <button class="af-action af-action--quiet" bindtap="onRetry" disabled="{{loading || reversing}}"><view class="af-action__face">重新读取原单</view></button>
       <button class="af-action af-action--quiet" wx:if="{{detail.customerId}}" bindtap="onOpenCustomerAssets"><view class="af-action__face">查看客户资产与流水</view></button>
@@ -142,4 +142,4 @@
     </view>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

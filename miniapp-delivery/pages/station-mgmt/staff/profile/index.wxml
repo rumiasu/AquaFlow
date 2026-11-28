@@ -1,4 +1,4 @@
-<view class="page">
+<view class="approved-ui page spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-people">
   <view class="loading" wx:if="{{loading}}"><text>加载中...</text></view>
 
   <view class="error-banner" wx:if="{{error}}">
@@ -19,7 +19,6 @@
         </view>
         <view class="af-action af-action--quiet b3-on-call" bindtap="onCall" data-phone="{{profile.phone}}"><view class="af-action__face">{{profile.phone || '未填写电话'}}</view></view>
         <view class="badge-row">
-          <text class="badge perf" style="background:{{profile.performanceColor}}">绩效 {{profile.performanceLevel}}</text>
           <text class="badge {{profile.status == 1 ? 'status-on' : 'status-off'}}">{{profile.statusText}}</text>
         </view>
       </view>
@@ -31,7 +30,7 @@
       <view class="order-item af-entry" wx:for="{{profile.currentOrders}}" wx:key="id" bindtap="onOrderTap" data-id="{{item.id}}">
         <view class="order-left">
           <!-- 跨站履约单后端刻意不下发 customerName（画像归归属站）→ 回落订单收件人 -->
-          <text class="order-customer">{{item.customerName || item.receiverName || '未知客户'}}</text>
+          <text class="order-customer">{{item.customerName || item.receiverName || '姓名未提供'}}</text>
           <text class="order-address">{{item.addressSnapshot || ''}}</text>
         </view>
         <view class="order-right">
@@ -45,20 +44,25 @@
       <view class="section-title">配送业绩</view>
       <view class="metric-grid">
         <view class="metric">
-          <text class="metric-value">{{profile.todayOrders}}</text>
-          <text class="metric-label">今日完成</text>
+          <text class="metric-value">{{profile.todayBucketsText}}</text>
+          <text class="metric-label">今日送达</text>
         </view>
         <view class="metric">
-          <text class="metric-value">{{profile.monthOrders}}</text>
-          <text class="metric-label">本月完成</text>
+          <text class="metric-value">{{profile.monthBucketsText}}</text>
+          <text class="metric-label">本月送达</text>
         </view>
         <view class="metric" wx:if="{{metricsExpanded}}">
-          <text class="metric-value">{{profile.totalOrders}}</text>
-          <text class="metric-label">累计完成</text>
+          <text class="metric-value">{{profile.totalBucketsText}}</text>
+          <text class="metric-label">累计送达</text>
         </view>
         <view class="metric" wx:if="{{metricsExpanded}}">
           <text class="metric-value">{{profile.deliveringOrders}}</text>
           <text class="metric-label">进行中订单</text>
+        </view>
+      </view>
+      <view wx:if="{{profile.bucketBars.length}}" class="approved-staff-buckets">
+        <view wx:for="{{profile.bucketBars}}" wx:key="label" class="approved-bar-row">
+          <text>{{item.label}}</text><view class="approved-bar-track"><view class="approved-bar-fill" style="width:{{item.percent}}%"></view></view><text>{{item.value}}</text>
         </view>
       </view>
       <view class="metric-grid second" wx:if="{{metricsExpanded}}">
@@ -76,7 +80,7 @@
         </view>
         <view class="metric">
           <text class="metric-value">{{profile.completionRate != null ? profile.completionRate + '%' : '待核实'}}</text>
-          <text class="metric-label">完成率</text>
+          <text class="metric-label">订单完成率</text>
         </view>
       </view>
       <button class="af-action af-action--quiet b3-on-toggle-metrics" bindtap="onToggleMetrics" hover-class="af-action--pressed"><view class="af-action__face">{{metricsExpanded ? '收起详细业绩' : '查看详细业绩'}}</view></button>
@@ -113,10 +117,11 @@
     </view>
 
     <!-- 当前订单已前置；以下保留加载失败与真实空状态。 -->
+    <button wx:if="{{profile.phone}}" class="af-action af-action--primary af-action--block approved-profile-call" bindtap="onCall" data-phone="{{profile.phone}}">联系员工</button>
 
   </block>
 
   <!-- [2026-09-27 走查 M06] 空态原文「暂无员工画像」：「画像」→ 说人话（同 customers/detail） -->
   <view class="empty" wx:if="{{!loading && !error && !profile}}"><text>暂无该员工资料</text></view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

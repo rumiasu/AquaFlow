@@ -35,6 +35,39 @@ class HistoricalAssetClaimIntegrationTest extends AbstractIntegrationTest {
     }
     private int rows(String table) { return intOf("select count(*) from "+table); }
 
+    private int pendingClaimCount(String token) {
+        var summary = get("/api/manager/pending-summary", token);
+        assertTrue(summary.isSuccess(), summary.toString());
+        for (var item : summary.data().path("items")) {
+            if ("assetClaim".equals(item.path("key").asText())) {
+                assertTrue(item.path("available").asBoolean());
+                return item.path("count").asInt(-1);
+            }
+        }
+        fail("待办汇总缺少历史资产认领项");
+        return -1;
+    }
+
+    @Test
+    void pendingSummaryFollowsSubmissionAndReviewAtTheSameStation() {
+        seed();
+        long otherStation = createStation("其他水站");
+        long otherManager = createStaff("其他站长", "STATION_MANAGER", otherStation, 1);
+        String otherToken = staffToken(otherManager, "STATION_MANAGER", otherStation);
+        assertEquals(0, pendingClaimCount(managerToken()));
+        long id = claim();
+        assertEquals(1, pendingClaimCount(managerToken()));
+        assertEquals(0, pendingClaimCount(otherToken));
+        assertTrue(review(id, false).isSuccess());
+        assertEquals(0, pendingClaimCount(managerToken()));
+
+        var resubmitted = submit("corrected-claim");
+        assertTrue(resubmitted.isSuccess(), resubmitted.toString());
+        assertEquals(1, pendingClaimCount(managerToken()));
+        assertTrue(review(resubmitted.data().path("id").asLong(), true).isSuccess());
+        assertEquals(0, pendingClaimCount(managerToken()));
+    }
+
     @Test
     void unboundCustomerSubmitsWithoutBindingOrAssetWrites() {
         seed(); long id=claim();
@@ -47,11 +80,16 @@ class HistoricalAssetClaimIntegrationTest extends AbstractIntegrationTest {
         var pending=get("/api/manager/asset-claims",managerToken());
         assertTrue(pending.isSuccess(),pending.toString()); assertEquals(1,pending.data().size());
         assertFalse(pending.body().toString().contains("openid"));
+        assertEquals("历史认领测试站", pending.data().get(0).path("stationName").asText());
+        assertFalse(pending.data().get(0).has("customerName"));
     }
     @Test
     void approvalAppendsAssetsWithoutInventingDifferencesOrNewReceipts() {
         seed(); long id=claim(); var r=review(id,true); assertTrue(r.isSuccess(),r.toString());
         assertEquals("APPROVED",r.data().path("status").asText());
+        var detail = get("/api/manager/asset-claims/"+id, managerToken());
+        assertEquals("合成申请人", detail.data().path("customerName").asText());
+        assertFalse(get("/api/asset-claims/"+id,customerToken(customer)).data().has("customerName"));
         assertEquals(1,rows("customer_station_config"));
         assertEquals(0,intOf("select offline_payment_enabled from customer_station_config"));
         assertEquals(2,intOf("select sum(remain_qty) from customer_barrel_lot"));

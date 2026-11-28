@@ -35,7 +35,7 @@ function newPage(order, opts) {
     'api/delivery': {
       getOrderDetail: async (id) => {
         calls.getOrderDetail.push(id)
-        return { code: 0, data: order }
+        return o.readOrder ? o.readOrder(id, calls.getOrderDetail.length) : { code: 0, data: order }
       },
       completeOrder: async (id, body) => {
         calls.completeOrder.push({ id, body })
@@ -43,13 +43,13 @@ function newPage(order, opts) {
         return { code: 0, data: {} }
       }
     },
-    'utils/request': { get: async () => ({ code: 0, data: {} }) }
+    'utils/request': { get: o.get || (async () => ({ code: 0, data: {} })) }
   }
   const wx = createWx()
   // 手动确认用例只截留原生回调，避免先自动取消、再复用同一回调确认。
   const showModal = wx.showModal.bind(wx)
   wx.showModal = options => showModal({ ...options, __manual: wx.__modalAutoConfirm === false })
-  const page = loadPage('miniapp-delivery/pages/order/complete.js', { stubs, wx, app: createApp() })
+  const page = loadPage('miniapp-delivery/pages/order/complete.js', { stubs, wx, app: o.app || createApp() })
   // onLoad 平时负责把订单号与来源写进 data；流程测试直接调处理函数，所以这里补上
   page.setData({ orderId: order.id, from: 'detail' })
   return { page, calls, wx }
@@ -94,6 +94,45 @@ console.log('配送送达页 · 流程测试（真实执行页面处理函数）
 // Node 24 不允许"顶层 await + require"混用，所以用例统一在 async 主函数里顺序执行
 ;(async () => {
 const doneWatchdog = armWatchdog()
+
+await test('改回相符数后清理失效原因，清空后加两次得到整数 2', async () => {
+  const {page} = newPage(paidOrder({})); await page.loadOrder(55)
+  const e = { currentTarget: { dataset: { idx: 0 } } }
+  page.onActualDecrease(e); page.onOpenReasonPicker(e)
+  page.onSelectReason({ currentTarget: { dataset: { key: 'customer_kept' } } })
+  assert.equal(page.data.items[0].reasonQtySum, 1)
+  page.onActualIncrease(e); assert.deepEqual(page.data.items[0].reasons, []); assert(page._validate())
+  page.onActualChange({ ...e, detail: { value: '' } }); page.onActualIncrease(e); page.onActualIncrease(e)
+  assert.strictEqual(page.data.items[0].actual, 2)
+  const unknown = newPage(paidOrder({ items: [barrelItem({ suggestedReturnQty: null })] })).page
+  await unknown.loadOrder(55); assert.strictEqual(unknown.data.items[0].expected, null); assert(!unknown._validate())
+})
+await test('重读同单应回桶数，保留其他商品已经核对的实回数和收款选择', async () => {
+  const order = baseOrder({ items: [barrelItem({ id: 501 }), barrelItem({ id: 502, suggestedReturnQty: false })] })
+  const { page } = newPage(order)
+  await page.loadOrder(55)
+  page.onActualDecrease({currentTarget:{dataset:{idx:0}}})
+  page.setData({ collected: false, collectedChosen: true })
+  assert.strictEqual(page.data.items[1].expected, null)
+  order.items[1].suggestedReturnQty = 0
+  await page.onRetryReturnPlan()
+  assert.strictEqual(page.data.items[0].actual, 1)
+  assert.strictEqual(page.data.items[1].expected, 0)
+  assert.strictEqual(page.data.items[1].actual, 0)
+  assert.strictEqual(page.data.collectedChosen, true)
+})
+await test('从原单回执恢复部分报收，沿用时不重复发送，也不作已收齐', async () => {
+  const reads = []
+  const {page, calls} = newPage(baseOrder({barrelExceptionId: 12}), {get: async (url, params) => {
+    reads.push([url,params]); return {code:0,data:[{id:12,orderId:55,staffNote:'部分收款待核实：本单累计实收 ¥20.00，应收 ¥40.00'}]}
+  }})
+  await page.loadOrder(55); await new Promise(resolve => setImmediate(resolve))
+  assert.equal(page.data.lastPartialAmount, '20.00'); assert.strictEqual(page.data.collectedChosen,false)
+  assert.equal(reads[0][1].partialCashOrderId,55)
+  page.onUsePreviousPartial()
+  assert.strictEqual(page.data.partialCashSent,'20.00'); assert.strictEqual(page.data.collected,false)
+  assert(page._validate()); assert.equal(calls.completeOrder.length,0)
+})
 
 // ---------------------------------------------------------------- C1 首单
 await test('首次产生押金的混合单：不生成回桶项，也不向后端提交回桶明细', async () => {
@@ -324,8 +363,11 @@ await test('新押金未收不能绕过确认直接提交；明确收齐后同�
 })
 
 await test('历史押金现金单不因全局新规则开关被误拦；普通未收成功仍显示待收款', async () => {
-  const { page, wx, calls } = newPage(baseOrder({ independentBusinessRules: true, hasOrderBarrelPurchase: false,
-    totalAmount: 90, depositAmount: 50 }))
+  const order = baseOrder({ independentBusinessRules: true, hasOrderBarrelPurchase: false, stationId: 8,
+    deliveryStationId: 1, deliveryStaffId: 7, totalAmount: 90, depositAmount: 50 })
+  const pending = { ...order, status: 3, payState: 'PENDING' }
+  const app = createApp({ globalData: { isLogin: true, userInfo: { role: 'DELIVERY', stationId: 1, staffId: 7 } } })
+  const { page, wx, calls } = newPage(order, { app, readOrder: async (_, n) => ({ code: 0, data: n === 1 ? order : pending }) })
   await page.loadOrder(55)
   page.onSelectCollected({ currentTarget: { dataset: { value: 'false' } } })
   assert.strictEqual(page.data.requiresDepositCollection, false)
@@ -337,6 +379,86 @@ await test('历史押金现金单不因全局新规则开关被误拦；普通�
   assert.strictEqual(page.data.successTitle, '已送达，待收款')
   assert.strictEqual(page.data.successButtonText, '已送达')
   assert.ok(page.data.successSubtitle.includes('实际收款'))
+  assert.equal(page.data.canViewCollectionReceipt, true)
+  assert.equal(page.data.collectionReceiptText, '')
+  const { parseWxml, renderElements } = require('./wxml-tree')
+  const markup = require('fs').readFileSync(require('path').join(__dirname, '../../miniapp-delivery/pages/order/complete.wxml'), 'utf8')
+  const buttons = renderElements(parseWxml(markup), page.data).map(el => el.attrs.bindtap)
+  assert.ok(buttons.includes('onViewCollectionReceipt') && buttons.includes('onBackToOrders'))
+  for (const action of ['onConfirmComplete','onReportPartialCash','onVerifyOriginalOrder']) assert.ok(!buttons.includes(action), action)
+  await page.onViewCollectionReceipt()
+  assert.equal(page.data.collectionReceiptText, '收款状态：待收款')
+  assert.equal(calls.getOrderDetail.length, 3)
+  assert.equal(calls.completeOrder.length, 1)
+  assert.equal(wx.__calls.nav.length, 0)
+  assert.ok(!wx.__calls.toast.some(m => m.title === '配送完成！'))
+  page.onBackToOrders()
+  assert.equal(wx.__calls.nav[0].url, '/pages/home/index')
+})
+
+await test('待收回读不接受错误订单、站点、配送人、未付冒充待收、押金单或不可信读回', async () => {
+  const app = createApp({ globalData: { isLogin: true, userInfo: { role: 'STATION_MANAGER', stationId: 1, staffId: 7 } } })
+  const order = baseOrder({ stationId: 1, deliveryStationId: 1, deliveryStaffId: 7, hasOrderBarrelPurchase: false })
+  const pending = { ...order, status: 3, payState: 'PENDING' }
+  for (const delta of [{ id: 77 }, { deliveryStationId: 2 }, { deliveryStaffId: 4 },
+    { payState: 'UNPAID' }, { hasOrderBarrelPurchase: true }, { needCollect: false }, { status: 2 }]) {
+    const { page, calls, wx } = newPage(order, { app,
+      readOrder: async (_, n) => ({ code: 0, data: n === 1 ? order : { ...pending, ...delta } }) })
+    await page.loadOrder(55)
+    page.onSelectCollected({ currentTarget: { dataset: { value: 'false' } } })
+    await page._doSubmit()
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(page.data.successTitle, '已登记送达', JSON.stringify(delta))
+    assert.equal(page.data.canViewCollectionReceipt, false, JSON.stringify(delta))
+    assert.equal(page.data.collectionReceiptText, '')
+    await page.onViewCollectionReceipt()
+    assert.equal(calls.getOrderDetail.length, 2)
+    assert.equal(calls.completeOrder.length, 1)
+    assert.equal(wx.__calls.nav.length, 0)
+  }
+})
+
+await test('部分收款上报不算到账；查看时原单已确认付款只显示只读事实', async () => {
+  const order = baseOrder({ stationId: 1, deliveryStaffId: 7, hasOrderBarrelPurchase: false })
+  const app = createApp({ globalData: { isLogin: true, userInfo: { role: 'STATION_MANAGER', stationId: 1, staffId: 7 } } })
+  const { page, calls } = newPage(order, { app, readOrder: async (_, n) => ({ code: 0, data: n === 1 ? order : n === 2
+    ? { ...order, status: 3, payState: 'PENDING' } : { ...order, status: 4, payState: 'PAID', needCollect: false } }) })
+  await page.loadOrder(55)
+  page.onSelectCollected({ currentTarget: { dataset: { value: 'false' } } })
+  page.setData({ partialCashOpen: true, partialCashSent: '11.00' })
+  await page._doSubmit()
+  assert.equal(calls.completeOrder[0].body.collected, false)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(page.data.successTitle, '已送达，待收款')
+  assert.ok(!JSON.stringify([page.data.successTitle, page.data.successSubtitle]).includes('11.00'))
+  await page.onViewCollectionReceipt()
+  assert.equal(page.data.successSubtitle, '收款已确认。')
+  assert.equal(page.data.canViewCollectionReceipt, false)
+  assert.equal(page.data.collectionReceiptText, '')
+  assert.equal(calls.completeOrder.length, 1)
+})
+
+await test('已送达待收回读迟到不跨员工身份或页面显示入口', async () => {
+  const order = baseOrder({ stationId: 1, deliveryStaffId: 7, hasOrderBarrelPurchase: false })
+  const app = createApp({ globalData: { isLogin: true, userInfo: { role: 'DELIVERY', stationId: 1, staffId: 7 } } })
+  let finishRead
+  const read = new Promise(resolve => { finishRead = resolve })
+  const { page, calls, wx } = newPage(order, { app, readOrder: async (_, n) => n === 1 ? { code: 0, data: order } : read })
+  await page.loadOrder(55)
+  page.onSelectCollected({ currentTarget: { dataset: { value: 'false' } } })
+  await page._doSubmit()
+  assert.equal(page.data.collectionReading, true)
+  page.onHide()
+  app.globalData.userInfo = { role: 'DELIVERY', stationId: 1, staffId: 8 }
+  finishRead({ code: 0, data: { ...order, status: 3, payState: 'PENDING' } })
+  await new Promise(resolve => setImmediate(resolve))
+  page.onShow()
+  assert.equal(page.data.canViewCollectionReceipt, false)
+  assert.equal(page.data.collectionReceipt, false)
+  await page.onViewCollectionReceipt()
+  assert.equal(calls.getOrderDetail.length, 2)
+  assert.equal(calls.completeOrder.length, 1)
+  assert.equal(wx.__calls.nav.length, 0)
 })
 
 await test('三态文案绑定到实际 WXML，交桶禁用和选择事件均可达，未知重试保留', async () => {
@@ -344,7 +466,30 @@ await test('三态文案绑定到实际 WXML，交桶禁用和选择事件均可
   const template = fs.readFileSync(path.join(ROOT, 'miniapp-delivery/pages/order/complete.wxml'), 'utf8').replace(/<!--[\s\S]*?-->/g, '')
   for (const binding of ['{{completionTitle}}', '{{completionHint}}', '{{cashUncollectedDesc}}', '{{cashUncollectedHint}}',
     '{{successTitle}}', '{{successSubtitle}}']) assert.ok(template.includes(binding), binding)
-  assert.ok(/disabled="{{submittingComplete \|\| checkingCompletion \|\| completionBlocked}}"/.test(template))
+  const { parseWxml, renderElements } = require('./wxml-tree')
+  const { page, wx, calls } = newPage(baseOrder())
+  await page.loadOrder(55)
+  const render = state => renderElements(parseWxml(template), { ...page.data, ...state })
+  const find = (state, name) => render(state).find(node => node.attrs.bindtap === name)
+  assert(!find({}, 'onConfirmComplete'), '未选择时没有提交入口')
+  assert(find({}, 'onJumpToCollection'), '未选择时存在可点击的定位入口')
+  let selector = ''
+  wx.pageScrollTo = opt => { selector = opt.selector }
+  page.onJumpToCollection()
+  assert.equal(selector, '#delivery-collection')
+  assert(render({}).some(node => node.attrs.id === 'delivery-collection'))
+  assert.equal(calls.completeOrder.length, 0)
+  const disabled = state => {
+    const action = find(state, 'onConfirmComplete')
+    assert(action, '预期显示正式提交或核实入口')
+    return require('node:vm').runInNewContext(action.attrs.disabled.slice(2, -2), { ...page.data, ...state })
+  }
+  assert.equal(disabled({ collectedChosen: true }), false)
+  assert.equal(disabled({ needCollect: false }), false, '已付款单无需再次选择')
+  assert.equal(disabled({ collectedChosen: true, completionBlocked: true }), true, '新押金尚未收齐')
+  assert.equal(disabled({ resultState: 'unknown', completionBlocked: true }), false, '未知结果可从原提交核实')
+  assert.equal(disabled({ resultState: 'unknown', checkingCompletion: true }), true)
+  assert.equal(disabled({ collectedChosen: true, submittingComplete: true }), true)
   assert.ok(template.includes('completionButtonText') && template.includes('successButtonText'))
   assert.ok(template.includes('catchtap="onSelectCollected" data-value="false"'))
   assert.ok(template.includes('bindtap="onConfirmComplete"'))
@@ -468,6 +613,7 @@ await test('备货提示：已备齐 / 还缺哪些，都来自服务端 stockPr
   assert.strictEqual(ready.page.data.stockPrepText, '本单已备齐')
 
   const short = newPage(baseOrder({
+    items: [barrelItem({ productId: 5, quantity: 3 })],
     stockPrep: { ready: false, shortageTotal: 3, itemsWithoutCredential: 0, items: [{ productId: 5, productName: '农夫山泉 19L', shortage: 3 }] }
   }))
   await short.page.loadOrder(55)
@@ -598,39 +744,16 @@ await test('少回差额使用现有危险红色，字号保留且文字对底�
   const path = require('path')
   const { ROOT } = require('./harness')
   const css = fs.readFileSync(path.join(ROOT, 'miniapp-delivery/pages/order/complete.wxss'), 'utf8')
-  const theme = fs.readFileSync(path.join(ROOT, 'miniapp-delivery/app.wxss'), 'utf8')
   const warn = /\.discrepancy-warn\s*\{([^}]+)\}/.exec(css)[1]
   assert.match(warn, /color:\s*var\(--error-color\)/)
   assert.match(warn, /font-size:\s*26rpx/)
   assert.match(warn, /font-weight:\s*600/)
-  // 允许主题语义变量，仍用最终真实颜色计算对比度；未知或循环变量直接失败。
-  function resolveColor(value) {
-    const visited = new Set()
-    while (/^var\(/.test(value)) {
-      const variable = /^var\((--[\w-]+)\)$/.exec(value)
-      assert.ok(variable, '背景色变量格式无法识别')
-      const name = variable[1]
-      assert.ok(!visited.has(name), '背景色变量循环引用')
-      visited.add(name)
-      const definition = new RegExp(name + '\\s*:\\s*([^;]+)').exec(theme)
-      assert.ok(definition, '主题缺少颜色变量 ' + name)
-      value = definition[1].trim()
-    }
-    assert.match(value, /^#[a-f\d]{6}$/i, '颜色必须能解析为真实六位色值')
-    return value
+  const { properties, palettes, contrast } = require('./staff-theme-colors')
+  const group = properties(css, '.discrepancy-section', '.b2-complete .discrepancy-section')
+  const label = properties(css, '.discrepancy-warn', '.b2-complete .discrepancy-warn')
+  for (const [mode, tokens] of Object.entries(palettes)) {
+    assert(contrast(label.color, group.background, tokens) >= 4.5, mode + ' 少回桶提示对比度')
   }
-  const red = resolveColor('var(--error-color)')
-  const section = /\.discrepancy-section\s*\{([^}]+)\}/.exec(css)
-  assert.ok(section, '缺少回桶差额提示背景样式')
-  const backgroundDeclaration = /background:\s*([^;]+)/.exec(section[1])
-  assert.ok(backgroundDeclaration, '缺少回桶差额提示背景颜色')
-  const background = resolveColor(backgroundDeclaration[1].trim())
-  const luminance = color => {
-    const rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255)
-      .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
-  }
-  assert.ok((luminance(background) + 0.05) / (luminance(red) + 0.05) >= 4.5)
 })
 
 console.log('')

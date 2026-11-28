@@ -1,5 +1,6 @@
 # 文本自动规范；跨平台运行的脚本、配置和 SQL 固定 LF。
 * text=auto
+AGENTS.md text eol=lf
 *.sh   text eol=lf
 *.py   text eol=lf
 *.yml  text eol=lf

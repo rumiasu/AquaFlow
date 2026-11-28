@@ -241,7 +241,7 @@ function layoutQueries(f) {
 test('普通态保留240rpx，恢复态按整栏实测高度占位并包含安全区和间距', async () => {
   const f = fixture(), pending = layoutQueries(f)
   assert.strictEqual(f.page.data.orderNavigationRecoveryStyle, '')
-  const container = tree.children.find(n => n.attrs && n.attrs.class === 'container')
+  const container = f.elements().find(n => n.className.split(/\s+/).includes('container'))
   assert.strictEqual(container.attrs.style, '{{orderNavigationRecoveryStyle}}')
   const css = fs.readFileSync(path.join(ROOT, 'miniapp-user/pages/order/create.wxss'), 'utf8')
   assert(/\.container\s*\{\s*padding:\s*16rpx 24rpx 240rpx;/.test(css), 'ordinary padding must remain unchanged')

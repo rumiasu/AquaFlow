@@ -3,55 +3,61 @@
   金额 / 时间 / 文案全部由 JS 预格式化（wxml 里不能调方法，也不能用 Math、Date）。
   这里刻意没有「提现 / 打款」按钮：发钱是站长在线下做的，系统只登记发放状态。
 -->
-<view class="page b2-page b2-d40 af2-page lv2-page lv2-earnings">
+<view class="approved-ui page b2-page b2-d40 af2-page lv2-page lv2-earnings spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
 
-<view class="lv2-title-row"><view class="af2-icon-tile lv2-money-tile"><icon name="wallet" size="24px" color="#54467C" variant="duotone" fill-color="#E7E2F7" /></view><text>我的收益</text></view>
   <view class="summary">
     <view class="summary-main">
-      <text class="summary-label">区间收益（元）</text>
-      <text class="summary-value">{{periodTotalText}}</text>
-      <text class="summary-hint">{{from}} 至 {{to}} · 包含计件与调整</text>
+      <text class="summary-label">本期可见收益</text>
+      <text class="summary-value">{{periodTotalText === '待核实' ? periodTotalText : '¥' + periodTotalText}}</text>
     </view>
     <view class="summary-side">
-      <text class="summary-label">尚未计入结算单（元）</text>
-      <text class="summary-value-sm">{{unsettledTotalText}}</text>
-      <text class="summary-hint">全部未入单记录，不代表可领取</text>
+      <text class="summary-label">尚未纳入结算</text>
+      <text class="summary-value-sm">{{unsettledTotalText === '待核实' ? unsettledTotalText : '¥' + unsettledTotalText}}</text>
     </view>
   </view>
+  <text class="earnings-scope-line">所选期间收益包含计件与调整，右侧含所有日期的未结算收益，发薪进度见结算记录。</text>
 
-  <view class="chips">
-    <view bindtap="onRange" data-range="month" class="af-choice b2-choice {{range === 'month' ? 'af-choice--selected' : ''}}"><view class="af-choice__face"><text class="af-choice__mark" wx:if="{{range === 'month'}}">✓</text>本月至今</view></view>
-    <view bindtap="onRange" data-range="today" class="af-choice b2-choice {{range === 'today' ? 'af-choice--selected' : ''}}"><view class="af-choice__face"><text class="af-choice__mark" wx:if="{{range === 'today'}}">✓</text>只看今天</view></view>
-    <button bindtap="onOpenRange" class="af-action af-action--quiet">选择日期</button>
-  </view>
-  <view class="card earnings-range" wx:if="{{rangeExpanded}}"><text class="card-title">查看历史收益</text><view class="earnings-dates"><picker mode="date" value="{{fromDraft}}" bindchange="onFromChange"><view>开始：{{fromDraft || '请选择'}}</view></picker><picker mode="date" value="{{toDraft}}" bindchange="onToChange"><view>结束：{{toDraft || '请选择'}}</view></picker></view><text class="ui-state-copy" wx:if="{{rangeError}}">{{rangeError}}</text><button bindtap="onApplyPeriod" class="af-action af-action--primary">查看所选期间</button></view>
-
-  <view class="empty" wx:if="{{loading}}">加载中…</view>
-
-  <view class="ui-state" wx:if="{{loadError}}"><text class="ui-state-title">工资加载失败</text><text class="ui-state-copy">{{loadError}}</text><button bindtap="onRetry" class="af-action af-action--quiet"><view class="af-action__face">重新读取工资</view></button></view>
-
-  <block wx:if="{{loaded && !loading && !loadError}}">
-    <!-- ============ 收益明细 ============ -->
-    <view class="card">
-      <view class="card-title">收益明细</view>
-      <view class="empty" wx:if="{{items.length === 0}}">该区间暂无收益；已配送的请联系站长核对。</view>
+  <view class="card earnings-details">
+    <view class="card-title">收益明细</view>
+    <view class="approved-period"><view class="earnings-calendar" aria-hidden="true"></view><text>期间：{{from || '—'}} 至 {{to || '—'}}</text></view>
+    <view class="chips">
+      <button bindtap="onRange" data-range="month" aria-pressed="{{range === 'month'}}" class="af-choice b2-choice {{range === 'month' ? 'af-choice--selected' : ''}}"><view class="af-choice__face">本月至今</view></button>
+      <button bindtap="onRange" data-range="today" aria-pressed="{{range === 'today'}}" class="af-choice b2-choice {{range === 'today' ? 'af-choice--selected' : ''}}"><view class="af-choice__face">只看今天</view></button>
+      <button bindtap="onOpenRange" aria-expanded="{{rangeExpanded}}" class="af-choice b2-choice {{range === 'custom' ? 'af-choice--selected' : ''}}"><view class="af-choice__face"><view class="earnings-calendar" aria-hidden="true"></view>选择日期</view></button>
+    </view>
+    <view class="earnings-range" wx:if="{{rangeExpanded}}">
+      <text class="card-title">查看历史收益</text>
+      <view class="earnings-dates">
+        <picker mode="date" value="{{fromDraft}}" bindchange="onFromChange"><view>开始：{{fromDraft || '请选择'}}</view></picker>
+        <picker mode="date" value="{{toDraft}}" bindchange="onToChange"><view>结束：{{toDraft || '请选择'}}</view></picker>
+      </view>
+      <text class="ui-state-copy" wx:if="{{rangeError}}">{{rangeError}}</text>
+      <button bindtap="onApplyPeriod" class="af-action af-action--primary">查看所选期间</button>
+    </view>
+    <view class="empty" wx:if="{{loading}}">加载中…</view>
+    <view class="ui-state" wx:if="{{loadError}}"><text class="ui-state-title">工资加载失败</text><text class="ui-state-copy">{{loadError}}</text><button bindtap="onRetry" class="af-action af-action--quiet"><view class="af-action__face">重新读取工资</view></button></view>
+    <block wx:if="{{loaded && !loading && !loadError}}">
+      <view class="empty" wx:if="{{items.length === 0}}">这段时间没有收益记录。若有已送达的单，可请站长核对。</view>
       <view class="item" wx:for="{{items}}" wx:key="id">
+        <view class="earnings-detail-icon" aria-hidden="true"><icon name="{{item.orderId ? 'truck' : 'wallet'}}" variant="duotone" size="22px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /></view>
         <view class="item-left">
           <text class="item-kind">{{item.kindText}}</text>
           <text class="item-meta">{{item.timeText}}<block wx:if="{{item.orderId}}"> · 订单 #{{item.orderId}}</block></text>
+          <text class="item-detail" wx:if="{{item.detailText}}">{{item.detailText}}</text>
           <text class="item-meta" wx:if="{{item.note}}">{{item.note}}</text>
         </view>
         <view class="item-right">
-          <text class="item-amount">{{item.amountText}}</text>
-          <text class="item-detail" wx:if="{{item.detailText}}">{{item.detailText}}</text>
+          <text class="item-amount {{item.amountText[0] === '+' ? 'earning-positive' : ''}}">{{item.amountText}}</text>
         </view>
       </view>
-    </view>
+    </block>
+  </view>
 
+  <block wx:if="{{loaded && !loading && !loadError}}">
     <!-- ============ 结算单 ============ -->
-    <view class="settlement-entry" bindtap="onToggleSettlement" aria-role="button"><text>结算</text><text>{{showSettlement ? '收起 −' : '查看记录 ›'}}</text></view>
+    <button class="af-action af-action--quiet settlement-entry" bindtap="onToggleSettlement" aria-expanded="{{showSettlement}}"><icon name="bill" size="22px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" aria-hidden="true" /><text class="settlement-label">{{showSettlement ? '收起结算记录' : '查看结算记录'}}</text><text aria-hidden="true">{{showSettlement ? '−' : '›'}}</text></button>
     <view class="card" wx:if="{{showSettlement}}">
-      <view class="card-title">结算记录</view><text class="summary-hint">仅登记线下发薪，不触发转账</text>
+      <view class="card-title">结算记录</view><text class="summary-hint">工资由水站发放，这里可查发薪登记。</text>
       <view class="empty" wx:if="{{payrolls.length === 0}}">暂无结算单</view>
       <view class="payroll" wx:for="{{payrolls}}" wx:key="id" bindtap="onOpenPayroll" data-id="{{item.id}}" aria-role="button">
         <view class="payroll-row">
@@ -62,7 +68,7 @@
           <text class="payroll-no">{{item.payrollNo}}</text>
           <text class="payroll-amount">¥{{item.totalText}}</text>
         </view>
-        <view class="payroll-paid" wx:if="{{item.paidText}}">已发放登记时间：{{item.paidText}}</view>
+        <view class="payroll-paid" wx:if="{{item.paidText}}">发放登记时间：{{item.paidText}}</view>
         <text class="payroll-detail-entry">查看本单明细 ›</text>
       </view>
       <text class="ui-state-copy" wx:if="{{payrollError}}">{{payrollError}}</text><button wx:if="{{payrollHasMore}}" bindtap="onMorePayrolls" disabled="{{payrollLoadingMore}}" loading="{{payrollLoadingMore}}" class="af-action af-action--quiet">{{payrollError ? '重试读取更早工资单' : '继续查看更早工资单'}}</button>
@@ -70,8 +76,8 @@
     </view>
 
     <!-- 口径说明由服务端下发，前端不复述 -->
-    <view class="note b2-earnings-scope" wx:if="{{note}}"><text>收益统计口径</text><help-tip title="收益统计口径" text="{{note}}" /></view>
+    <view class="note b2-earnings-scope" wx:if="{{note}}"><text>收益怎么算</text><help-tip title="收益怎么算" text="{{note}}" /></view>
   </block>
 
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

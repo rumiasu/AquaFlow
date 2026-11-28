@@ -1,5 +1,5 @@
 {
   "navigationBarTitleText": "订单详情",
   "enablePullDownRefresh": true,
-  "usingComponents": {}
+  "usingComponents": { "spring-pearls": "/components/SpringPearls/index" }
 }

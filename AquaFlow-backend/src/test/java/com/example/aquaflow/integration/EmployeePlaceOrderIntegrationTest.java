@@ -117,6 +117,9 @@ class EmployeePlaceOrderIntegrationTest extends AbstractIntegrationTest {
         assertTrue(containsId(all, fresh),
                 "没下过单的新客户必须能选到（GET /api/customers 是 orders 驱动，查不到他）: " + all);
         assertFalse(containsId(all, foreign), "他站客户不得出现在本站选择器里: " + all);
+        assertTrue(containsId(get("/api/manager/order-assist/customers?customerId=" + fresh, mgr), fresh));
+        assertEquals(0, get("/api/manager/order-assist/customers?customerId=" + foreign, mgr).data().size());
+        assertNotEquals(0, get("/api/manager/order-assist/customers/" + foreign + "/last-order", mgr).code());
 
         // 关键字过滤：按姓名片段能命中
         Api kw = get("/api/manager/order-assist/customers?keyword=刚建档", mgr);
@@ -184,6 +187,16 @@ class EmployeePlaceOrderIntegrationTest extends AbstractIntegrationTest {
         Api created = staffOrder(mgr, customer, station, address, product, 3, 2, "assist-quote-1");
         assertEquals(0, created.code(), "代客下单应成功: " + created);
         long orderId = created.data().path("orderId").asLong();
+        assertTrue(created.data().path("canLocateDispatch").asBoolean());
+        assertEquals(0, get("/api/manager/order-assist/customers/" + customer + "/last-order", mgr).data().size());
+        jdbc.update("UPDATE orders SET status=3 WHERE id=?", orderId);
+        var lastItem = get("/api/manager/order-assist/customers/" + customer + "/last-order", mgr).data().get(0);
+        assertEquals(product, lastItem.path("productId").asLong());
+        assertEquals(3, lastItem.path("quantity").asInt());
+        assertEquals("代客小区 7 号", lastItem.path("addressSnapshot").asText());
+        Api online = staffOrder(mgr, customer, station, address, product, 1, 1, "assist-wait-payment");
+        assertEquals(0, online.code());
+        assertFalse(online.data().path("canLocateDispatch").asBoolean(true));
 
         assertEquals(0, decimalOf("SELECT total_amount FROM orders WHERE id=?", orderId).compareTo(quoted),
                 "试算金额必须等于落库金额（计价双轨就是在这里出的客诉）");

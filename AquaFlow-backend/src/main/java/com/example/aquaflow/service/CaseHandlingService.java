@@ -1,10 +1,15 @@
 package com.example.aquaflow.service;
 
+import com.example.aquaflow.constant.ExceptionCategory;
+import com.example.aquaflow.constant.OrderStatus;
+import com.example.aquaflow.constant.PaymentStatus;
 import com.example.aquaflow.dto.ExceptionCloseoutDTO;
 import com.example.aquaflow.entity.*;
 import com.example.aquaflow.exception.BusinessException;
 import com.example.aquaflow.mapper.*;
 import com.example.aquaflow.util.AuthContext;
+import com.example.aquaflow.util.OrderTaskAccess;
+import com.example.aquaflow.util.StationUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
@@ -18,6 +23,9 @@ public class CaseHandlingService {
     private final FeedbackMapper feedback;
     private final OrderBarrelExceptionMapper exceptions;
     private final BarrelExceptionRecoveryService recovery;
+    private final OrderMapper orders;
+    private final ConfirmedRefusalMapper refusals;
+    private final BarrelBusinessPolicy barrelPolicy;
 
     private void ready() {
         if(mapper.schemaReady()!=1)throw new BusinessException("处理记录尚未准备好，请联系负责人核对服务更新");
@@ -25,8 +33,11 @@ public class CaseHandlingService {
     private static boolean positive(Integer n){return n!=null&&n!=0;}
     private static boolean amount(BigDecimal n){return n!=null&&n.signum()!=0;}
     private static boolean canResolve(OrderBarrelException e) {
+        return canRecordNonFinancial(e) && !positive(e.getDiscrepancy());
+    }
+    private static boolean canRecordNonFinancial(OrderBarrelException e) {
         return "STAFF_RECORDED".equals(e.getStatus()) && !"CUSTOMER_REFUSE".equals(e.getCategory())
-            && !positive(e.getDiscrepancy()) && !positive(e.getWaterOwed())
+            && !positive(e.getWaterOwed())
             && !positive(e.getSuggestedTicketQty()) && !amount(e.getSuggestedCashAmount())
             && !positive(e.getRefundTicketQty()) && !amount(e.getRefundCashAmount()) && !positive(e.getAdjustAssetQty());
     }
@@ -54,26 +65,69 @@ public class CaseHandlingService {
         var history=mapper.history(kind,id,station);var out=new LinkedHashMap<String,Object>();
         out.put("kind",kind);out.put("caseId",id);out.put("stationId",station);out.put("version",version(history));
         var visible=history.stream().map(row->{var action=new LinkedHashMap<String,Object>(row);
-            action.put("actionText",switch(String.valueOf(row.get("action"))){case "VERIFY"->"核实结案（无需补偿）";case "RETURN_EMPTY"->"核实归还并结案";case "REPLY"->"水站回复";case "CLOSE"->"回复并结案";default->"处理动作待核实";});return action;}).toList();
+            action.put("actionText",switch(String.valueOf(row.get("action"))){case "VERIFY"->"已核实";case "RESOLVED"->"已解决";case "NO_ACTION"->"误报／无需处理";case "RETURN_EMPTY"->"已核实归还";case "REPLY"->"水站回复";case "CLOSE"->"回复并结案";default->"处理动作待核实";});return action;}).toList();
         out.put("actions",visible);out.put("closed",closed(history));
         return out;
     }
     public Map<String,Object> exceptionView(Long id) {
         var e=exceptions.getById(id);authorizeException(e);ready();var out=view("EXCEPTION",id,e.getStationId());
-        var proof=recovery.evidence(e);boolean canResolve=canResolve(e)||proof.returned();
-        out.put("canResolve",canResolve);out.put("status",e.getStatus());out.put("statusText",e.getStatusText());
-        out.put("canReturnEmpty",recovery.canReturnEmpty(e,proof));
-        if(proof.supported())out.put("customerId",e.getCustomerId());
-        out.put("handlingHint",recovery.hint(e,proof));
-        out.put("resolveActionText",proof.returned()?"核实归还并结案":"核实无需补偿并结案");
+        var proof=recovery.evidence(e);
+        Long owed=recovery.currentOwed(e,proof);
+        boolean pending="STAFF_RECORDED".equals(e.getStatus());
+        String topic=ExceptionCategory.handlingTopic(e.getCategory(),e.getType(),e.getStaffNote());
+        boolean barrelDifference=Set.of(ExceptionCategory.RETURN_SHORT,ExceptionCategory.RETURN_OVER).contains(topic);
+        Orders order=e.getOrderId()==null?null:orders.getById(e.getOrderId());
+        boolean overRecorded=canRecordNonFinancial(e) && recovery.overReturnRecorded(e,order);
+        boolean canOpenOrder=order!=null && Objects.equals(e.getStationId(),StationUtil.deliveryStation(order))
+            && OrderTaskAccess.visibleToEmployee(order);
+        out.put("canResolve",canResolve(e)||proof.returned());
+        out.put("canRecordOutcome",canResolve(e)||overRecorded);
+        out.put("canRecordNoAction",canResolve(e));
+        out.put("status",e.getStatus());out.put("statusText",e.getStatusText());
+        out.put("canReturnEmpty",BarrelExceptionRecoveryService.canReturnEmpty(proof,owed));
+        if(barrelDifference && owed!=null)out.put("currentOwed",owed);
+        if(barrelDifference && order!=null && Objects.equals(e.getStationId(),order.getStationId())
+                && Objects.equals(e.getCustomerId(),order.getCustomerId()))out.put("customerId",e.getCustomerId());
+        if(barrelDifference && e.getDiscrepancy()!=null && e.getDiscrepancy()!=0) {
+            out.put("expectedReturn",e.getDeliveryQty());
+            out.put("actualReturn",e.getReturnQty());
+            out.put("barrelDifference",e.getDiscrepancy());
+        }
+        if(pending && canOpenOrder && Set.of(ExceptionCategory.RETURN_DAMAGE,ExceptionCategory.RETURN_REFUSE,
+                ExceptionCategory.ReportReason.CUSTOMER_UNREACHABLE,ExceptionCategory.ReportReason.ADDRESS_NOT_FOUND).contains(topic)
+                && order.getReceiverPhone()!=null && !order.getReceiverPhone().isBlank()) {
+            out.put("receiverPhone",order.getReceiverPhone().trim());
+        }
+        if(order!=null && ExceptionCategory.CUSTOMER_REFUSE.equals(topic)) {
+            boolean awaitingPayment=Integer.valueOf(PaymentStatus.PENDING).equals(order.getPaymentStatus());
+            out.put("canContinueRefusal",pending && canOpenOrder && awaitingPayment
+                && Integer.valueOf(OrderStatus.DELIVERED).equals(order.getStatus())
+                && Objects.equals(e.getStationId(),StationUtil.settleStation(order)));
+            if(canOpenOrder || Objects.equals(e.getStationId(),StationUtil.settleStation(order))) {
+                out.put("paymentStatusText",PaymentStatus.textOf(order.getPaymentStatus()));
+            }
+            if("WRITE_OFF".equals(e.getManagerAction()) && barrelPolicy.hasSchema()) {
+                var refusal=refusals.getCase(order.getId());
+                if(refusal!=null && (ExceptionActionEvidence.number(refusal,"asset_station_id")==e.getStationId()
+                        || ExceptionActionEvidence.number(refusal,"debt_station_id")==e.getStationId())) {
+                    out.put("refusalOrderId",order.getId());
+                    out.put("statusText","已确认拒付");
+                }
+            }
+        }
+        out.put("handlingHint",overRecorded?"本单多回桶已记入桶账":recovery.hint(e,proof));
+        out.put("resolveActionText",proof.returned()?"核实归还并结案":"记录已解决");
         out.put("closed",Set.of("RETURNED","VERIFIED","EXECUTED","IGNORED").contains(e.getStatus()));
-        // 2026-11-02：只给编号会令站长无法核对原事项；摘要仅取已授权异常，不扩展客户画像读取。
-        out.put("subjectText",e.getStaffNote()==null||e.getStaffNote().isBlank()?e.getCategoryText():e.getStaffNote());
-        out.put("subjectCategory",e.getCategoryText());out.put("orderId",e.getOrderId());
-        out.put("blockReason",canResolve?"":!"STAFF_RECORDED".equals(e.getStatus())
-            ?"原异常已有办理结果，请查看处理记录。"
-            :"CUSTOMER_REFUSE".equals(e.getCategory())?"拒付事项须在业务待办中核对，不能按无需补偿结案。"
-            :"仍有桶水差异或补偿待办，请先核对原订单和客户资产，不能按无需补偿结案。");
+        out.put("subjectText",e.getStaffNote());
+        out.put("subjectCategory",ExceptionCategory.handlingText(topic));
+        out.put("orderId",canOpenOrder?e.getOrderId():null);
+        out.put("orderActionText",switch(topic) {
+            case ExceptionCategory.STATION_SHORTAGE -> "查看缺水订单";
+            case ExceptionCategory.CUSTOMER_REFUSE -> "查看本单收款";
+            default -> "查看订单";
+        });
+        out.put("blockReason",pending && !canResolve(e) && !proof.returned() && !barrelDifference
+            && !ExceptionCategory.CUSTOMER_REFUSE.equals(topic)?"请先处理本单缺水或未完成的补偿":"");
         return out;
     }
     public Map<String,Object> feedbackView(Long id) {
@@ -100,18 +154,25 @@ public class CaseHandlingService {
     }
     @Transactional(isolation=Isolation.READ_COMMITTED,rollbackFor=Exception.class)
     public Map<String,Object> resolve(Long id,ExceptionCloseoutDTO dto) {
-        AuthContext.requireManager();ready();var input=ExceptionActionEvidence.input(dto,"VERIFY");
+        AuthContext.requireManager();ready();
+        String requested=dto==null || dto.getOutcome()==null?"VERIFY":dto.getOutcome();
+        if(!Set.of("VERIFY","RESOLVED","NO_ACTION").contains(requested))
+            throw new BusinessException("请选择处理结果");
+        var input=ExceptionActionEvidence.input(dto,requested);
         if(input.reason().length()>500)throw new BusinessException("核实理由最多500字");
         var e=exceptions.getByIdForUpdate(id);authorizeException(e);Long station=e.getStationId();
         var old=replay("EXCEPTION",id,station,input);if(old!=null)return old;
         var proof=recovery.evidence(e);
-        if(version(mapper.history("EXCEPTION",id,station))!=input.version()||(!canResolve(e)&&!proof.returned()))
+        boolean verifyReturn="VERIFY".equals(requested) && proof.returned();
+        boolean overRecorded="RESOLVED".equals(requested) && canRecordNonFinancial(e) && e.getOrderId()!=null
+                && recovery.overReturnRecorded(e,orders.getById(e.getOrderId()));
+        if(version(mapper.history("EXCEPTION",id,station))!=input.version()||(!canResolve(e)&&!verifyReturn&&!overRecorded))
             throw new BusinessException("异常已有变化或仍有差异、补偿待办，请刷新核对后办理");
-        String action=proof.returned()?"RETURN_EMPTY":"VERIFY";
-        String state=proof.returned()?"RETURNED":"VERIFIED";
+        String action=verifyReturn?"RETURN_EMPTY":requested;
+        String state=verifyReturn?"RETURNED":"NO_ACTION".equals(requested)?"IGNORED":"VERIFIED";
         if(exceptions.updateDecisionIf(id,"STAFF_RECORDED",action,null,null,null,null,input.reason(),state)!=1)
             throw new BusinessException("异常状态已变化，请刷新核对");
-        if(proof.returned()) {
+        if(verifyReturn) {
             String reason=input.reason()+"；"+proof.description();
             if(reason.length()>1000)throw new BusinessException("归还凭据较多，请联系水站逐项核对");
             input=new ExceptionActionEvidence.Input(input.key(),reason,input.version(),input.digest());

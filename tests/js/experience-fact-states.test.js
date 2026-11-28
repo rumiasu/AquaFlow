@@ -5,6 +5,7 @@ const fs = require('fs')
 const path = require('path')
 const { loadPage, createWx, createApp, armWatchdog, ROOT } = require('./harness')
 const { parseWxml, renderElements } = require('./wxml-tree')
+const { properties, themePalettes, color, contrast } = require('./staff-theme-colors')
 const tests = [], results = [], observations = []
 let caseName = ''
 const test = (name, run) => tests.push({ name, run })
@@ -75,7 +76,7 @@ test('ENT: 首次未核实、在途读取与客户主列表独立可用', async 
 })
 test('ENT: 成功非空显示真实数量及原审核入口', async () => {
   const t = customers(), task = t.page.onShow(); await flush(); success(t.pending[0], [application(1)]); await task; openReview(t)
-  assert(t.enterpriseText().includes('有 1 条')); assert(t.titles().includes('（1）'))
+  assert(t.enterpriseText().includes('1 条待审')); assert(t.titles().includes('（1）'))
   assert(t.elements().some(e => e.attrs.bindtap === 'onEntApprove' && e.id === 1))
   assert(t.elements().some(e => e.attrs.bindtap === 'onEntReject' && e.id === 1))
   assert.strictEqual(t.page.data.entApplies[0].applyTimeText, '2026-10-09 12:34')
@@ -277,48 +278,24 @@ for (const independentRights of [true, false]) {
   })
 }
 
-function textColor(css, className, tokens) {
-  // CSS comments preceding a rule are not part of its selector.
-  css = css.replace(/\/\*[\s\S]*?\*\//g, '')
-  let chosen = null, specificity = 0
-  const classes = className.split(/\s+/)
-  for (const rule of css.matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
-    for (const selector of rule[1].trim().split(/\s*,\s*/)) {
-      if (!/^\.[\w-]+(?:\.[\w-]+)*$/.test(selector)) continue
-      const names = selector.slice(1).split('.')
-      const color = /(?:^|;)\s*color\s*:\s*([^;]+)/.exec(rule[2])
-      if (color && names.every(n => classes.includes(n)) && names.length >= specificity) {
-        specificity = names.length; chosen = color[1].trim()
-      }
-    }
-  }
-  return chosen?.replace(/var\((--[\w-]+)\)/g, (_, key) => {
-    const value = new RegExp(key + '\\s*:\\s*(#[0-9a-fA-F]{6})').exec(tokens)
-    assert(value, 'missing concrete color ' + key); return value[1]
-  })
-}
-function contrast(foreground, background) {
-  const luminance = hex => {
-    const rgb = hex.slice(1).match(/../g).map(h => parseInt(h, 16) / 255).map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-    return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722
-  }
-  const a = luminance(foreground), b = luminance(background)
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
-}
 test('ENT: 未核实和失败仅原核实/重试入口成为主按钮，加载与空态不冒充操作', async () => {
   const t = customers(); t.page.setData({ entCfgState: 'ready', 'entCfg.enabled': true }); openReview(t)
-  const css = fs.readFileSync(path.join(ROOT, 'miniapp-delivery/pages/station-mgmt/customers/index.wxss'), 'utf8')
-  const tokens = fs.readFileSync(path.join(ROOT, 'miniapp-delivery/app.wxss'), 'utf8')
+  const read = file => fs.readFileSync(path.join(ROOT, 'miniapp-delivery/styles', file), 'utf8')
+  const actions = read('actions.wxss') + '\n' + read('spring-appearance.wxss')
+  const themes = themePalettes('miniapp-delivery', ROOT)
   for (const state of ['unverified', 'error']) {
     t.page.setData({ entAppliesState: state })
     const action = t.elements().find(e => e.attrs.bindtap === 'onEntRetry' && e.className.includes('b3-on-ent-retry'))
     assert(action, 'both actionable states keep the existing local retry handler')
-    const actions = fs.readFileSync(path.join(ROOT, 'miniapp-delivery/styles/actions.wxss'), 'utf8')
     assert(action.className.includes('af-action--quiet'))
-    assert(/\.af-action--quiet[^{}]*\{[^}]*color:var\(--af-ink\)/.test(actions)); assert(/\.af-action__face\s*\{[^}]*background:var\(--af-soft\)/.test(actions))
-    const foreground = /--af-ink:\s*(#[0-9a-fA-F]{6})/.exec(actions)[1]
-    const background = /--af-soft:\s*(#[0-9a-fA-F]{6})/.exec(actions)[1]
-    assert(contrast(foreground, background) >= 4.5, 'quiet action text must remain legible')
+    assert(t.elements().some(e => e.className === 'af-action__face' && /点击(核实|重试)/.test(e.text)))
+    const face = properties(actions, '.af-action__face')
+    assert.equal(face.color, 'inherit')
+    for (const [mode, palette] of Object.entries(themes)) {
+      const selectors = ['.af-action--quiet']
+      if (mode === 'dark') selectors.push('.spring-ui.spring-night .af-action--quiet')
+      assert(contrast(properties(actions, ...selectors).color, face.background, palette) >= 4.5, mode + ' retry text')
+    }
   }
   for (const state of ['loading', 'ready']) {
     t.page.setData({ entAppliesState: state, entApplies: [] })
@@ -334,31 +311,36 @@ test('CONTRAST: 同名无电话的地址/来源与退款金额/登记核实文�
     { id: 2, name: 'Synthetic same name', tagsList: [], addressText: 'Synthetic address B' }
   ] })
   const staffCss = fs.readFileSync(path.join(ROOT, 'miniapp-delivery/pages/station-mgmt/customers/index.wxss'), 'utf8')
-  const staffTokens = fs.readFileSync(path.join(ROOT, 'miniapp-delivery/app.wxss'), 'utf8')
-  assert(/\.customer-card\s*\{[^}]*background:\s*var\(--bg-card\)/.test(staffCss))
-  assert(/--bg-card:\s*#FFFFFF/i.test(staffTokens))
-  // 2026-10-20：旧26rpx断言误拒dbfd6d8已确认的14px字号；按当前28rpx核验并记录实际值。
-  const phoneFont = /\.customer-phone\s*\{[^}]*font-size:\s*(\d+)rpx/.exec(staffCss)
-  assert(phoneFont, 'customer phone font must have an explicit rpx size')
-  const phoneFontRpx = Number(phoneFont[1])
-  assert.strictEqual(phoneFontRpx, 28, 'customer phone keeps the confirmed 14px text size')
+  const atlas = fs.readFileSync(path.join(ROOT, 'miniapp-delivery/pages/station-mgmt/station-atlas.wxss'), 'utf8')
+  const staffTheme = themePalettes('miniapp-delivery', ROOT)
+  const staffSurface = properties(atlas + '\n' + staffCss, '.customer-card', '.station-atlas .customer-card').background
+  const address = properties(atlas + '\n' + staffCss, '.customer-phone', '.atlas-people .customer-phone', '.customer-phone.customer-address', '.customer-card .customer-address')
+  assert.equal(address['font-size'], '28rpx', 'customer phone keeps the confirmed size')
   const amounts = environment('miniapp-user/pages/barrel/index.js', false, () => {})
   amounts.page.setData({ loading: false, summary: {}, showAllRecords: true, records: [{ id: 1, type: 2, depositRefund: '100.00',
     statusText: '已登记', refundPaidTime: '2026-10-09 12:34', handleNote: 'Synthetic handling note' }] })
   const userCss = fs.readFileSync(path.join(ROOT, 'miniapp-user/pages/barrel/index.wxss'), 'utf8')
-  const userTokens = fs.readFileSync(path.join(ROOT, 'miniapp-user/styles/variable.wxss'), 'utf8')
-  assert(/\.section\s*\{[^}]*background-color:\s*#fff/.test(userCss))
-  const userFont = /\.record-summary\s*\{[^}]*font-size:\s*(\d+)rpx/.exec(userCss)
-  assert(userFont, 'refund summary must have an explicit rpx size')
-  const userFontRpx = Number(userFont[1])
-  assert(userFontRpx >= 24, 'refund summary keeps at least the original readable text size')
-  const nodes = [...t.elements().filter(e => e.text.includes('地址')), ...amounts.elements().filter(e => /^应退押金|^水站登记退款时间/.test(e.text))]
-  assert.strictEqual(nodes.length, 4)
-  const evidence = nodes.map(e => {
-    const staff = e.text.includes('地址'), color = textColor(staff ? staffCss : userCss, e.className, staff ? staffTokens : userTokens)
-    const ratio = contrast(color, '#FFFFFF')
-    return { text: e.text, className: e.className, color, background: '#FFFFFF', fontRpx: staff ? phoneFontRpx : userFontRpx, ratio }
-  })
+  const userTheme = themePalettes('miniapp-user', ROOT)
+  const refund = properties(userCss, '.record-summary', '.record-summary.refund-fact')
+  const userSurface = properties(userCss, '.bucket-item', '.barrel-record').background
+  assert(parseInt(refund['font-size']) >= 24 && refund['font-size'].endsWith('rpx'))
+  const addresses = t.elements().filter(e => e.text.includes('地址'))
+  const refunds = amounts.elements().filter(e => /^应退押金|^水站登记退款时间/.test(e.text))
+  assert.equal(addresses.length, 2)
+  assert.equal(refunds.length, 2)
+  const evidence = []
+  for (const mode of ['light', 'dark']) {
+    const staffPalette = { ...staffTheme[mode], ...properties(atlas, '.station-atlas') }
+    for (const [nodes, requiredClass, style, surface, palette] of [
+      [addresses, 'customer-address', address, staffSurface, staffPalette],
+      [refunds, 'refund-fact', refund, userSurface, userTheme[mode]]
+    ]) for (const e of nodes) {
+      assert(e.className.split(/\s+/).includes(requiredClass))
+      const foreground = color(style.color, palette), background = color(surface, palette)
+      evidence.push({ mode, text: e.text, className: e.className, color: foreground, background,
+        fontRpx: parseInt(style['font-size']), ratio: contrast(foreground, background, palette) })
+    }
+  }
   observations.push({ contrast: evidence })
   for (const e of evidence) assert(e.ratio >= 4.5, e.text + ': contrast ' + e.ratio + ' (' + e.color + ' on ' + e.background + ')')
 })

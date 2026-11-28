@@ -1,23 +1,10 @@
 const { assertReleaseBaseUrl } = require('../utils/release-api-url')
-// 当前 develop 默认使用云容器；以下本地地址与 Wi-Fi 说明只在显式切回本地连接时适用。
-
-// API配置
-// [2026-09-22 结论] 与顾客端一致：这一行的值由 `scripts/set-dev-api-host.ps1 -Apply` 维护，**不要手改** ——
-//   热点开着 → 写 `192.168.137.1`（笔记本移动热点，恒定）；热点关着 → 写**当前 WLAN 地址**（现在就是它）。
-//   09-21 曾写死笔记本热点地址，但 09-21、09-22 实测热点一直是**关的** → 那个地址没人连得上、真机全废；
-//   **判据：默认值要指向「现在真能用」的那个地址，不是「配置上最优雅」的那个**
-//   （详见 miniapp-user/config/api.js 头部注释）。
-//   ⚠️ **真机要求手机与笔记本连同一个 Wi-Fi**（真机走的就是这一行）。
-//   真机上的 127.0.0.1 指的是**手机自己**，必然失败且只报「网络错误」，所以回环只给开发者工具用。
-//   真机预览还需在手机上打开「调试」（右上角 ... → 打开调试）跳过域名校验；
-//   环境契约：develop 默认复用已配置的云容器；trial 显式选择连接方式；release 走 prod。
-//   ⚠️ 换地址跑 `scripts/set-dev-api-host.ps1 -Apply`（同时改两端；**只改一端那一端会白屏**，
-//      现象同样是"网络错误"）。
+// 开发版和体验版共用自建测试服务器；正式版保留独立配置。
 const API_CONFIG = {
   // devtoolsBaseUrl：开发者工具跑在**同一台笔记本**上，走回环即可 —— 换网络、开关热点都不影响写代码。
-  dev: { baseUrl: 'http://192.168.0.243:8080', devtoolsBaseUrl: 'http://127.0.0.1:8080', transport: 'cloudContainer' },
+  dev: { baseUrl: 'https://aquaflow-api.lzhlab.com', devtoolsBaseUrl: 'https://aquaflow-api.lzhlab.com', transport: 'https' },
   // Non-secret trial identifiers only; HTTPS remains the default and empty settings fail closed.
-  trial: {"transport":"cloudContainer","baseUrl":"","cloudContainer":{"env":"prod-d6gibkmt3c8bd08e9","service":"springboot-96ib","resourceAppid":""}},
+  trial: { transport: 'https', baseUrl: 'https://aquaflow-api.lzhlab.com' },
   prod: { baseUrl: 'https://your-domain.com' }
 }
 
@@ -89,7 +76,7 @@ const getBaseUrl = () => {
   const env = envVersion === 'release' ? 'prod' : envVersion === 'trial' ? 'trial' : 'dev'
   const envConfig = API_CONFIG[env]
   if (env === 'dev' && envConfig.transport === 'cloudContainer') throw new Error('开发版使用云连接，请通过统一请求入口')
-  // Only release is tightened; develop/trial routing and configured values remain unchanged.
+  // 正式版仍不得指向测试地址。
   if (env === 'prod') assertReleaseBaseUrl(envConfig.baseUrl, API_CONFIG.dev)
   if (env === 'trial') {
     // Upload/image paths still require HTTPS; cloud JSON routing must not supply a fake URL.
@@ -103,7 +90,9 @@ const getBaseUrl = () => {
     const devHost = (API_CONFIG.dev.baseUrl.match(/^https?:\/\/([A-Za-z0-9.-]+)(?::\d+)?(?:\/.*)?$/i) || [])[1]
     if (!trialHost
       || trialHost.replace(/\.$/, '').toLowerCase() === (prodHost || '').replace(/\.$/, '').toLowerCase()
-      || trialHost.replace(/\.$/, '').toLowerCase() === (devHost || '').replace(/\.$/, '').toLowerCase()) {
+      || (trialHost.replace(/\.$/, '').toLowerCase() === (devHost || '').replace(/\.$/, '').toLowerCase()
+        && !(API_CONFIG.dev.transport === 'https' && trialUrl === 'https://aquaflow-api.lzhlab.com'
+          && API_CONFIG.dev.baseUrl === trialUrl && API_CONFIG.dev.devtoolsBaseUrl === trialUrl))) {
       throw new Error('体验版 API 必须使用独立的 HTTPS 测试地址。')
     }
     return trialUrl
@@ -157,6 +146,7 @@ const API = {
   // ==================== 认证 ====================
   LOGIN: '/api/auth/login',
   TEST_LOGIN: '/api/auth/test-login',
+  TEST_REGISTER: '/api/auth/test-register',
   WX_LOGIN: '/api/auth/wx-login',
   WX_LOGIN_STAFF: '/api/auth/wx-login-staff',
   DEV_LOGIN: '/api/auth/dev-login',

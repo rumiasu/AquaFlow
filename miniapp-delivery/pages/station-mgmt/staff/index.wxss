@@ -1,9 +1,11 @@
+@import "../../../styles/commercial-review.wxss";
+@import "../station-atlas.wxss";
 .container { background: var(--bg-color); min-height: 100vh; padding: 24rpx; }
 
 /* 页签（员工 / 绑定申请）。与本站其他多页签页同款：下划线式，不占两行 */
 .tabs { display: flex; border-bottom: 1rpx solid var(--border-color); margin-bottom: 24rpx; }
 .tab { flex: 1; text-align: center; padding: 20rpx 0; font-size: 28rpx; color: var(--text-secondary); position: relative; }
-.tab.tab-on { color: var(--primary-color); font-weight: 600; }
+.tab.tab-on { color: var(--spring-link); font-weight: 600; }
 .tab.tab-on::after { content: ''; position: absolute; left: 50%; bottom: -1rpx; transform: translateX(-50%); width: 48rpx; height: 4rpx; border-radius: 2rpx; background: var(--primary-color); }
 .tab-count { font-size: 24rpx; margin-left: 6rpx; color: var(--text-secondary); }
 .tab-badge { color: var(--error-color); }
@@ -39,7 +41,7 @@
 .staff-note { font-size: 24rpx; color: var(--text-secondary); }
 .card-actions { display: flex; flex-direction: column; gap: 12rpx; flex-shrink: 0; }
 /* 卡片动作统一口径：主操作实心主色，次操作描边，危险操作红色描边 */
-.btn-profile { padding: 14rpx 28rpx; background: transparent; color: var(--primary-color); border: 1rpx solid var(--primary-color); border-radius: 12rpx; font-size: 14px; }
+.btn-profile { padding: 14rpx 28rpx; background: transparent; color: var(--spring-link); border: 1rpx solid var(--primary-color); border-radius: 12rpx; font-size: 14px; }
 .btn-profile::after { border: none; }
 .btn-detach { padding: 14rpx 28rpx; background: transparent; color: var(--error-color); border: 1rpx solid var(--error-color); border-radius: 12rpx; font-size: 14px; }
 .btn-detach::after { border: none; }
@@ -64,7 +66,7 @@
 
 /* 2026-10-22：经营任务层级与窄屏触控；业务状态和数据来源保持原样。 */
 .work-head { padding: 8rpx 4rpx 24rpx; }
-.work-title { display:block; font-size:38rpx; font-weight:700; line-height:1.4; color:var(--text-primary); }
+.work-title { display:block; font-size:38rpx; font-weight:500; line-height:1.4; color:var(--text-primary); }
 .work-desc { display:block; margin-top:8rpx; font-size:26rpx; line-height:1.6; color:var(--text-regular); }
 
 .container { box-sizing:border-box; }
@@ -89,9 +91,9 @@
 
 .work-read-error { padding:24rpx; margin:20rpx 0; background: var(--bg-gray); border-left: 4rpx solid var(--primary-color); border-radius:8rpx; color: var(--text-regular); font-size:28rpx; line-height:1.6; }
 .work-read-error text { display:block; }
-.work-read-error button:not(.af-action):not(.af-choice):not(.af-entry) { min-height: 44px; line-height:1.5; padding:20rpx; box-sizing:border-box; border-radius:10rpx; color:var(--primary-color); background:#fff; margin-top:20rpx; font-size: 14px; }
+.work-read-error button:not(.af-action):not(.af-choice):not(.af-entry) { min-height: 44px; line-height:1.5; padding:20rpx; box-sizing:border-box; border-radius:10rpx; color:var(--spring-link); background:var(--spring-card,#fff); margin-top:20rpx; font-size: 14px; }
 .form-label { display:block; margin:18rpx 0 8rpx; color:var(--text-primary); font-size:28rpx; font-weight:600; }
-.btn-detach { background:#fff; color:var(--text-secondary); border:1rpx solid var(--border-color); }
+.btn-detach { background:var(--spring-card); color:var(--text-secondary); border:1rpx solid var(--border-color); }
 
 /* B3: shared B0 families own control appearance; this page owns only arrangement. */
 page { --primary-color:var(--af-primary); --primary-bg:var(--af-soft); --warning-color:var(--af-strong); --warning-bg:var(--af-soft); --text-primary:var(--af-ink); --text-regular:var(--af-text-secondary); --border-color:var(--af-border); }
@@ -125,3 +127,8 @@ button.af-entry::after { border:0; }
 .staff-card .card-actions { border-top:1rpx solid var(--border-light); padding-top:20rpx; flex-wrap:wrap; }
 .modal-content .modal-title { font-size:36rpx; line-height:1.5; }
 .staff-modal-actions { padding-top:24rpx; border-top:1rpx solid var(--border-light); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .tabs, .search-bar { background: var(--spring-card); border-radius: 8px; }
+.approved-ui .staff-card { border-radius: 8px; border: 1px solid var(--spring-line); box-shadow: none; }
+.approved-ui .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }

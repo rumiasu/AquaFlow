@@ -22,7 +22,11 @@ function quoteNotice(quote, method) {
   return method === 2 ? notice.replace('；收到押金后生效。', '。') : notice
 }
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
+  onUnload() { appearance.hide(this) },
+  onHide() { appearance.hide(this) },
   data: { stationId: null, stationName: '', products: [], productOptions: [], index: 0, quantity: 1, quantityError: '', showRecoveryDetails: false, showHistory: false,
     quote: null, quoteNotice: '', purchases: [], paymentMethod: 2, busy: false, error: '',
     productsLoading: false, productsLoaded: false, productsError: '',
@@ -68,6 +72,7 @@ Page({
     }
   },
   onShow() {
+    appearance.show(this)
     const previous = this._viewEpoch
     this.syncRecovery()
     if (previous !== undefined && previous !== this._viewEpoch && this.data.stationId) return this.refresh()

@@ -29,8 +29,8 @@ function reportSession() {
  * `label` 只用于给配送员看与写进订单备注。**加一项要同时改后端那份映射**，否则上报会被拒。
  */
 const DELIVERY_PROBLEM_REASONS = [
-  { key: 'customer_unreachable', label: '客户不接电话' },
-  { key: 'address_not_found', label: '地址找不到' },
+  { key: 'customer_unreachable', label: '电话未接通' },
+  { key: 'address_not_found', label: '未找到送达地址' },
   { key: 'customer_refuse', label: '客户拒收' },
   { key: 'barrel_damaged', label: '水桶破损' },
   { key: 'other', label: '其他' }
@@ -76,13 +76,19 @@ function reportDeliveryProblem(orderId, opts) {
       }
       retrying = !!payload
       let picked
-      if (!retrying) {
+      if (options.partialAmount != null && retrying && (payload.reasonKey !== 'partial_cash' || payload.note !== options.partialAmount)) {
+        wx.showToast({ title: '请先核实上次的原反馈', icon: 'none' }); return
+      }
+      if (options.partialAmount != null) {
+        picked = { key: 'partial_cash', label: '部分收款待核实', note: options.partialAmount }
+      } else if (!retrying) {
         const chosen = await dialog({ itemList: DELIVERY_PROBLEM_REASONS.map(r => r.label) }, true)
         picked = DELIVERY_PROBLEM_REASONS[chosen.tapIndex]
         if (!picked || !current()) return
       }
-      const answer = await dialog(retrying ? {
-        title: '重试原反馈', content: '原反馈原因：' + payload.reason + '\n\n沿用原记录核实并重试，不重复上报，原配送安排不变。', confirmText: '重试反馈'
+      // 到门页已让师傅输入金额并点「交给站长」，这一读回/上报动作不需要再选一次原因。
+      const answer = options.partialAmount != null ? { confirm: true } : await dialog(retrying ? {
+        title: '重试原反馈', content: '原反馈原因：' + payload.reason + (payload.reasonKey === 'partial_cash' ? ' ¥' + payload.note : '') + '\n\n沿用原记录核实并重试，不重复上报，原配送安排不变。', confirmText: '重试反馈'
       } : {
         title: '上报配送问题',
         content: '反馈原因：' + picked.label + '\n\n提交后站长可查看并处理，原配送安排和订单状态不变。', confirmText: '上报'

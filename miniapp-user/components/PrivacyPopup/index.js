@@ -1,4 +1,5 @@
 Component({
+  properties: { appearance: String },
   data: {
     show: false
   },

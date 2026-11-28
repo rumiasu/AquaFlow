@@ -29,6 +29,8 @@ function decorate(item) {
   })
 }
 
+const appearance = require('../../../../utils/spring-appearance')
+
 Page({
   ...adjustmentCustomer.methods,
   data: {
@@ -65,6 +67,7 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     this._hidden = false
     if (this._session && !currentSession(this._session)) {
       adjustmentCustomer.methods.onUnload.call(this); this._executePrompt = null; this._session = captureSession()
@@ -73,8 +76,8 @@ Page({
     if (this.data.denied || !getApp().isStationManager()) return
     return Promise.all([this.loadData(), this.refreshCustomerAssets()])
   },
-  onHide() { this._hidden = true; this._executePrompt = null; this._adjustmentListSeq = (this._adjustmentListSeq || 0) + 1 },
-  onUnload() { this.onHide(); this._unloaded = true; adjustmentCustomer.methods.onUnload.call(this) },
+  onHide() { appearance.hide(this); this._hidden = true; this._executePrompt = null; this._adjustmentListSeq = (this._adjustmentListSeq || 0) + 1 },
+  onUnload() { appearance.hide(this); this.onHide(); this._unloaded = true; adjustmentCustomer.methods.onUnload.call(this) },
 
   // 返回/刷新只重读摘要，不调用会清空选择表单与幂等意图的客户选择动作。
   async refreshCustomerAssets() {

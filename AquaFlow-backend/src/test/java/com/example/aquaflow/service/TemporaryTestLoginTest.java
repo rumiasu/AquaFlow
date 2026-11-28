@@ -4,6 +4,7 @@ import com.example.aquaflow.controller.LoginController;
 import com.example.aquaflow.dto.AuthRequestDTO;
 import com.example.aquaflow.entity.Customer;
 import com.example.aquaflow.entity.Staff;
+import com.example.aquaflow.entity.Station;
 import com.example.aquaflow.entity.UserToken;
 import com.example.aquaflow.exception.BusinessException;
 import com.example.aquaflow.interceptor.AuthInterceptor;
@@ -12,6 +13,7 @@ import com.example.aquaflow.interceptor.RateLimitInterceptor;
 import com.example.aquaflow.interceptor.PublicRateLimitInterceptor;
 import com.example.aquaflow.mapper.CustomerMapper;
 import com.example.aquaflow.mapper.StaffMapper;
+import com.example.aquaflow.mapper.StationMapper;
 import com.example.aquaflow.mapper.UserTokenMapper;
 import com.example.aquaflow.util.AuthContext;
 import com.example.aquaflow.util.JwtUtil;
@@ -197,14 +199,16 @@ class TemporaryTestLoginTest {
         assertEquals(5,data.path("stationId").asLong());
     }
 
-    @Test void newPublicLoginPathStillHasTheExistingIpLimiter() {
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"/api/auth/test-login", "/api/auth/test-register"})
+    void newPublicLoginPathStillHasTheExistingIpLimiter(String path) {
         var config=new WebMvcConfig();var auth=mock(AuthInterceptor.class);var rate=mock(RateLimitInterceptor.class);
         ReflectionTestUtils.setField(config,"authInterceptor",auth);
         ReflectionTestUtils.setField(config,"rateLimitInterceptor",rate);
         ReflectionTestUtils.setField(config,"publicRateLimitInterceptor",mock(PublicRateLimitInterceptor.class));
         var registry=new org.springframework.web.servlet.config.annotation.InterceptorRegistry();config.addInterceptors(registry);
         List<?> mapped=ReflectionTestUtils.invokeMethod(registry,"getInterceptors");
-        var request=new MockHttpServletRequest("POST","/api/auth/test-login");
+        var request=new MockHttpServletRequest("POST",path);
         org.springframework.web.util.ServletRequestPathUtils.parseAndCache(request);
         boolean limited=false,publicLogin=false;
         for(Object value:mapped)if(value instanceof org.springframework.web.servlet.handler.MappedInterceptor mapping){
@@ -212,6 +216,98 @@ class TemporaryTestLoginTest {
             if(mapping.getInterceptor()==auth)publicLogin=!mapping.matches(request);
         }
         assertTrue(limited);assertTrue(publicLogin);
+    }
+
+    @Test void registrationRejectsDisabledGateAndWrongRoleInviteBeforeCreatingIdentities() throws Exception {
+        F f = new F();
+        var params = registration("staff");
+        assertThrows(BusinessException.class, () -> f.service.registerTestAccount(params));
+        f.env.setProperty("app.test-login.registration.enabled", "true");
+        f.env.setProperty("app.test-login.registration.customer-code", params.getInviteCode());
+        f.env.setProperty("app.test-login.registration.manager-code", "another-synthetic-code");
+        assertThrows(BusinessException.class, () -> f.service.registerTestAccount(params));
+        verifyNoInteractions(f.customers, f.staff, f.tokens);
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"customer", "staff"})
+    void registrationCreatesOwnIdentityAndIssuesNormalTestSession(String userType) throws Exception {
+        F f = new F();
+        var policy = mock(TemporaryTestLogin.class);
+        var stations = mock(StationMapper.class);
+        ReflectionTestUtils.setField(f.service, "temporaryTestLogin", policy);
+        ReflectionTestUtils.setField(f.service, "stationMapper", stations);
+        var params = registration(userType);
+        when(policy.requireInvite(params.getAccount(), userType, params.getInviteCode())).thenReturn("synthetic-invite-hash");
+        when(policy.binding(any())).thenAnswer(inv -> f.policy.binding(inv.getArgument(0)));
+        boolean staff = "staff".equals(userType);
+        doAnswer(inv -> { inv.getArgument(0, Customer.class).setId(101L); return null; }).when(f.customers).insert(any());
+        doAnswer(inv -> { inv.getArgument(0, Station.class).setId(102L); return null; }).when(stations).insert(any());
+        doAnswer(inv -> { inv.getArgument(0, Staff.class).setId(103L); return null; }).when(f.staff).insert(any());
+        when(policy.identity(any())).thenAnswer(inv -> new TemporaryTestLogin.Identity(inv.getArgument(0),
+                staff ? "manager" : "customer", staff ? 102L : null, params.getAccount(), null, staff ? "STATION_MANAGER" : null));
+        var result = f.service.registerTestAccount(params);
+        assertEquals(userType, result.get("userType"));
+        assertNotNull(result.get("accessToken"));
+        verify(policy).saveRegistration(argThat(account -> account.userId() == (staff ? 103L : 101L)
+                && account.stationId() == (staff ? 102L : 0L) && PasswordUtil.matches(PASSWORD, account.hash())), eq("synthetic-invite-hash"));
+        if (staff) {
+            verify(stations).insert(argThat(station -> station.getName().startsWith("测试 · ")));
+            verify(f.staff).insert(argThat(member -> Long.valueOf(102L).equals(member.getStationId())));
+            assertEquals("BOUND", result.get("bindingStatus"));
+        } else {
+            verifyNoInteractions(stations);
+            assertEquals(101L, result.get("customerId"));
+        }
+    }
+
+    @Test void selfSignupNeverOpensSharedTrialOrWrongActualCatalog() throws Exception {
+        F f = new F();
+        f.env.setProperty("app.test-login.registration.enabled", "true");
+        f.env.setProperty("app.test-login.registration.self-service.enabled", "true");
+        var p = registration("staff");
+        p.setInviteCode(null);
+        assertThrows(BusinessException.class, () -> f.service.registerTestAccount(p));
+        String isolated = URL.replace("aquaflow_trial", "aquaflow_signup_sandbox");
+        f.env.setProperty("spring.datasource.url", isolated);
+        when(f.connection.getMetaData().getURL()).thenReturn(isolated);
+        assertThrows(BusinessException.class, () -> f.service.registerTestAccount(p));
+        verifyNoInteractions(f.customers, f.staff, f.tokens);
+    }
+
+    @Test void sandboxOnlyIssuesUniqueRegistrationMarkersWithoutInvites() throws Exception {
+        F f = new F();
+        String isolated = URL.replace("aquaflow_trial", "aquaflow_signup_sandbox");
+        f.env.setProperty("spring.datasource.url", isolated);
+        f.env.setProperty("app.test-login.registration.enabled", "true");
+        when(f.connection.getMetaData().getURL()).thenReturn(isolated);
+        when(f.connection.getCatalog()).thenReturn("aquaflow_signup_sandbox");
+        when(f.connection.createStatement().executeQuery("SELECT DATABASE()").getString(1)).thenReturn("aquaflow_signup_sandbox");
+        var lookup = mock(java.sql.PreparedStatement.class);
+        var empty = mock(ResultSet.class);
+        when(f.connection.prepareStatement(anyString())).thenReturn(lookup);
+        when(lookup.executeQuery()).thenReturn(empty);
+        assertThrows(BusinessException.class, () -> f.policy.requireInvite("new-fixture", "staff", null));
+        f.env.setProperty("app.test-login.registration.self-service.enabled", "true");
+        assertThrows(BusinessException.class, () -> f.policy.requireInvite("fixture-customer", "staff", null));
+        String one = f.policy.requireInvite("new-fixture", "staff", null);
+        String two = f.policy.requireInvite("another-fixture", "customer", null);
+        assertTrue(one.matches("[0-9a-f]{64}"));
+        assertTrue(two.matches("[0-9a-f]{64}"));
+        assertNotEquals(one, two);
+        f.env.setProperty("app.payment.test-mode", "false");
+        assertThrows(BusinessException.class, () -> f.policy.requireInvite("new-fixture", "staff", null));
+    }
+
+    private static AuthRequestDTO.TestRegistration registration(String userType) {
+        var params = new AuthRequestDTO.TestRegistration();
+        params.setAccount("new-fixture");
+        params.setUserType(userType);
+        params.setPassword(PASSWORD);
+        params.setInviteCode("synthetic-trial-invite");
+        params.setStationName("合成测试水站");
+        params.setStationPhone("00000000000");
+        return params;
     }
 
     private static AuthRequestDTO.TestLogin params(String account,String password){var p=new AuthRequestDTO.TestLogin();p.setAccount(account);p.setPassword(password);return p;}

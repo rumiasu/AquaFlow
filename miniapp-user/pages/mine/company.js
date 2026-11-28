@@ -12,19 +12,22 @@ function denied(error) {
   const code = error && (error.code || error.statusCode)
   return String(code) === '401' || String(code) === '403' || /登录|权限|无权|客户账号|客户身份|HTTP\s*(401|403)|UNAUTHORIZED|FORBIDDEN/i.test(String(error && error.message || ''))
 }
+const appearance = require('../../utils/spring-appearance')
+
 Page({
   data: { loading: true, loaded: false, loadError: '', accessDenied: false,
     saving: false, editing: false, saveMessage: '', saveUnknown: false, saveSucceeded: false, comparisonReady: false, sessionChanged: false,
     info: null, form: formOf(null), draftState: 'empty', draftMessage: '' },
   onShow() {
+    appearance.show(this)
     this._disposed = false
     if (!this.ensurePageSession()) return
     if (!this._draftGuard) this.initDraft()
     // 返回页面时不拿服务器数据覆盖正在填写的内容。
     if (!this.data.editing && !this.data.saving) this.loadInfo()
   },
-  onHide() { this._readId = (this._readId || 0) + 1; this.setData({ loading: false }) },
-  onUnload() { this._disposed = true; this._readId = (this._readId || 0) + 1 },
+  onHide() { appearance.hide(this); this._readId = (this._readId || 0) + 1; this.setData({ loading: false }) },
+  onUnload() { appearance.hide(this); this._disposed = true; this._readId = (this._readId || 0) + 1 },
   onRetry() { return this.loadInfo() },
   onLogin() { wx.navigateTo({ url: '/pages/login/index' }) },
   ensurePageSession() {

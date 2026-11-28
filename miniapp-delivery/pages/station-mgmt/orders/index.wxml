@@ -8,7 +8,7 @@ var percent = function (part, total) {
 }
 module.exports = { percent: percent }
 </wxs>
-<view class="container">
+<view class="approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-dispatch">
   <view class="work-head"><text class="work-title">订单</text><text class="work-desc">本站订单 · 跨站履约另列</text></view>
   <view class="order-shortcuts">
     <button class="af-action af-action--quiet" bindtap="onOpenDispatchWork"><view class="af-action__face">去待分配 ›</view></button>
@@ -28,12 +28,14 @@ module.exports = { percent: percent }
   <view class="order-list" wx:if="{{!loading}}">
     <!-- 卡片上的状态文案取后端下发的 item.statusText（Orders.getStatusText → OrderStatus.textOf），
          前端不写状态码→中文映射；statusCls 只负责配色 -->
-    <view class="order-card af-entry b3-record-entry" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="onOrderTap" hover-class="entry-pressed">
+    <view class="order-card af-entry b3-record-entry {{item.status === 1 || item.status === 2 ? 'station-order-current' : 'station-order-record'}}" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="onOrderTap" hover-class="entry-pressed">
       <view class="card-header">
         <text class="status-tag status-{{item.statusCls}}">{{item.statusText}}</text>
-        <text class="order-id">#{{item.id}}</text>
-        <text class="order-time" wx:if="{{item.createTime}}">{{item.createTime}}</text>
+        <text class="order-id" wx:if="{{!item.receiverName && !item.customerName && !item.addressSnapshot && !item.addressDetail}}">#{{item.id}}</text>
+        <text class="order-deadline" wx:if="{{(item.status === 1 || item.status === 2) && item.deliveryDeadlineText}}">最迟送达 {{item.deliveryDeadlineText}}</text>
+        <text class="order-time" wx:elif="{{item.createTime}}">{{item.createTime}}</text>
       </view>
+      <view class="order-address" wx:if="{{item.addressSnapshot || item.addressDetail}}">{{item.addressSnapshot || item.addressDetail}}</view>
       <view class="customer-info">
         <text class="customer-name">{{item.customerName || item.receiverName || '收货人待补充'}}</text>
         <text class="customer-phone" wx:if="{{item.customerPhone || item.receiverPhone}}">{{item.customerPhone || item.receiverPhone}}</text>
@@ -41,7 +43,6 @@ module.exports = { percent: percent }
       <view class="order-assignment" wx:if="{{item.assignmentText}}">{{item.assignmentText}}</view>
       <view class="order-payment" wx:if="{{item.payStateText}}"><text>付款：{{item.payStateText}}</text><text wx:if="{{item.payMethodText}}"> · {{item.payMethodText}}</text></view>
       <view class="order-collect" wx:if="{{item.needCollect && item.collectAmount > 0}}">现场待收 ¥{{item.collectAmount}}</view>
-      <view class="order-address" wx:if="{{(item.status === 1 || item.status === 2) && (item.addressSnapshot || item.addressDetail)}}">送达：{{item.addressSnapshot || item.addressDetail}}</view>
       <view class="product-info">
         <text class="product-name">{{item.itemSummary || '商品明细暂不可用'}}</text>
       </view>
@@ -53,7 +54,7 @@ module.exports = { percent: percent }
       <view class="order-detail-cue">{{item.otherStationDelivery ? '查看外派进度 ›' : '查看详情 ›'}}</view>
       <button wx:if="{{item.canLocateDispatch}}" class="af-action af-action--secondary" catchtap="onOpenDispatchWork" data-id="{{item.id}}"><view class="af-action__face">到待分配找这单 ›</view></button>
     </view>
-    <view class="empty" wx:if="{{!loading && !listError && list.length === 0}}"><icon name="order" size="28px" color="#8391A2" /><text>当前筛选下暂无本站订单</text><button wx:if="{{!filtersExpanded}}" class="af-action af-action--quiet" bindtap="onToggleFilters"><text class="af-action__face">调整筛选</text></button></view>
+    <view class="empty" wx:if="{{!loading && !listError && list.length === 0}}"><icon name="order" size="28px" color="{{appearance === 'dark' ? '#c1d5c9' : '#515e65'}}" /><text>当前筛选下暂无本站订单</text><button wx:if="{{!filtersExpanded}}" class="af-action af-action--quiet" bindtap="onToggleFilters"><text class="af-action__face">调整筛选</text></button></view>
     <view class="history-more" wx:if="{{hasMore}}" bindtap="onLoadMore">{{loadingMore ? '加载中…' : '加载更多本站订单'}}</view>
   </view>
   <view class="loading" wx:if="{{loading}}">正在读取本站订单…</view>
@@ -100,4 +101,4 @@ module.exports = { percent: percent }
 
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

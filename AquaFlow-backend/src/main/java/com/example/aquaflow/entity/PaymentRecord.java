@@ -15,6 +15,10 @@ public class PaymentRecord {
     /** 记录ID，主键自增 */
     private Long id;
 
+    /** 已筛选收款列表的混购明细，来自原购买快照。 */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+    private java.util.List<java.util.Map<String,Object>> ticketGroupItems;
+
     /** 订单ID */
     private Long orderId;
 

@@ -57,6 +57,8 @@ function barrelPhoto(value) {
   return typeof value === 'string' && (/^https:\/\/[^\s]+$/.test(value) || /^\/assets\/product\/[^.][^\s]*\.(png|jpe?g|webp)$/i.test(value)) ? value : ''
 }
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
   data: {
     loading: true, uiDraftAvailable: false, uiDraftError: '',
@@ -103,11 +105,15 @@ Page({
 
   onLoad(options) {
     assetViewStation.init(this, options)
+    if (options && options.from === 'order' && returnDisplayId(options.stationId)) {
+      this._orderProduct = { id: returnDisplayId(options.productId), stationId: assetViewStation.id(this), session: captureSession() }
+    }
     const id = returnDisplayId(options && options.returnId)
     this._returnArrival = id ? { id, stationId: assetViewStation.id(this), session: captureSession() } : null
   },
 
   onShow() {
+    appearance.show(this)
     assetViewStation.activate(this)
     this.readUiDraft()
     this._arrangementHidden = false
@@ -116,6 +122,7 @@ Page({
   },
 
   onHide() {
+    appearance.hide(this)
     this._companionRead = null
     this.setData({ companionOrdersLoading: false })
     this.persistUiDraft()
@@ -126,7 +133,7 @@ Page({
     this._previewIntent = null
     this.setData({ preview: null, previewReady: false, previewing: false, previewHint: '' })
   },
-  onUnload() { this.onHide() },
+  onUnload() { appearance.hide(this); this.onHide() },
 
   onPullDownRefresh() {
     this.loadData().then(() => wx.stopPullDownRefresh())
@@ -279,6 +286,16 @@ Page({
     } finally {
       if (assetViewStation.current(this, context)) {
         this.setData({ loading: false, refreshing: false }, () => {
+          if (!assetViewStation.current(this, context)) return
+          const product = this._orderProduct
+          if (product && !this.data.holdingsFailed && product.stationId === context.stationId && isCurrentSession(product.session)) {
+            this._orderProduct = null
+            const row = product.id && this.data.customerBarrelAsset.find(item => String(item.productId) === product.id)
+            this.setData({ orderAssetNotice: !product.id ? '请选择要查看的商品。' : row ? '' : '此款商品暂无本站桶账。',
+              orderAssetPick: true, expandedProductId: row ? row.productId : null }, () => {
+              if (row && assetViewStation.current(this, context)) wx.pageScrollTo({ selector: '#barrel-product-' + row.productId, duration: 0 })
+            })
+          }
           const arrival = this._returnArrival
           if (!arrival || !isCurrentSession(arrival.session) || arrival.stationId !== context.stationId || this.data.recordsFailed) return
           this._returnArrival = null
@@ -346,6 +363,8 @@ Page({
   },
   onAssetStationChange(e) {
     if (!assetViewStation.select(this, e.detail)) return
+    this._orderProduct = null
+    this.setData({ orderAssetNotice: '', orderAssetPick: false })
     this._returnArrival = null
     this.readUiDraft()
     this.setData({ showReturnModal: false, preview: null, previewReady: false, previewHint: '', previewing: false, expandedProductId: null })
@@ -440,7 +459,7 @@ Page({
   onToggleReturnRules() { this.setData({ showReturnRules: !this.data.showReturnRules }) },
   onTogglePreviewLots() { this.setData({ showPreviewLots: !this.data.showPreviewLots }) },
 
-  onShowReturnModal() {
+  onShowReturnModal(e) {
     this._uiDraftFormToken = this.uiDraftGuard().begin()
     this._uiDraftEdited = false
     const pending = this.syncReturnRecovery(assetViewStation.beginRead(this, 'returnRecovery'))
@@ -459,13 +478,17 @@ Page({
       wx.showToast({ title: '暂无可退数量', icon: 'none' })
       return
     }
-    if (this._returnDraft && this._returnDraft.scope === this._returnRecoveryScope && isCurrentSession(this._returnDraft.session)) {
+    const requestedId = returnDisplayId(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.productId)
+    if (this._returnDraft && this._returnDraft.scope === this._returnRecoveryScope && isCurrentSession(this._returnDraft.session)
+      && (!requestedId || String(this._returnDraft.form.productId) === requestedId)) {
       this.setData({ showReturnModal: true, returnForm: { ...this._returnDraft.form }, returnError: '', preview: null, previewReady: false })
       this.refreshPreview()
       return
     }
     // 2026-10-30：默认商品与可选列表使用同一真实资产范围，避免落在不可办理商品。
-    const first = (this.data.returnProductOptions || [])[0]
+    const available = this.data.returnProductOptions || []
+    const first = requestedId ? available.find(row => String(row.id) === requestedId) : this.data.orderAssetPick ? null : available[0]
+    if (requestedId && !first) { wx.showToast({ title: '这款商品暂无可退数量', icon: 'none' }); return }
     this.setData({
       showReturnModal: true, returnError: '',
       'returnForm.productId': first ? first.id : null,
@@ -560,7 +583,11 @@ Page({
         throw new Error('暂时算不出能退多少，请重试')
       }
       this._previewIntent = { stationId, productId, quantity, version, context }
-      this.setData({ preview, previewReady: true })
+      const noPickup = this.data.summary && this.data.summary.independentRights && !preview.blocked
+        && accountQuantity(preview.requiredBarrels) === 0
+      this.setData({ preview, previewReady: true, ...(noPickup ? {
+        'returnForm.pickupMode': 'STORE', 'returnForm.pickupModeText': '无需交桶', 'returnForm.companionOrderId': null
+      } : this.data.returnForm.pickupModeText === '无需交桶' ? { 'returnForm.pickupModeText': '到店办理' } : {}) })
     } catch (e) {
       // 出声，但**别把技术原因糊给顾客**：后端给的话术已经面向用户，优先用它。
       console.warn('[Barrel] 退桶试算失败:', e.message)
@@ -837,6 +864,7 @@ Page({
   },
   async onPickupMode() {
     if (this.data.submitting || this.data.pendingReturn || this.data.returnRecoveryError || this._pickupFlight) return
+    if (this.data.previewReady && this.data.preview && accountQuantity(this.data.preview.requiredBarrels) === 0) return
     const context = assetViewStation.beginRead(this, 'pickupDialog')
     const previewVersion = this._returnPreviewVersion || 0
     const current = () => !this.data.pendingReturn && !this.data.submitting && assetViewStation.current(this, context)

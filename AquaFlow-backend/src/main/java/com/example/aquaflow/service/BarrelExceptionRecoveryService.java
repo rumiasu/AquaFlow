@@ -79,6 +79,27 @@ public class BarrelExceptionRecoveryService {
         return new Evidence(true,returned,List.copyOf(products),List.copyOf(sources),List.copyOf(receipts));
     }
 
+    /** 多回的逐商品实际收发已随配送入账时，站长可以登记核对结果。 */
+    public boolean overReturnRecorded(OrderBarrelException e, Orders order) {
+        if (!"RETURN_OVER".equals(e.getCategory()) || !"OVER_RETURN".equals(e.getType())
+                || order == null || !Objects.equals(order.getCustomerId(), e.getCustomerId())
+                || !Objects.equals(order.getStationId(), e.getStationId())
+                || !(Integer.valueOf(3).equals(order.getStatus()) || Integer.valueOf(4).equals(order.getStatus()))
+                || e.getDiscrepancy() == null || e.getDiscrepancy() >= 0
+                || e.getDeliveryQty() == null || e.getReturnQty() == null
+                || (long)e.getDeliveryQty() - e.getReturnQty() != e.getDiscrepancy()) return false;
+        var rows = records.deliveryEvidence(order.getId(), e.getCustomerId(), e.getStationId());
+        long actual = 0;
+        Set<Long> products = new HashSet<>();
+        for (BarrelRecord row : rows) {
+            if (!scope(e,row) || !valid(row,8) || !products.add(row.getProductId())
+                    || row.getReturnedQty() == null || row.getReturnedQty() < 0
+                    || records.exactDeliveryEvidence(row.getId()) != 1) return false;
+            actual += row.getReturnedQty();
+        }
+        return !products.isEmpty() && actual == e.getReturnQty();
+    }
+
     private static boolean scope(OrderBarrelException e,BarrelRecord r) {
         return r!=null && r.getId()!=null && r.getProductId()!=null
             && Objects.equals(e.getCustomerId(),r.getCustomerId()) && Objects.equals(e.getStationId(),r.getStationId());
@@ -111,19 +132,25 @@ public class BarrelExceptionRecoveryService {
     }
 
     /** 仅展示仍有同商品欠桶的办理入口，不能作为结案依据。 */
-    public boolean canReturnEmpty(OrderBarrelException e,Evidence evidence) {
-        return evidence.supported() && !evidence.returned() && evidence.products().stream().anyMatch(p->{
+    public static boolean canReturnEmpty(Evidence evidence, Long currentOwed) {
+        return evidence.supported() && !evidence.returned() && currentOwed != null && currentOwed > 0;
+    }
+
+    /** 当前本站相关桶型合计，与异常产生时的差额独立。缺少原桶型来源时不报数字。 */
+    public Long currentOwed(OrderBarrelException e, Evidence evidence) {
+        if (!evidence.supported()) return null;
+        return evidence.products().stream().mapToLong(p -> {
             CustomerBarrelOver over=overs.get(e.getCustomerId(),e.getStationId(),p);
-            return over!=null && over.getOverQty()!=null && over.getOverQty()>0;
-        });
+            return over == null || over.getOverQty() == null ? 0 : Math.max(0, over.getOverQty());
+        }).sum();
     }
     /** 区分可核实的历史归还与缺来源记录，避免引导重复归还。 */
     public String hint(OrderBarrelException e,Evidence proof) {
-        if("RETURNED".equals(e.getStatus()))return "已按原配送及实际归还凭据结案，原少回数量保留供核对。";
+        if("RETURNED".equals(e.getStatus()))return "已收到空桶";
         if(!"STAFF_RECORDED".equals(e.getStatus()) || !"RETURN_SHORT".equals(e.getCategory()))return "";
-        if(proof.returned())return "已找到完整归还凭据，可核实归还并结案。";
-        if(proof.supported())return "请核对原订单对应商品的实际归还；部分归还不会自动分配到某一异常。";
-        return "原商品或归还凭据尚不能完整核实，请核对原订单和桶账；不能仅按当前欠桶数量结案。";
+        if(proof.returned())return "已找到完整归还记录";
+        if(proof.supported())return "";
+        return "本单归还情况待核对";
     }
 
     /** 在桶账之前锁定全部候选；与人工处理保持异常 → 桶账的锁顺序。 */

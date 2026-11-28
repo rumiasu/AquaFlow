@@ -11,40 +11,43 @@ const tree = parseWxml(source)
 const tests = [], test = (name, run) => tests.push({ name, run })
 const item = (extra = {}) => ({ id: 17, selected: true, ownerStationId: 11, name: '合成商品', displayName: '合成商品', category: 1,
   brand: '合成品牌', spec: '18.9L', categoryLabel: '桶装水', price: 12, salePrice: 15, deposit: 40, depositPrice: 50,
-  quantity: 10, enabled: 1, priorityDisplay: 1, ticketEnabled: 0, refPriceText: '12.00', refDepositText: '40.00', ...extra })
+  quantity: 10, status: 1, enabled: 1, priorityDisplay: 1, ticketEnabled: 0, refPriceText: '12.00', refDepositText: '40.00', effectivePrice: 15, effectivePriceText: '15.00', ...extra })
 const event = row => ({ currentTarget: { dataset: { item: row, id: row.id } } })
 const visible = t => renderElements(tree, t.page.data, { includeText: true })
 const openOwned = t => { t.page.onOpenSetting(event(item())); t.page.setData({ pkgReady: true }) }
 const deferred = () => { let resolve; return { promise: new Promise(r => { resolve = r }), resolve } }
 function sheetGeometry(page) { const s = page.data.productEditSheetStyle; return { height: Number(/height:(\d+)px/.exec(s)[1]), bottom: Number(/bottom:(\d+)px/.exec(s)[1]) } }
 
-test('selected product cards expose identical edit, inventory and direct removal actions for both sources', () => {
+test('selected cards give direct replenishment and tuck source-appropriate actions into the menu', () => {
   validateConditionalSiblings(tree)
-  const t = fixture(), rows = [item(), item({ id: 18, ownerStationId: null })]
-  t.page.setData({ loading: false, viewList: rows, list: rows })
-  const controls = visible(t)
-  assert.equal(controls.filter(n => n.tag === 'button' && n.attrs.catchtap === 'onOpenSetting').length, 2)
-  assert.equal(controls.filter(n => n.tag === 'button' && n.text === '库存操作').length, 2)
-  assert.equal(controls.filter(n => n.attrs.catchtap === 'onRequestRemoveProduct' && n.text === '移除').length, 2)
-  assert(controls.filter(n => n.tag === 'button' && n.text === '库存操作').every(n => n.attrs.catchtap === 'onOpenInventory'))
-  assert(controls.filter(n => n.tag === 'button' && n.text === '库存操作').every(n => n.className.split(' ').includes('af-action--primary')))
-  assert(controls.filter(n => n.tag === 'button' && n.text === '编辑商品').every(n => n.className.split(' ').includes('af-action--secondary')))
-  assert.match(styles, /\.card \.action\s*\{[^}]*border-top:1px solid #DDE5EF/s)
-  assert.match(styles, /\.card \.action \.b3-on-request-remove-product\s*\{[^}]*margin-left:auto/s)
-  assert(!controls.some(n => ['openEdit', 'onDeactivate', 'onSubmitToPlatform'].includes(n.attrs.catchtap)))
-  assert(!controls.some(n => n.text === '设置'))
+  const t=fixture(), rows=[item(),item({id:18,ownerStationId:null})]
+  t.page.setData({loading:false,viewList:rows,list:rows})
+  const collapsed=visible(t)
+  const refill=collapsed.filter(n=>n.tag==='button'&&n.text==='补货')
+  assert.equal(refill.length,2)
+  assert(refill.every(n=>n.attrs.catchtap==='onOpenInventory'&&n.className.includes('af-action--primary')))
+  assert.equal(collapsed.filter(n=>n.attrs.catchtap==='onProductCardMore').length,2)
+  assert(!collapsed.some(n=>n.attrs.catchtap==='onRequestRemoveProduct'))
+  for (const row of rows) {
+    t.page.onProductCardMore(event(row)); const menu=visible(t)
+    assert(menu.some(n=>n.tag==='button'&&n.attrs.catchtap==='onOpenSetting'))
+    assert(menu.some(n=>n.text==='盘点校正'&&n.attrs['data-mode']==='check'))
+    assert(menu.some(n=>n.attrs.catchtap==='onOpenQuickPrice'))
+    assert(menu.some(n=>n.attrs.catchtap==='onRequestRemoveProduct'&&n.text===(row.ownerStationId?'停售':'移除')))
+    assert(!menu.some(n=>['openEdit','onDeactivate','onSubmitToPlatform'].includes(n.attrs.catchtap)))
+  }
 })
 test('product editor keeps details and sales separate while inventory is a separate panel', () => {
   validateConditionalSiblings(tree)
   const t = fixture(); openOwned(t); const controls = visible(t)
-  assert(controls.some(n => (n.attrs.class || '').includes('product-edit-group-details')))
+  assert(!controls.some(n => (n.attrs.class || '').includes('product-edit-group-details')))
   assert(controls.some(n => (n.attrs.class || '').includes('product-edit-group-pricing')))
   assert(!controls.some(n => (n.attrs.class || '').includes('stock-editor')))
   assert(!controls.some(n => n.attrs.bindtap === 'onSubmitStock'))
-  assert(controls.some(n => (n.attrs.class || '').includes('product-image-status')))
+  assert(!controls.some(n => (n.attrs.class || '').includes('product-image-status')))
   assert(!controls.some(n => (n.attrs.class || '').includes('product-image-caption')))
   assert(source.indexOf('</scroll-view>') < source.indexOf('class="modal-footer product-edit-footer"'))
-  assert.match(styles, /\.product-edit-group\s*\{[^}]*border:1rpx solid[^}]*background:#fff/s)
+  assert.match(styles, /\.product-edit-group\s*\{[^}]*border:1rpx solid[^}]*background:var\(--spring-card\)/s)
   assert.match(styles, /\.product-image-action,\.product-image-action\.secondary[^}]*min-width:0[^}]*background:var\(--bg-gray\)/s)
   assert.match(styles, /\.product-edit-group \.product-display-switches\s*\{\s*display:block/s)
   assert.match(styles, /\.product-display-switches \.switch-item\s*\{[^}]*justify-content:space-between/s)
@@ -69,7 +72,7 @@ test('platform product editor opens on prices while keeping template details rea
   const t = fixture()
   t.page.onOpenSetting(event(item({ ownerStationId: null, stationImageEditable: true })))
   assert.equal(t.page.data.productEditorSection, 'pricing')
-  assert.equal(t.page.data.productScrollTarget, 'product-section-pricing')
+  assert.equal(t.page.data.productEditorScrollTop, 0)
   const controls = visible(t)
   assert(controls.some(n => n.attrs['data-section'] === 'pricing' && n.className.split(' ').includes('af-choice--selected')))
   assert(controls.some(n => n.attrs['data-section'] === 'details'))
@@ -91,7 +94,7 @@ test('inventory action opens a standalone panel and restores an unsubmitted stoc
   assert.equal(t.page.data.showInventory, true); assert.equal(t.page.data.stockInput, '4')
 })
 test('ticket configuration uses package rows without a separate retail-price input', () => {
-  const t = fixture(); openOwned(t); t.page.setData({ 'editForm.ticketEnabled': true, pkgReady: true })
+  const t = fixture(); openOwned(t); t.page.setData({ 'editForm.ticketEnabled': true, pkgReady: true }); t.page.onToggleAdvancedSales()
   const controls = visible(t), packageIndex = controls.findIndex(n => (n.attrs.class || '').includes('pkg-block'))
   const singleIndex = controls.findIndex(n => (n.attrs.class || '').includes('ticket-retail-setting'))
   assert(packageIndex >= 0 && singleIndex === -1)
@@ -151,17 +154,163 @@ test('an untouched blank new ticket row is ignored and does not block product cr
   assert.equal(t.calls.filter(call => call[0] === 'create').length, 1)
   assert.equal(t.packages.length, 0)
 })
-test('manual scrolling updates only the active product editor section', () => {
+test('editing tabs show one set of fields at a time and preserve the draft', () => {
   const t = fixture(); openOwned(t)
-  const query = { in() { return this }, select() { return { boundingClientRect: () => this } },
-    selectAll() { return { boundingClientRect: () => this } }, exec(callback) { callback([{ top: 100 }, [{ top: 120 }, { top: 360 }]]) } }
-  t.wx.createSelectorQuery = () => query
-  t.page.measureProductEditorSections()
-  assert.deepEqual(t.page._productSectionOffsets, { details: 20, pricing: 260 })
-  t.page.onProductEditorScroll({ detail: { scrollTop: 260 } })
-  assert.equal(t.page.data.productEditorSection, 'pricing')
-  t.page.onProductEditorScroll({ detail: { scrollTop: 8 } })
-  assert.equal(t.page.data.productEditorSection, 'details')
+  assert(visible(t).some(n => n.attrs['data-field'] === 'price'))
+  assert(!visible(t).some(n => n.attrs['data-field'] === 'name'))
+  t.page.onEditFieldInput({ currentTarget: { dataset: { field: 'price' } }, detail: { value: '16.50' } })
+  t.page.onProductSectionTap({ currentTarget: { dataset: { section: 'details' } } })
+  assert(visible(t).some(n => n.attrs['data-field'] === 'name'))
+  assert(!visible(t).some(n => n.attrs['data-field'] === 'price'))
+  t.page.onProductSectionTap({ currentTarget: { dataset: { section: 'pricing' } } })
+  assert.equal(t.page.data.editForm.price, '16.50')
+})
+test('quick price writes only the station sale price for owned and public products', async () => {
+  for (const ownerStationId of [null, 11]) {
+    const t = fixture(), row = item({ ownerStationId })
+    t.page.setData({ list: [row], loading: false })
+    t.page.onOpenQuickPrice(event(row))
+    assert(visible(t).some(node => node.text === '单买价 ¥15.00'))
+    t.page.onQuickPriceInput({ detail: { value: '0' } })
+    await t.page.onSaveQuickPrice()
+    assert.equal(t.calls.length, 0)
+    t.page.onQuickPriceInput({ detail: { value: '16.50' } })
+    t.state.catalog = () => ({ code: 0, data: [{ ...row, salePrice: 16.50, effectivePrice: 16.50 }] })
+    await Promise.all([t.page.onSaveQuickPrice(), t.page.onSaveQuickPrice()])
+    assert.deepEqual(t.calls, [['setting', 17, { salePrice: 16.50 }]])
+    assert.equal(t.page.data.quickPrice, null)
+  }
+})
+test('quick price checks a lost response by reading the catalog without repeating the write', async () => {
+  const t = fixture(), row = item()
+  t.page.setData({ list: [row], loading: false })
+  t.page.onOpenQuickPrice(event(row))
+  t.page.onQuickPriceInput({ detail: { value: '17' } })
+  t.state.setting = () => { throw Object.assign(Error('timeout'), { transportUnknown: true }) }
+  await t.page.onSaveQuickPrice()
+  assert.equal(t.page.data.quickPrice.checkValue.salePrice, 17)
+  t.state.catalog = () => ({ code: 0, data: [{ ...row, salePrice: 17, effectivePrice: 17 }] })
+  await t.page.onSaveQuickPrice()
+  assert.equal(t.calls.length, 1)
+  assert.equal(t.page.data.quickPrice, null)
+})
+const tierInput = (page, index, field, value) => page.onQuickTierEdit({ currentTarget:{dataset:{index,field}}, detail:{value} })
+const bundleRow = extra => item({ category: 2, regularPrice: 15, promotionActive: false, promotionTiers: [], ...extra })
+test('quantity tiers round-trip with exact thresholds, independent regular price and explicit end', async () => {
+  const t = fixture(), row = bundleRow()
+  t.page.setData({list:[row],loading:false}); t.page.onOpenQuickPrice(event(row))
+  t.page.onQuickPromotionSwitch({detail:{value:true}})
+  tierInput(t.page,0,'minQty','10'); tierInput(t.page,0,'unitPrice','13')
+  t.page.onQuickTierEdit({currentTarget:{dataset:{action:'add'}}})
+  tierInput(t.page,1,'minQty','20'); tierInput(t.page,1,'unitPrice','11')
+  const tiers=[{minQty:10,unitPrice:13},{minQty:20,unitPrice:11}]
+  const active = {...row,promotionActive:true,promotionTiers:tiers}
+  t.state.catalog=()=>({code:0,data:[active]}); await t.page.onSaveQuickPrice()
+  assert.deepEqual(t.calls[0],['setting',17,{promotionTiers:tiers}]); assert.equal(t.page.data.quickPrice,null)
+  t.page.setData({list:[active],loading:false});t.page.onOpenQuickPrice(event(active));t.page.onQuickPromotionSwitch({detail:{value:false}})
+  t.state.catalog=()=>({code:0,data:[row]});await t.page.onSaveQuickPrice()
+  assert.deepEqual(t.calls[1],['setting',17,{promotionTiers:[]}])
+})
+test('invalid tier quantities, discount prices and incomplete second tier block any write', async () => {
+  const t = fixture(), row = bundleRow()
+  t.page.setData({list:[row],loading:false}); t.page.onOpenQuickPrice(event(row));t.page.onQuickPromotionSwitch({detail:{value:true}})
+  for (const [q,p] of [['1','10'],['2.5','10'],['2','16'],['2','0'],['2','9.123']]){
+    tierInput(t.page,0,'minQty',q);tierInput(t.page,0,'unitPrice',p);await t.page.onSaveQuickPrice();assert.equal(t.calls.length,0)
+  }
+  tierInput(t.page,0,'minQty','10');tierInput(t.page,0,'unitPrice','12')
+  t.page.onQuickTierEdit({currentTarget:{dataset:{action:'add'}}})
+  for(const [q,p] of [['',''],['10','11'],['20','13']]){
+    tierInput(t.page,1,'minQty',q);tierInput(t.page,1,'unitPrice',p);await t.page.onSaveQuickPrice();assert.equal(t.calls.length,0)
+  }
+})
+test('returnable water opens the existing ticket editor; legacy retail promotions may be ended', async () => {
+  const row=item({regularPrice:15,promotionActive:true,promotionPrice:12,effectivePrice:12,promotionTiers:[]}),t=fixture()
+  t.page.setData({list:[row],loading:false});t.page.onOpenQuickPrice(event(row))
+  assert.equal(t.page.data.quickPrice.promoAvailable,false)
+  assert(visible(t).some(n=>n.attrs.bindtap==='onQuickTicketTiers'))
+  t.page.onQuickLegacyEnd({detail:{value:true}});t.state.catalog=()=>({code:0,data:[{...row,effectivePrice:15,promotionPrice:null,promotionActive:false}]})
+  await t.page.onSaveQuickPrice();assert.deepEqual(t.calls[0],['setting',17,{promotionActive:false}])
+  t.page.setData({list:[row],loading:false});t.page.onOpenQuickPrice(event(row));t.page.onQuickTicketTiers()
+  assert.equal(t.page.data.showEdit,true);assert.equal(t.page.data.showAdvancedSales,true);assert.equal(t.page.data.pkgProductId,row.id)
+})
+test('barrel poster reads purchasable bundles for this station and never treats retail or a failed lookup as a package', async () => {
+  const row=item({regularPrice:15,promotionActive:false,promotionTiers:[]}), t=fixture()
+  t.page.setData({list:[row],loading:false});t.page.onOpenQuickPrice(event(row));t.state.catalog=()=>({code:0,data:[row]})
+  const tiers=[{qty:10,price:110,source:'CUSTOM'},{qty:20,price:206,source:'UNIFIED',deliveryFeeOnce:true}]
+  t.state.ticketRead=url=>{assert.equal(url,'/api/ticket-packages?stationId=11&productId=17');return {code:0,data:[{qty:1,price:15},...tiers]}}
+  await t.page.onOpenPromotionPoster();assert.deepEqual(t.page.data.posterProduct.ticketOffers,tiers)
+  t.page.onClosePromotionPoster();t.state.ticketRead=()=>({code:1});await t.page.onOpenPromotionPoster()
+  assert.equal(t.page.data.posterProduct,null);assert.match(t.page.data.quickPrice.error,/水票档位/)
+})
+test('poster reads saved prices and station identity, supports pre-sale preparation and rejects removed products', async () => {
+  const row = item({ regularPrice: 15, promotionActive: false }), t = fixture()
+  t.page.setData({ list: [row], loading: false }); t.page.onOpenQuickPrice(event(row))
+  t.page.onQuickPriceInput({ detail: { value: '99' } })
+  let fresh = { ...row, name: '本站新名', spec: '12L', effectivePrice: 9, promotionPrice: 9, promotionActive: true }
+  t.state.catalog = () => ({ code: 0, data: [fresh] })
+  await t.page.onOpenPromotionPoster()
+  assert.equal(t.page.data.posterProduct.name, '本站新名'); assert.equal(t.page.data.posterProduct.effectivePrice, 9)
+  assert.equal(t.page.data.posterStationName, '合成水站')
+  const poster = visible(t).find(n => n.tag === 'product-promotion-poster')
+  assert(poster); assert.equal(poster.attrs.bindclose, 'onClosePromotionPoster')
+  t.page.onClosePromotionPoster(); assert.equal(t.page.data.quickPrice.value, '99')
+  fresh.enabled = 0; await t.page.onOpenPromotionPoster(); assert.equal(t.page.data.posterProduct.effectivePrice, 9)
+  t.page.onClosePromotionPoster()
+  fresh.selected = false; await t.page.onOpenPromotionPoster(); assert.equal(t.page.data.posterProduct, null)
+  fresh.selected = true
+  t.state.station = () => ({ code: 0, data: { id: 99, name: '另一站' } })
+  await t.page.onOpenPromotionPoster(); assert.equal(t.page.data.posterProduct, null)
+  const gate = deferred(); t.state.station = () => gate.promise
+  const pending = t.page.onOpenPromotionPoster(); t.page.closeQuickPrice()
+  gate.resolve({ code: 0, data: { id: 11, name: '合成水站' } }); await pending
+  assert.equal(t.page.data.posterProduct, null); assert.equal(t.calls.length, 0)
+})
+test('save and make poster opens the verified promotion immediately, including after a lost write response', async () => {
+  for (const unknown of [false, true]) {
+    const row = bundleRow(), t = fixture()
+    t.page.setData({ list: [row], loading: false }); t.page.onOpenQuickPrice(event(row))
+    t.page.onQuickPromotionSwitch({ detail: { value: true } })
+    tierInput(t.page,0,'minQty','10'); tierInput(t.page,0,'unitPrice','12')
+    assert(visible(t).some(n => n.text === '保存并做海报'))
+    let catalogReads = 0
+    t.state.catalog = () => { catalogReads++; return { code: 0, data: [{ ...row, effectivePrice: 15, promotionActive: true, promotionTiers:[{minQty:10,unitPrice:12}] }] } }
+    if (unknown) t.state.setting = () => { throw Object.assign(Error('timeout'), { transportUnknown: true }) }
+    await t.page.onQuickPricePosterTap()
+    if (unknown) {
+      assert.equal(t.page.data.posterProduct, null); assert.equal(t.page.data.quickPrice.posterAfterCheck, true)
+      await t.page.onSaveQuickPrice()
+    }
+    assert.equal(t.calls.length, 1); assert.equal(catalogReads, 1); assert.deepEqual(t.page.data.posterProduct.promotionTiers,[{minQty:10,unitPrice:12}])
+    assert.equal(t.page.data.quickPrice.dirty, false)
+    t.page.onClosePromotionPoster(); assert.equal(t.page.data.quickPrice.current, '15.00')
+  }
+})
+test('newly saved product opens its poster from its list menu and returns directly to the list', async () => {
+  const t = fixture(null, { realCatalog: true }), row = item({ id: 91, enabled: 0, regularPrice: 12, effectivePrice: 12 })
+  t.state.catalog = () => ({ code: 0, data: [row] })
+  t.openAdd(); await t.page.onSaveEdit(); await t.page.loadData()
+  assert.equal(t.calls.filter(call => call[0] === 'create').length, 1)
+  assert(!visible(t).some(n => n.attrs.catchtap === 'onCardPromotionPoster'))
+  t.page.onProductCardMore(event(row))
+  const button = visible(t).find(n => n.attrs.catchtap === 'onCardPromotionPoster'); assert(button)
+  await t.page[button.attrs.catchtap](event(row))
+  assert.equal(t.page.data.posterProduct.id, 91); assert.equal(t.page.data.posterProduct.enabled, 0)
+  t.page.onClosePromotionPoster(); assert.equal(t.page.data.quickPrice, null)
+})
+test('shared template text saves and clears only the station overrides, keeping brand and source values intact', async () => {
+  const edit = (t, field, value) => t.page.onEditFieldInput({ currentTarget: { dataset: { field } }, detail: { value } })
+  for (const [name, spec, nameValue, specValue] of [['站内名称', '12L', '站内名称', '12L'], ['', '', '', '']]) {
+    const t = fixture(), row = item({ ownerStationId: null, platformName: '公共名称', platformSpec: '18L' })
+    t.page.onOpenSetting(event(row)); t.page.setData({ pkgReady: true })
+    edit(t, 'name', name); edit(t, 'spec', spec); edit(t, 'brand', '不应写入')
+    t.state.catalog = () => ({ code: 0, data: [{ ...row, name: nameValue || row.platformName, spec: specValue || row.platformSpec }] })
+    await t.page.onSaveEdit()
+    assert.equal(t.calls.length, 1); const [method, id, payload] = t.calls[0]
+    assert.equal(method, 'setting'); assert.equal(id, 17)
+    assert.equal(payload.stationProductName, nameValue); assert.equal(payload.stationProductSpec, specValue)
+    assert(!['name','brand','spec','price'].some(field => Object.hasOwn(payload, field)))
+    assert.equal(t.page.data.showEdit, false); assert.equal(t.page.data.editForm.brand, row.brand)
+  }
 })
 test('one owned PUT saves visible prices and priority without overwriting live inventory', async () => {
   const t = fixture(); openOwned(t)
@@ -177,6 +326,7 @@ test('platform products use the shared image and edit layout while saving only s
   const t = fixture(); t.page.onOpenSetting(event(item({ ownerStationId: null, stationImageEditable: true })))
   t.page.setData({ pkgReady: true })
   assert.equal(t.page.data.showSetting, true); assert.equal(t.page.data.showEdit, true)
+  t.page.onProductSectionTap({ currentTarget: { dataset: { section: 'details' } } })
   const controls = visible(t)
   assert(controls.some(n => n.attrs.class === 'modal-img product-edit-image'))
   assert(controls.some(n => (n.text || '').includes('商品名称、规格等资料由公共模板维护')))

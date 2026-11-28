@@ -2,6 +2,8 @@ const assert = require('assert'), fs = require('fs'), path = require('path')
 const R = process.env.AQUAFLOW_REPO || path.resolve(__dirname, '../..')
 const { loadPage, createWx, createApp, armWatchdog } = require(R + '/tests/js/harness')
 const { parseWxml, renderElements } = require(R + '/tests/js/wxml-tree')
+const { properties, themePalettes, color, contrast } = require(R + '/tests/js/staff-theme-colors')
+const vm = require('vm')
 const done = armWatchdog(30000), tests = [], test = (name, run) => tests.push({ name, run })
 const ok = data => ({ code: 0, data }), event = id => ({ currentTarget: { dataset: { id } } })
 const source = file => fs.readFileSync(R + '/' + file, 'utf8')
@@ -123,13 +125,33 @@ test('legacy summary uses a neutral storage or unclaimed label rather than claim
   const text = barrelView(t).map(node => node.text).join('\n')
   assert(text.includes('暂存或待领取记录：2 个，实际交接请向资产水站确认')); assert(!text.includes('您多还的桶'))
 })
-test('only the scoped primary actions and native selections adopt the established primary token', () => {
+test('scoped primary actions, native selection and barrel pictogram remain distinct and legible in both themes', () => {
   const cssFiles = ['pages/address/edit.wxss', 'pages/address/list.wxss', 'pages/notice/index.wxss', 'pages/mine/company.wxss', 'pages/exception/list/list.wxss']
   for (const file of cssFiles) { const css = source('miniapp-user/' + file); assert(!/#1264d1/i.test(css), file); assert(css.includes('background: var(--primary-color)')) }
-  const primary = source('miniapp-user/styles/variable.wxss').match(/--primary-color:\s*(#[\da-f]+)/i)[1]
-  assert.equal(JSON.parse(source('miniapp-user/app.json')).tabBar.selectedColor.toUpperCase(), primary.toUpperCase())
-  assert(source('miniapp-delivery/pages/settings/index.wxml').includes('bindchange="onToggleReminder" color="' + primary + '"'))
-  assert(source('miniapp-user/pages/barrel/index.wxml').includes('name="barrel" size="40rpx" color="#1677FF"'))
+  const app = JSON.parse(source('miniapp-user/app.json'))
+  const theme = JSON.parse(source('miniapp-user/' + app.themeLocation))
+  const tabs = app.tabBar
+  assert(tabs.selectedColor.startsWith('@') && tabs.backgroundColor.startsWith('@'))
+  function boundColor(file, match, appearance) {
+    const find = node => match(node) ? node : (node.children || []).map(find).find(Boolean)
+    const node = find(parseWxml(source(file)))
+    assert(node && node.attrs.color, 'missing native color on ' + file)
+    const binding = /^{{([\s\S]+)}}$/.exec(node.attrs.color)
+    return binding ? vm.runInNewContext(binding[1], { appearance }, { timeout: 1000 }) : node.attrs.color
+  }
+  const customer = themePalettes('miniapp-user', R), staff = themePalettes('miniapp-delivery', R)
+  const record = properties(source('miniapp-user/pages/barrel/index.wxss'), '.bucket-item', '.barrel-record')
+  for (const mode of ['light', 'dark']) {
+    const active = theme[mode][tabs.selectedColor.slice(1)], surface = theme[mode][tabs.backgroundColor.slice(1)]
+    assert.equal(active.toLowerCase(), color('var(--spring-link)', customer[mode]).toLowerCase())
+    assert(contrast(active, surface, customer[mode]) >= 4.5)
+    const toggle = boundColor('miniapp-delivery/pages/settings/index.wxml', n => n.tag === 'switch' && n.attrs.bindchange === 'onToggleReminder', mode)
+    const track = mode === 'dark' ? 'var(--spring-jade)' : 'var(--spring-action)'
+    assert.equal(toggle.toLowerCase(), color(track, staff[mode]).toLowerCase())
+    assert(contrast(toggle, 'var(--spring-card)', staff[mode]) >= 3, mode + ' reminder switch')
+    const barrel = boundColor('miniapp-user/pages/barrel/index.wxml', n => n.tag === 'icon' && n.attrs.name === 'barrel' && n.attrs.size === '40rpx', mode)
+    assert(contrast(barrel, record.background, customer[mode]) >= 3, mode + ' barrel pictogram')
+  }
 })
 ;(async () => {
   let passed = 0

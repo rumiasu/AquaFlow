@@ -3,7 +3,7 @@
   [2026-09-19 IA 重组] 申请审核从「我的」tab 合并到这里（原先两份员工管理，见 index.js 文件头）。
   文案「申请绑定 / 申请解绑」用 js 里算好的 typeText，**不在 wxml 里做 type→中文映射**。
 -->
-<view class="container">
+<view class="approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-people">
   <view class="work-head"><text class="work-title">员工与申请</text></view>
   <view class="work-read-error" wx:if="{{payrollFollowupLoading}}"><text>员工已保存，正在核对薪资结构…</text></view>
   <view class="work-read-error" wx:elif="{{payrollFollowupError}}"><text>{{payrollFollowupError}}</text><button bindtap="onRetryPayrollFollowup" class="af-action af-action--quiet b3-on-retry-payroll-followup" hover-class="af-action--pressed"><view class="af-action__face">重新核对薪资</view></button></view>
@@ -32,11 +32,11 @@
       <view class="af-choice b3-on-filter-status {{filterStatus === '0' ? 'af-choice--selected' : ''}}" data-status="0" bindtap="onFilterStatus"><view class="af-choice__face"><text>离职</text></view></view>
     </view>
 
-    <view class="work-read-error" wx:if="{{listReady && !applicationsReady}}"><text>{{applicationsLoading ? '正在核对绑定与解绑申请，申请标记暂不可用' : '绑定与解绑申请尚未核实，不能据此判断没有待审申请'}}</text><button bindtap="onTabSwitch" data-tab="apply" class="af-choice b3-on-tab-switch" hover-class="af-action--pressed"><view class="af-choice__face">查看申请核对状态</view></button></view>
+    <view class="work-read-error" wx:if="{{listReady && !applicationsReady}}"><text>{{applicationsLoading ? '正在查询绑定与解绑申请…' : '申请暂未读到，可在「绑定申请」里重试。'}}</text><button bindtap="onTabSwitch" data-tab="apply" class="af-choice b3-on-tab-switch" hover-class="af-action--pressed"><view class="af-choice__face">查看绑定申请</view></button></view>
     <view class="work-read-error" wx:if="{{listError}}"><text>{{listError}}</text><button bindtap="loadData" class="af-action af-action--quiet b3-load-data" hover-class="af-action--pressed"><view class="af-action__face">重新加载员工</view></button></view>
     <view class="loading" wx:if="{{listLoading}}">员工加载中…</view>
     <view class="staff-card" wx:if="{{!listLoading && !listError}}" wx:for="{{list}}" wx:key="id">
-      <view class="avatar" style="background:{{item.avatarColor}}">{{item.avatarText}}</view>
+      <view class="avatar" style="--identity-mark:{{item.avatarColor}}">{{item.avatarText}}</view>
       <view class="staff-body">
         <view class="name-row">
           <text class="staff-name">{{item.name}}</text>
@@ -103,10 +103,10 @@
       <input class="modal-input" placeholder="姓名" value="{{formName}}" bindinput="onNameInput" />
       <text class="form-label">电话</text>
       <input class="modal-input" placeholder="电话" type="number" value="{{formPhone}}" bindinput="onPhoneInput" />
-      <text class="modal-hint">新增后将自动归属到当前水站</text>
+      <text class="modal-hint">添加后，这位配送员归属本站。</text>
       <view class="staff-modal-actions"><button class="af-action af-action--primary af-action--block b3-on-submit-add" bindtap="onSubmitAdd" disabled="{{adding}}" hover-class="af-action--pressed">{{adding ? '添加中…' : '确认添加'}}</button>
       <button class="af-action af-action--cancel b3-on-close-modal" bindtap="onCloseModal" disabled="{{adding}}" hover-class="af-action--pressed">取消</button></view>
     </view>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

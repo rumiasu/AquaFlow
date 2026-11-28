@@ -211,16 +211,26 @@ function realApp(wx, pages, get = async () => ({ data: {} })) {
     f.messages[0].retry(); assert.equal(f.calls.length, 1)
     f.nav.open('/pages/role-select/index', { guard: true, mode: 'reset' }); assert.equal(f.calls.length, 2)
   })
-  await test('real login route uses reset bridge and does not send duplicate reLaunch to tab', () => {
-    const wx = createWx(), raw = [], pages = [{ route: 'pages/login/index' }]
-    for (const api of ['reLaunch', 'switchTab', 'redirectTo']) wx[api] = o => raw.push({ api, o })
-    const app = realApp(wx, pages); app.setLoginState({ accessToken: 'synthetic', role: 'STATION_MANAGER', stationId: 1 })
-    app.routeByRole(false); app.routeByRole(false)
-    assert.equal(raw.length, 1); assert.equal(raw[0].api, 'reLaunch'); assert.equal(raw[0].o.url, '/pages/login/index')
-    raw[0].o.success({ errMsg: 'reLaunch:ok' }); assert.equal(raw.length, 2)
-    assert.equal(raw[1].api, 'switchTab'); assert.equal(raw[1].o.url, '/pages/home/index')
-    raw[1].o.success({ errMsg: 'switchTab:ok' })
-  })
+  for (const [role, expected] of [['STATION_MANAGER', '/pages/coordination/index'], ['DELIVERY', '/pages/home/index']]) {
+    await test(role + ' login uses its own default tab and leaves a resumed business page alone', () => {
+      const wx = createWx(), raw = [], pages = [{ route: 'pages/login/index' }]
+      for (const api of ['reLaunch', 'switchTab', 'redirectTo']) wx[api] = o => raw.push({ api, o })
+      const app = realApp(wx, pages); app.setLoginState({ accessToken: 'synthetic', role, stationId: 1, bindingStatus: 'BOUND' })
+      app.routeByRole(false); app.routeByRole(false)
+      assert.equal(raw.length, 1); assert.equal(raw[0].api, 'switchTab'); assert.equal(raw[0].o.url, expected)
+      raw[0].o.success({ errMsg: 'switchTab:ok' })
+      pages[0] = { route: 'pages/order/detail' }
+      app.checkLoginState()
+      assert.equal(raw.length, 1)
+    })
+    await test(role + ' business entry after binding or station setup uses fresh identity', async () => {
+      const wx = createWx(), pages = [{ route: role === 'DELIVERY' ? 'pages/bind-wait/index' : 'pages/station-mgmt/create-station/index' }]
+      const app = realApp(wx, pages, async () => ({ data: { role, stationId: 2, bindingStatus: 'BOUND' } }))
+      app.setLoginState({ accessToken: 'synthetic', role, bindingStatus: 'UNBOUND' })
+      assert(await app.refreshIdentityAndRoute(pages[0].route))
+      assert.deepStrictEqual(wx.__calls.nav.map(entry => entry.url), ['/pages/login/index', expected])
+    })
+  }
   await test('real role guard still sends UNSELECTED, unbound and stationless manager to restricted flow', () => {
     for (const [u, target] of [
       [{ role: 'UNSELECTED' }, '/pages/role-select/index'],
@@ -243,11 +253,25 @@ function realApp(wx, pages, get = async () => ({ data: {} })) {
   await test('credential renewal during reset does not strand a valid identity on login page', () => {
     const wx = createWx(), raw = []
     for (const api of ['reLaunch', 'switchTab']) wx[api] = o => raw.push({ api, o })
-    const app = realApp(wx, [{ route: 'pages/login/index' }])
+    const app = realApp(wx, [{ route: 'pages/bind-wait/index' }])
     app.setLoginState({ accessToken: 'synthetic-old', role: 'STATION_MANAGER', stationId: 1 })
     app.routeByRole(false); app.globalData.accessToken = 'synthetic-renewed'
     raw[0].o.success({ errMsg: 'reLaunch:ok' })
     assert.equal(raw.length, 2); assert.equal(raw[1].api, 'switchTab'); raw[1].o.success({ errMsg: 'switchTab:ok' })
+  })
+  await test('an expired staff session cannot use stale desktop storage to enter from login', () => {
+    const wx = createWx(), pages = [{ route: 'pages/login/index' }]
+    const app = realApp(wx, pages)
+    app.setLoginState({ accessToken: 'old-session', role: 'DELIVERY', stationId: 1, bindStatus: 'BOUND' })
+    const login = loadPage('miniapp-delivery/pages/login/index.js', { wx, app });
+    global.getCurrentPages = () => pages
+    wx.removeStorageSync = () => { throw Error('mock desktop storage remove failure') }
+    wx.setStorageSync = () => { throw Error('mock desktop storage write failure') }
+    app.clearLoginState()
+    login.checkAutoLogin()
+    assert.equal(app.hasLoginSession(), false)
+    assert.equal(app.canAccessStationBusiness(), false)
+    assert.deepEqual(wx.__calls.nav, [])
   })
   await test('late binding status cannot overwrite a new staff identity', async () => {
     const wx = createWx(); let resolve

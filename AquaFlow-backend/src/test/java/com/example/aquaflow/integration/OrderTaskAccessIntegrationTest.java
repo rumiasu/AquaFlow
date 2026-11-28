@@ -341,6 +341,52 @@ class OrderTaskAccessIntegrationTest extends AbstractIntegrationTest {
         assertDenied(get("/api/delivery/transfers", del));
     }
 
+    @Test void approvedTransferHistoryOnlyShowsTheTwoParticipantsInTheirCurrentStation() {
+        seed();
+        long id = task(station, station, driver, 2, 1, 2);
+        assertEquals(0, post("/api/delivery/orders/transfer/" + id, del,
+                "{\"deliveryStaffId\":" + colleague + "}").code());
+        String history = "/api/delivery/transfers?direction=";
+        assertTrue(get(history + "sent", del).data().isEmpty());
+        assertTrue(get(history + "received", otherDel).data().isEmpty());
+        assertEquals(0, post("/api/delivery/orders/transfer/" + id + "/claim", otherDel, "{}").code());
+        var sent = row(get(history + "sent", del).data(), id);
+        var received = row(get(history + "received", otherDel).data(), id);
+        assertNotNull(sent);
+        assertNotNull(received);
+        assertEquals(0, sent.path("canOpen").asInt(-1));
+        assertEquals(1, received.path("canOpen").asInt(-1));
+        assertFalse(received.has("customerPhone"));
+        assertFalse(received.has("receiverPhone"));
+        assertTrue(get(history + "sent", mgr).data().isEmpty());
+        assertTrue(get(history + "sent", foreignDel).data().isEmpty());
+        jdbc.update("update orders set status=4 where id=?", id);
+        assertEquals(0, post("/api/manager/bind/release", mgr, "{\"staffId\":" + colleague + "}").code());
+        assertDenied(get(history + "received", otherDel));
+    }
+
+    @Test void staffProfileCountsDeliveredBucketsOnlyInsideTheFulfillmentStation() {
+        seed();
+        long delivered = task(otherStation, station, driver, 3, 1, 2);
+        long completed = task(station, station, driver, 4, 2, 2);
+        long open = task(station, station, driver, 2, 1, 2);
+        long outside = task(otherStation, otherStation, driver, 4, 2, 2);
+        jdbc.update("update orders set delivery_bucket_qty=5 where id=?", delivered);
+        jdbc.update("update orders set delivery_bucket_qty=2 where id=?", completed);
+        jdbc.update("update orders set delivery_bucket_qty=20 where id in (?,?)", open, outside);
+        for (long id : new long[]{delivered, completed, outside}) {
+            jdbc.update("insert into audit_log(module, action, target) values('ORDER', 'COMPLETE', ?)", "order:" + id);
+        }
+        String url = "/api/staff/" + driver + "/profile";
+        Api current = get(url, mgr);
+        assertEquals(0, current.code(), current.toString());
+        assertEquals(7, current.data().path("todayBuckets").asInt(-1));
+        assertEquals(7, current.data().path("monthBuckets").asInt(-1));
+        assertEquals(7, current.data().path("totalBuckets").asInt(-1));
+        jdbc.update("update orders set delivery_bucket_qty=null where id=?", completed);
+        assertTrue(get(url, mgr).data().path("todayBuckets").isNull());
+    }
+
     @Test void incomingTransferFollowsCurrentBindingWithoutReassigningBeforeConsent() {
         seed();
         long old = task(station, station, driver, 2, 1, 2);

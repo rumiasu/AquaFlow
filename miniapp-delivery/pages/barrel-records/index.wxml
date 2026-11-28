@@ -1,7 +1,7 @@
-<view class="container b2-page b2-d39 af2-page lv2-page lv2-barrels">
+<view class="approved-ui container b2-page b2-d39 af2-page lv2-page lv2-barrels spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
   <view class="page-state" wx:if="{{loading}}"><text class="page-state-text">{{loaded ? '正在刷新...' : '加载中...'}}</text></view>
   <view class="page-state" wx:if="{{error}}"><text class="page-state-text page-state-error">{{error}}</text><button bindtap="onRetry" class="af-action af-action--quiet"><view class="af-action__face">重试</view></button></view>
-<view class="lv2-title-row"><view class="af2-icon-tile lv2-physical-tile"><icon name="barrel" size="24px" color="#235F5A" variant="duotone" fill-color="#D8EFED" /></view><text>空桶记录</text></view>
+<view class="lv2-title-row"><view class="af2-icon-tile lv2-physical-tile"><icon name="barrel" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view><text>空桶记录</text></view>
   <view class="summary-card" wx:if="{{loaded && records.length}}">
     <view class="summary-item">
       <text class="summary-num">{{totalDeliveries}}</text>
@@ -19,6 +19,12 @@
   </view>
 
   <text class="known-scope" wx:if="{{loaded && (unknownReturn || unknownDiscrepancy)}}">{{unknownReturn}} 条回收量、{{unknownDiscrepancy}} 条差异未提供，未计入对应小计。</text>
+  <view class="approved-return-compare" wx:if="{{loaded && returnBars.length === 2}}">
+    <view class="return-compare-heading"><text class="approved-section-title">回桶情况对比</text><image class="return-barrel-art" src="/assets/ui/commercial/empty-return-barrel.webp" mode="aspectFit" aria-hidden="true" /></view>
+    <view class="approved-bar-row" wx:for="{{returnBars}}" wx:key="id">
+      <text>{{item.label}}</text><view class="approved-bar-track"><view class="approved-bar-fill {{index === 1 ? 'approved-bar-alternate' : ''}}" style="width: {{item.percent}}%"></view></view><text>{{item.qty}} 桶</text>
+    </view>
+  </view>
   <view class="record-list">
     <view class="record-card" wx:for="{{records}}" wx:key="id" data-id="{{item.id}}" bindtap="onRecordTap" aria-role="button">
       <view class="record-top">
@@ -45,7 +51,7 @@
   </view>
 
   <view class="empty" wx:if="{{loaded && !loading && !error && records.length === 0}}">
-    <view class="af2-icon-tile lv2-physical-tile"><icon name="barrel" size="32px" color="#235F5A" variant="duotone" fill-color="#D8EFED" /></view><text>暂无空桶回收记录</text>
+    <view class="af2-icon-tile lv2-physical-tile"><icon name="barrel" size="32px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view><text>暂无空桶回收记录</text>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

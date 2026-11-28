@@ -1,6 +1,7 @@
 {
   "navigationBarTitleText": "水票档位",
   "usingComponents": {
-    "integer-stepper": "../../../components/IntegerStepper/index"
+    "integer-stepper": "../../../components/IntegerStepper/index",
+    "icon": "../../../components/Icon/index"
   }
 }

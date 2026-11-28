@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 .container {
   background-color: var(--bg-color);
   min-height: 100vh;
@@ -33,7 +34,7 @@
 }
 
 .info-section {
-  background-color: #fff;
+  background-color: var(--spring-card,#fff);
   border-radius: var(--radius-md);
   overflow: hidden;
   margin-bottom: 48rpx;
@@ -96,9 +97,9 @@
 .brand-english { display: block; margin-bottom: 8rpx; font-size: 26rpx; color: var(--text-secondary); }
 
 .af-brand-wordmark { display:flex; flex-direction:column; align-items:center; gap:2px; }
-.af-brand-name { display:block; color:#102a43; font-size:28px; line-height:36px; font-weight:700; }
-.af-brand-english { display:block; color:#1264d6; font-size:16px; line-height:22px; font-weight:600; }
-.af-brand-function { display:block; color:#637083; font-size:14px; line-height:22px; margin-top:8px; }
+.af-brand-name { display:block; color:var(--spring-ink,#102a43); font-size:28px; line-height:36px; font-weight:700; }
+.af-brand-english { display:block; color:var(--spring-jade,#1264d6); font-size:16px; line-height:22px; font-weight:600; }
+.af-brand-function { display:block; color:var(--spring-muted,#637083); font-size:14px; line-height:22px; margin-top:8px; }
 
 /* K3.1: 低频信任入口合并阅读边界。 */
 .about-section { margin:0; padding:32rpx 24rpx; }
@@ -107,3 +108,41 @@
 .info-label { flex:1; min-width:0; overflow-wrap:anywhere; }
 .app-version { display:block; margin-top:16rpx; }
 .container > .section { margin:0 24rpx; padding:24rpx; background:var(--bg-white); border-radius:var(--radius-lg); overflow-wrap:anywhere; }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui.customer-reading .logo-section {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 12px;
+  min-height: 122px;
+  overflow: hidden;
+  border-radius: 8px;
+  padding: 14px;
+  background: linear-gradient(150deg, var(--spring-card), var(--spring-soft));
+}
+.approved-ui .logo-section > .about-ripple-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 77%;
+  height: 108px;
+  opacity: .68;
+  pointer-events: none;
+}
+.approved-ui.spring-night .logo-section > .about-ripple-art { opacity: .40; }
+.approved-ui .logo-section > .logo, .approved-ui .logo-section > .af-brand-wordmark,
+.approved-ui .logo-section > .af-brand-function, .approved-ui .logo-section > .app-version {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+.approved-ui .logo-section > .app-version {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--spring-card);
+  color: var(--spring-ink);
+  overflow-wrap: anywhere;
+}
+.approved-ui .info-section { border-radius: 8px; box-shadow: none; background: var(--spring-card); }

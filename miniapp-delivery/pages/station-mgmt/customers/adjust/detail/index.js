@@ -107,6 +107,8 @@ function decorate(a) {
   })
 }
 
+const appearance = require('../../../../../utils/spring-appearance')
+
 Page({
   behaviors: [imageDisplay],
   onDisplayImageError(e) { return imageDisplay.methods.onDisplayImageError.call(this, e) },
@@ -129,12 +131,13 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     const wasHidden = this._hidden; this._hidden = false
     if (this._session && !currentSession(this._session)) { this._session = captureSession(); this._reverseDraft = ''; this.updateReverseWarning(); this._loadSeq = (this._loadSeq || 0) + 1; this.setData({ id: null, detail: null, loading: false, executing: false, reversing: false, reverseError: '', loadError: '账号或水站已变化，请返回列表重新选择。' }); return }
     if (wasHidden && this.data.id) return this.loadData()
   },
-  onHide() { this._hidden = true; this._reversePrompt = null; this._executePrompt = null; this._loadSeq = (this._loadSeq || 0) + 1 },
-  onUnload() { this.onHide(); this._unloaded = true; if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload() },
+  onHide() { appearance.hide(this); this._hidden = true; this._reversePrompt = null; this._executePrompt = null; this._loadSeq = (this._loadSeq || 0) + 1 },
+  onUnload() { appearance.hide(this); this.onHide(); this._unloaded = true; if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload() },
   updateReverseWarning() {
     if (this._reverseDraft && typeof wx.enableAlertBeforeUnload === 'function') wx.enableAlertBeforeUnload({ message: '未提交的撤销原因仅在本页保留，确定离开吗？' })
     else if (!this._reverseDraft && typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload()

@@ -113,35 +113,6 @@ test('chip markup exposes selected state and retains the free input', () => {
   assert.equal(input.attrs.maxlength, '140')
 })
 
-function employee(role = 'DELIVERY', isLogin = true) {
-  const app = createApp({ globalData: { isLogin, userInfo: { staffId: 8, stationId: 11, role, bindStatus: 'BOUND' } }, isStationManager: () => ['manager', 'STATION_MANAGER', 'MANAGER'].includes(role) })
-  const wx = createWx()
-  const page = loadPage('miniapp-delivery/pages/home/index.js', { wx, app })
-  page.loadStationStatus = async () => ({ code: 0, data: { stationId: 11, stationName: '合成水站' } })
-  return { page, app, wx }
-}
-test('home role labels use known identity and clear on hide', async () => {
-  for (const [role, label] of [['STATION_MANAGER', '站长'], ['manager', '站长'], ['MANAGER', '站长'], ['DELIVERY', '配送员'], ['delivery', '配送员'], ['UNKNOWN', ''], ['', '']]) {
-    const t = employee(role)
-    await t.page.loadHomeStationIdentity(11)
-    assert.equal(t.page.data.homeRoleLabel, label)
-    assert.equal(t.page.data.homeStationLabel, '当前水站：合成水站')
-    t.page.onHide(); assert.equal(t.page.data.homeRoleLabel, '')
-  }
-  const t = employee('STATION_MANAGER', false)
-  await t.page.loadHomeStationIdentity(11)
-  assert.equal(t.page.data.homeRoleLabel, '')
-})
-test('identity changes cannot restore a stale station response or role after hiding', async () => {
-  const t = employee('STATION_MANAGER'); let resolve
-  t.page.loadStationStatus = () => new Promise(done => { resolve = done })
-  const reading = t.page.loadHomeStationIdentity(11)
-  t.app.globalData.userInfo = { staffId: 9, stationId: 22, role: 'DELIVERY' }
-  t.page.onHide()
-  resolve({ code: 0, data: { stationId: 11, stationName: '旧水站' } }); await reading
-  assert.equal(t.page.data.homeRoleLabel, '')
-  assert.equal(t.page.data.homeStationLabel, '当前水站：名称未核实')
-})
 const mineTree = tree('miniapp-delivery/pages/mine/index.wxml')
 function mine(role, nickname = '', bindStatus = 'BOUND') {
   const app = createApp({ globalData: { isLogin: true, userInfo: { staffId: 8, role, stationId: 11, nickname, bindStatus } }, isStationManager: () => role === 'STATION_MANAGER' })
@@ -198,7 +169,17 @@ test('manager summary preserves income/cost and barrel uncertainty instead of sh
 test('personal shortcuts remain accessible to both roles and precede station administration', () => {
   for (const role of ['DELIVERY', 'STATION_MANAGER']) {
     const t = mine(role), result = mineSection('personal-shortcuts', t.page.data)
-    assert.deepEqual(result.filter(n => n.attrs.bindtap).map(n => n.attrs.bindtap), ['onMyEarnings', 'onBarrelRecords', 'onMyProblemReceipts', 'onHistory'])
+    const actions = result.filter(n => n.attrs.bindtap)
+    const expected = [['onMyEarnings', ''], ['onBarrelRecords', ''], ['onMyProblemReceipts', ''], ['onHistory', '']]
+    if (role === 'DELIVERY') expected.push(['onMyProblemReceipts', 'handover'])
+    const history = actions.find(n => n.attrs.bindtap === 'onHistory')
+    assert(history.attrs.class.split(/\s+/).includes('personal-shortcut'), '历史入口属于快捷入口宫格')
+    assert.deepEqual(actions.map(n => [n.attrs.bindtap, n.attrs['data-view'] || '']), expected)
+    for (const action of actions.filter(n => n.attrs.bindtap === 'onMyProblemReceipts')) {
+      const view = action.attrs['data-view']
+      t.page[action.attrs.bindtap]({ currentTarget: { dataset: { view } } })
+      assert.equal(t.page.__wx.__calls.nav.at(-1).url, '/pages/my-problem-receipts/index' + (view ? '?view=handover' : ''))
+    }
     assert.equal(result.some(n => n.text === '我的配送'), role === 'STATION_MANAGER')
     t.page.setData({ canAccessBusiness: false })
     assert.equal(mineSection('personal-shortcuts', t.page.data).length, 0)

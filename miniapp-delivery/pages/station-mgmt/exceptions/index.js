@@ -37,11 +37,13 @@ const TABS = [
 
 // 告警级别 → 展示文案与配色类。后端运营侧只有 WARN / INFO；
 // ERROR 留给系统告警，这里仍保留映射以免将来复用该页时漏样式。
-const LEVEL_TEXT = { ERROR: '严重', WARN: '待处置', INFO: '留痕' }
+const LEVEL_TEXT = { ERROR: '严重', WARN: '异常上报', INFO: '处理记录' }
 const LEVEL_CLASS = { ERROR: 'level-error', WARN: 'level-warn', INFO: 'level-info' }
 
 // 关联业务对象类型 → 中文。后端传常量字符串，前端只做展示映射，不做逻辑判断。
 const RELATED_TEXT = { ORDER_BARREL_EXCEPTION: '桶异常单' }
+
+const appearance = require('../../../utils/spring-appearance')
 
 Page({
   data: {
@@ -66,19 +68,16 @@ Page({
     alertFilter: 'ALL',
     alertFilters: [
       { value: 'ALL', label: '全部', count: 0 },
-      { value: 'WARN', label: '待处置', count: 0 },
-      { value: 'INFO', label: '留痕', count: 0 }
+      { value: 'WARN', label: '异常上报', count: 0 },
+      { value: 'INFO', label: '处理记录', count: 0 }
     ],
-    // 页签上的角标：待处置（WARN）的条数。它是"有没有事等着我"的信号，
-    // 与其他两个级别的计数一样**在筛选之前**算好，切筛选不会把它清零
-    // （否则切到「留痕」时角标变 0，会被读成"没有待处置的事"）
-    statsExpanded: false, handling: false, alertWarnCount: 0,
+    statsExpanded: false, handling: false,
     uncertainId: null, actionNotice: ''
   },
 
   /**
    * `?tab=alerts` 直接落在处理留痕上。
-   * 入口来自首页待办卡的 `operationAlert`（它说的就是"有补偿/忽略的留痕"）；
+   * `?pending=1` 来自工作台待办，按当前待处理状态查异常单。
    * 不认的参数一律退回默认页签 —— 拼错的参数不该把页面打成空白。
    */
   onLoad(options) {
@@ -86,9 +85,13 @@ Page({
     if (key && TABS.some(t => t.key === key)) {
       this.setData({ activeTab: key })
     }
+    if (this.data.activeTab === 'exceptions' && options && options.pending === '1') {
+      this.setData({ onlyPending: true })
+    }
   },
 
   onShow() {
+    appearance.show(this)
     this._exceptionsHidden = false
     const app = getApp()
     // 2026-11-05：已绑定配送员也能通过通用业务守卫，但本页查询与结案仅属站长。
@@ -268,7 +271,9 @@ Page({
   },
   onOpenExceptionCustomer(e) {
     const item = this.exceptionForNavigation(e)
-    if (item && /^[1-9][0-9]*$/.test(String(item.customerId))) wx.navigateTo({ url: '/pages/station-mgmt/customers/detail/index?id=' + item.customerId })
+    if (item && item.reviewOwedBarrels && /^[1-9][0-9]*$/.test(String(item.customerId))) {
+      wx.navigateTo({ url: '/pages/station-mgmt/customers/detail/index?id=' + item.customerId + '&action=barrel-account' })
+    }
   },
 
   onReachBottom() { return this.onLoadMore() },
@@ -277,12 +282,13 @@ Page({
   exceptionContext() { const app = getApp(), u = app.globalData.userInfo || {}; return JSON.stringify([app._loginGeneration || 0, u.staffId, u.role, u.stationId]) },
   onToggleExceptionStats() { this.setData({ statsExpanded: !this.data.statsExpanded }) },
   onHide() {
+    appearance.hide(this)
     // 2026-11-05：去欠桶页办理后必须重读；离页前的慢响应不得覆盖返回后的新结果。
     this._exceptionsHidden = true; this._exceptionAction = null; this._listContext = null
     this._listSeq = (this._listSeq || 0) + 1; this._overviewSeq = (this._overviewSeq || 0) + 1
     this.setData({ handling: false })
   },
-  onUnload() { this.onHide() },
+  onUnload() { appearance.hide(this); this.onHide() },
 
   async loadList(reset) {
     if (this._exceptionsHidden || !this.canAccessExceptions()) return
@@ -314,14 +320,17 @@ Page({
         canReturnEmpty: r.pending === true && r.canReturnEmpty === true && /^[1-9][0-9]*$/.test(String(r.customerId)),
         canVerifyReturn: r.pending === true && r.canVerifyReturn === true,
         // 2026-11-05：缺少可归还凭据不能变成无入口；类别只提示去核对，不认定仍欠、不预填收桶。
-        reviewOwedBarrels: r.pending === true && r.category === 'RETURN_SHORT' && r.canReturnEmpty !== true
+        reviewOwedBarrels: r.pending === true && ['RETURN_SHORT', 'RETURN_OVER'].includes(r.category) && r.canReturnEmpty !== true
           && r.canVerifyReturn !== true && /^[1-9][0-9]*$/.test(String(r.customerId)),
         handlingHint: typeof r.handlingHint === 'string' ? r.handlingHint : '',
         categoryText: r.categoryText,
+        entryActionText: r.entryActionText || '查看处理方式',
         statusText: r.statusText,
         // 回桶异常的deliveryQty保存应回值（已排除新领容量），不能再标成送出数。
-        qtyText: (String(r.category || '').startsWith('RETURN_') ? '应回 ' : '核对值 ') + numText(r.deliveryQty) + (String(r.category || '').startsWith('RETURN_') ? ' / 实回 ' : ' / 实际值 ') + numText(r.returnQty)
-          + ' / 差 ' + numText(r.discrepancy),
+        qtyText: ['RETURN_SHORT', 'RETURN_OVER'].includes(r.category)
+          && Number.isSafeInteger(r.discrepancy) && r.discrepancy !== 0
+          ? '应回 ' + numText(r.deliveryQty) + ' / 实回 ' + numText(r.returnQty) + ' / 差 ' + numText(r.discrepancy) : '',
+        currentOwed: r.category === 'RETURN_SHORT' && Number.isSafeInteger(r.currentOwed) && r.currentOwed >= 0 ? r.currentOwed : null,
         staffNote: r.staffNote || '',
         managerNote: r.managerNote || '',
         timeText: dateTimeText(r.createdAt)
@@ -394,13 +403,11 @@ Page({
         label: f.label,
         count: f.value === 'ALL' ? all.length : all.filter(a => a.level === f.value).length
       }))
-      next.alertWarnCount = all.filter(a => a.level === 'WARN').length
     } else {
       next.alertsError = '处理留痕尚未读取，请重试后核对'
       next.alerts = []
       next.visibleAlerts = []
       next.alertFilters = this.data.alertFilters.map(f => ({ value: f.value, label: f.label, count: 0 }))
-      next.alertWarnCount = 0
       wx.showToast({ title: errText(alertsRes.reason, '处理留痕加载失败'), icon: 'none' })
     }
 

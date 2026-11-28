@@ -29,6 +29,12 @@ for (const anonymous of [false, true]) {
 }
 const refund = render('service/index', { isLogin: true, refundRef: { objectText: '退款' }, serviceInfo: {}, refundOptions: [], history: [], dispute: null })
 assert(!labels(refund).includes('匿名提交')); assert(labels(refund).join(' ').includes('仅本人及负责此退款的水站可查看，不能匿名提交'))
+const records = render('service/index', { isLogin: true, serviceTab: 'records', history: [{ id: 5, content: '希望下午配送' }] })
+assert(labels(records).includes('希望下午配送'))
+const contact = state => render('service/index', state).filter(n => n.attrs.bindtap === 'onCallPhone' || n.attrs.bindtap === 'onChooseServiceStation')
+assert.equal(contact({ stationSelected: false })[0].attrs.bindtap, 'onChooseServiceStation')
+assert.equal(contact({ stationSelected: true, serviceInfo: { phone: '' } }).length, 0)
+assert.equal(contact({ stationSelected: true, serviceInfo: { phone: '0000' } })[0].attrs.bindtap, 'onCallPhone')
 for (const file of ['miniapp-user/pages/mine/index.wxss', 'miniapp-user/pages/service/index.wxss']) {
   const css = read(file); assert(!css.includes('\ufeff')); assert(/min-height:\s*(?:44px|88rpx)/.test(css))
 }

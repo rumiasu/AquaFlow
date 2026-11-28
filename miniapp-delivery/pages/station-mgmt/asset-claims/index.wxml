@@ -1,12 +1,12 @@
-<view class="claim-page">
+<view class="approved-ui claim-page spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-case">
   <view class="work-head"><text class="work-title">核对历史资产</text><text class="work-desc">核对客户提交的桶、水票与历史实收押金。</text></view>
-  <view class="claim-muted">本站 #{{stationId}} · 客户提交的待核对清单</view>
+  <view class="claim-muted">客户提交的待核对清单</view>
   <view class="claim-error" wx:if="{{error}}">{{error}}</view>
   <view class="claim-notice" wx:if="{{notice}}">{{notice}}</view>
   <button class="af-action af-action--quiet b3-on-retry" loading="{{loading}}" disabled="{{loading || submitting}}" bindtap="onRetry" hover-class="af-action--pressed"><view class="af-action__face">刷新待核对清单</view></button>
   <view class="claim-muted" wx:if="{{loading}}">正在加载认领申请…</view>
   <view class="claim-card" wx:if="{{pending}}">
-    <text class="claim-title">原处理结果待核实 · 申请 #{{originalId}}</text>
+    <text class="claim-title">上次办理的申请 · 结果待核实</text>
     <text class="claim-row">已保存的决定：{{originalDecision}}</text>
     <text class="claim-material" wx:if="{{reviewNote}}">原说明：{{reviewNote}}</text>
     <button class="af-action af-action--quiet b3-on-recover" bindtap="onRecover" disabled="{{submitting || loading}}" hover-class="af-action--pressed"><view class="af-action__face">查询原申请</view></button>
@@ -15,24 +15,25 @@
   <view wx:if="{{!selected}}">
   <view class="claim-muted" wx:if="{{ready && !records.length}}">暂无待核对申请。</view>
   <view class="claim-card claim-select af-entry b3-record-entry" wx:for="{{records}}" wx:key="id" data-id="{{item.id}}" bindtap="onSelect">
-    <view class="claim-heading"><text class="claim-title">申请 #{{item.id}} · 客户 #{{item.customerId}}</text><text class="claim-status">{{item.statusText}}</text></view>
-    <text class="claim-amount">历史实收押金余额：¥{{item.depositText}}</text>
-    <text class="claim-material">客户说明：{{item.note}}</text>
+    <view class="approved-claim-hero"><view><text>历史实收押金余额</text><text class="claim-amount">¥{{item.depositText}}</text></view><text class="claim-status">{{item.statusText}}</text></view>
+    <view class="claim-heading"><text class="claim-title">{{item.customerName || '客户提交的申请'}}</text></view>
+    <text class="claim-row">{{item.stationName || '本站'}}<text wx:if="{{item.createTime}}"> · {{item.createTime}}</text></text>
+    <text class="claim-material" wx:if="{{item.note}}">客户说明：{{item.note}}</text>
     <text class="claim-muted">{{item.items.length}} 种商品</text>
+    <text class="approved-claim-open">查看申请 ›</text>
   </view>
   </view>
   <view class="claim-card" wx:if="{{selected}}">
     <button class="af-action af-action--quiet b3-on-close-selection" wx:if="{{!pending}}" bindtap="onCloseSelection" hover-class="af-action--pressed"><view class="af-action__face">返回待核对清单</view></button>
-    <view class="b3-claim-state"><text class="b3-state-caption">当前核对状态</text><text class="b3-state-title">{{selected.statusText}}</text></view>
+    <view class="approved-claim-hero"><view><text>历史实收押金余额</text><text class="claim-amount">¥{{selected.depositText}}</text></view><text class="claim-status">{{selected.statusText}}</text></view>
     <view class="claim-banner">通过后补录清单中的桶、押金和水票，无需重新收款。</view>
-    <view class="claim-heading"><text class="claim-title">原清单 #{{selected.id}}</text></view>
-    <text class="claim-row">本站 #{{selected.stationId}} · 客户 #{{selected.customerId}}</text>
+    <view class="claim-heading"><text class="claim-title">{{selected.customerName || '客户提交的申请'}}</text></view>
+    <text class="claim-row">{{selected.stationName || '本站'}}</text>
     <text class="claim-row">提交时间：{{selected.createTime}}</text>
-    <text class="claim-amount">历史实收押金余额：¥{{selected.depositText}}</text>
     <text class="claim-muted">以上余额独立核对，不能用桶数乘单价代替。</text>
     <view class="s-claim-section-head"><text class="b3-section-heading">按商品核对资产</text><help-tip title="核对清单" text="原清单不可改写；客户可更正后重新申请。" /></view>
     <view class="claim-line" wx:for="{{selected.items}}" wx:key="productId">
-      <text class="claim-title">{{item.name}} {{item.spec}} · 商品 #{{item.productId}}</text>
+      <text class="claim-title">{{item.name}} {{item.spec}}</text>
       <text class="claim-row">拥有桶数：{{item.rights}} 个</text>
       <text class="claim-row">历史水票：{{item.tickets}} 张</text>
       <text class="claim-row">原每桶金额（元/个）：{{item.unitPriceText}}</text>
@@ -56,4 +57,4 @@
     </block>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

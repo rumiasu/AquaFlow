@@ -51,9 +51,9 @@ public final class ExceptionCategory {
             case RETURN_SHORT:     return "少回桶";
             case RETURN_OVER:      return "多回桶";
             case RETURN_REFUSE:    return "拒收";
-            case RETURN_DAMAGE:    return "损坏";
+            case RETURN_DAMAGE:    return "桶破损或划痕";
             case STATION_SHORTAGE: return "站内缺水";
-            case CUSTOMER_REFUSE:  return "客户拒收";
+            case CUSTOMER_REFUSE:  return "收货后拒付";
             case OTHER:            return "其他";
             // ⚠️ 未知值**不要**兜底成"其他"：那会把脏数据洗成看起来正常的值，
             // 让"写进来一个不存在的类别"这件事永远查不出来（同 PayMethod.textOf 的 default 教训）。
@@ -64,6 +64,33 @@ public final class ExceptionCategory {
     /** 是否是合法类别 —— 入口白名单校验用。 */
     public static boolean isValid(String category) {
         return category != null && ALL.contains(category);
+    }
+
+    /** 旧版现场上报把联系、地址归入 OTHER，原始原因由服务端固定写在备注开头。 */
+    public static String handlingTopic(String category, String type, String note) {
+        if (OTHER.equals(category) && "DELIVERY_PROBLEM".equals(type) && note != null) {
+            for (String reason : new String[]{ReportReason.CUSTOMER_UNREACHABLE, ReportReason.ADDRESS_NOT_FOUND, ReportReason.PARTIAL_CASH}) {
+                String label = ReportReason.textOf(reason);
+                if (hasReportLabel(note, label)) return reason;
+            }
+            // 已经写入的回执留原样，旧版服务端固定前缀仍须指向同一个办理主题。
+            if (hasReportLabel(note, "客户不接电话")) return ReportReason.CUSTOMER_UNREACHABLE;
+            if (hasReportLabel(note, "地址找不到")) return ReportReason.ADDRESS_NOT_FOUND;
+        }
+        return category == null ? OTHER : category;
+    }
+
+    private static boolean hasReportLabel(String note, String label) {
+        return note.equals(label) || note.startsWith(label + "：");
+    }
+
+    public static String handlingText(String topic) {
+        return switch (topic) {
+            case ReportReason.CUSTOMER_UNREACHABLE -> ReportReason.textOf(topic);
+            case ReportReason.ADDRESS_NOT_FOUND -> "地址问题";
+            case ReportReason.PARTIAL_CASH -> "部分收款待核实";
+            default -> textOf(topic);
+        };
     }
 
     /**
@@ -91,6 +118,7 @@ public final class ExceptionCategory {
     public static final class ReportReason {
         public static final String CUSTOMER_UNREACHABLE = "customer_unreachable";
         public static final String ADDRESS_NOT_FOUND = "address_not_found";
+        public static final String PARTIAL_CASH = "partial_cash";
         public static final String CUSTOMER_REFUSE = "customer_refuse";
         public static final String BARREL_DAMAGED = "barrel_damaged";
         public static final String OTHER = "other";
@@ -101,6 +129,7 @@ public final class ExceptionCategory {
             switch (key) {
                 case CUSTOMER_UNREACHABLE: return ExceptionCategory.OTHER;
                 case ADDRESS_NOT_FOUND:    return ExceptionCategory.OTHER;
+                case PARTIAL_CASH:         return ExceptionCategory.OTHER;
                 case CUSTOMER_REFUSE:      return ExceptionCategory.RETURN_REFUSE;
                 case BARREL_DAMAGED:       return ExceptionCategory.RETURN_DAMAGE;
                 case OTHER:                return ExceptionCategory.OTHER;
@@ -112,8 +141,9 @@ public final class ExceptionCategory {
         public static String textOf(String key) {
             if (key == null) return "其他";
             switch (key) {
-                case CUSTOMER_UNREACHABLE: return "客户不接电话";
-                case ADDRESS_NOT_FOUND:    return "地址找不到";
+                case CUSTOMER_UNREACHABLE: return "电话未接通";
+                case ADDRESS_NOT_FOUND:    return "未找到送达地址";
+                case PARTIAL_CASH:         return "部分收款待核实";
                 case CUSTOMER_REFUSE:      return "客户拒收";
                 case BARREL_DAMAGED:       return "水桶破损";
                 case OTHER:                return "其他";

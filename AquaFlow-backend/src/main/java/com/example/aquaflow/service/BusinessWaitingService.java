@@ -13,6 +13,7 @@ public class BusinessWaitingService {
     @Autowired private RecordDisplayNameService displayNames;
     @Autowired private BarrelBusinessPolicy policy;
     @Autowired private BusinessWaitingMapper mapper;
+    @Autowired private BarrelRecordMapper barrelRecords;
     @Autowired private ApprovedBarrelReturnService approvedReturns;
     @Autowired private BarrelLedgerService barrelLedger;
     @Autowired private ConsumptionRefundMapper locks;
@@ -62,8 +63,12 @@ public class BusinessWaitingService {
             counts.put(key, null);
         }
         // 2026-10-02：结构未就绪不是“没有待办”；新业务读数留未知，历史缺货仍可核对。
-        if (!policy.hasSchema()) return counts;
-        addCounts(counts, mapper.countWaitingReturns(station), "returnsTotal", "returnRefund");
+        if (!policy.hasSchema()) {
+            counts.put("barrelReturn", 0);
+            counts.put("returnHandover", barrelRecords.countPendingReturns(station));
+            return counts;
+        }
+        addCounts(counts, mapper.countWaitingReturns(station), "returnsTotal", "barrelReturn", "returnHandover", "returnRefund");
         addCounts(counts, mapper.countWaitingRecoveries(station), "recoverySend", "recoveryReceive");
         addCounts(counts, mapper.countWaitingBarrels(station), "barrelHandover", "barrelDispute");
         counts.put("recoveriesTotal", counts.get("recoverySend") + counts.get("recoveryReceive"));

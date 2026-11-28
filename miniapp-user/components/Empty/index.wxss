@@ -19,3 +19,7 @@
   line-height: 1.6;
   word-break: break-all;
 }
+
+.empty-ripple, .empty-ripple-inner { border:1px solid var(--spring-line,#d4d5cf); border-radius:50%; }
+.empty-ripple { width:58px; height:18px; display:flex; align-items:center; justify-content:center; margin-bottom:4px; }
+.empty-ripple-inner { width:31px; height:9px; border-color:var(--spring-jade,#244d69); }

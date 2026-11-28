@@ -64,6 +64,8 @@ function adjustmentUnknown(error) {
     || Number(error.statusCode) >= 500 || Number(error.backendCode) >= 500 || error.sessionChanged))
 }
 
+const appearance = require('../../../../../utils/spring-appearance')
+
 Page({
   ...wrapUploadRecovery({
   behaviors: [imageDisplay],
@@ -132,6 +134,7 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     const now = adjustmentSession(), old = this._productSession
     if (old && (old.app !== now.app || old.generation !== now.generation || old.identity !== now.identity)) {
       this._productRead = (this._productRead || 0) + 1; this._productSession = now
@@ -246,6 +249,7 @@ Page({
   },
 
   onUnload() {
+    appearance.hide(this)
     this._adjustmentUnloaded = true
     if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload()
     adjustmentCustomer.methods.onUnload.call(this)
@@ -254,7 +258,7 @@ Page({
     clearTimeout(this._returnTimer)
   },
 
-  onHide() { this._confirmingOriginal = null; this._confirmingPreview = null },
+  onHide() { appearance.hide(this); this._confirmingOriginal = null; this._confirmingPreview = null },
 
   onTypeChange(e) {
     if (this.formLocked()) return

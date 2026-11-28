@@ -109,7 +109,10 @@ function createNavigator(env) {
     if (TAB_PAGES.includes(route)) {
       const enter = () => issue(job, 'switchTab', { url: job.url })
       // switchTab 只关闭普通页，不销毁其他 tab 缓存。身份流程必须先清掉上一身份页面。
-      if (job.mode === 'reset') issue(job, 'reLaunch', { url: '/pages/login/index' }, enter)
+      // A login page is already a clean launch surface. Reloading it would replay its auto-entry.
+      if (job.mode === 'reset' && String(top()?.route || '').replace(/^\//, '') !== 'pages/login/index') {
+        issue(job, 'reLaunch', { url: '/pages/login/index' }, enter)
+      }
       else enter()
     } else {
       issue(job, job.mode === 'reset' ? 'reLaunch' : job.mode === 'replace' ? 'redirectTo' : 'navigateTo', { url: job.url })

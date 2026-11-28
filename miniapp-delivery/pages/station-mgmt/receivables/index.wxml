@@ -1,13 +1,17 @@
 <!-- 站长端「应收账款」台账。规格见 docs/design/20 §1 / §1.5。
      单笔金额、逾期天数与核销结果由服务端下发；所选合计按整数分相加用于登记前核对。 -->
-<view class="page af2-page finance-page receivables-page {{customer ? 'has-settlement' : ''}}">
+<view class="approved-ui page af2-page finance-page receivables-page {{customer ? 'has-settlement' : ''}} spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-finance">
 
   <!-- 总览 -->
-  <view class="receivable-overview af2-tone-panel af2-tone-money" wx:if="{{overview}}"><view class="finance-section-head"><icon name="wallet" size="24px" variant="duotone" color="#54467C" fill-color="#E7E2F7" /><text class="card-title">应收账款</text></view>
+  <view class="receivable-overview af2-tone-panel af2-tone-money" wx:if="{{overview}}"><view class="finance-section-head"><icon name="wallet" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><text class="card-title">应收账款</text></view>
     <view class="receivable-overview-main"><text class="receivable-amount">¥{{overview.outstandingAmount}}</text><text class="receivable-label">待收款合计</text></view>
     <view class="receivable-overview-details">
       <view class="receivable-metric"><text class="receivable-aux {{overview.overdueAmount > 0 ? 'hero-danger' : ''}}">¥{{overview.overdueAmount}}</text><text class="receivable-label">其中已逾期</text></view>
       <view class="receivable-metric"><text class="receivable-aux">{{overview.customerCount}}</text><text class="receivable-label">欠款客户</text><text class="receivable-label" wx:if="{{overview.overdueCustomerCount > 0}}">{{overview.overdueCustomerCount}} 家逾期</text></view>
+    </view>
+    <view class="approved-receivable-chart" wx:if="{{overview.overduePercent != null && !loadError}}" aria-label="待收款和其中已逾期金额，单位元">
+      <view><text>¥{{overview.outstandingAmount}}</text><view class="approved-column-space"><view class="approved-column" style="height:100%"></view></view><text>应收</text></view>
+      <view><text>¥{{overview.overdueAmount}}</text><view class="approved-column-space"><view class="approved-column approved-overdue-column" style="height:{{overview.overduePercent}}%"></view></view><text>逾期</text></view>
     </view>
   </view>
   <!--
@@ -21,7 +25,7 @@
   -->
   <view class="hint" wx:if="{{overview}}">
     <text>未付订单款；逾期不加收费用。</text>
-    <help-tip title="这一页的口径" text="{{overview.scopeNote}}" />
+    <help-tip title="应收款怎么算" text="{{overview.scopeNote}}" />
   </view>
   <view class="load-error" wx:if="{{loadError}}">
     <text>待收账款没加载出来，不能据此判断已经结清。</text>
@@ -48,7 +52,7 @@
     <view class="empty" wx:elif="{{!loadError && !customers.length && onlyOverdue}}">
       暂无逾期客户；全部待收仍可查询。
     </view>
-    <view class="empty finance-empty" wx:elif="{{!loadError && !customers.length}}"><icon name="wallet" size="24px" variant="duotone" color="#54467C" fill-color="#E7E2F7" /><text>当前没有待收款</text></view>
+    <view class="empty finance-empty" wx:elif="{{!loadError && !customers.length}}"><icon name="wallet" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><text>当前没有待收款</text></view>
     <view class="card receivable-customer" wx:for="{{loadError ? [] : customers}}" wx:key="customerId"
           bindtap="onPickCustomer" data-id="{{item.customerId}}">
       <view class="receivable-customer-body">
@@ -145,7 +149,7 @@
   <!-- 账期编辑（站级，v60：同一客户在别的站可以是另一个账期） -->
   <view class="mask" wx:if="{{termsVisible}}" bindtap="onCloseTerms"></view>
   <view class="dialog" wx:if="{{termsVisible}}">
-    <view class="dialog-head"><icon name="bill" size="22px" variant="duotone" color="#54467C" fill-color="#E7E2F7" /><text class="dialog-title">{{customer.customerName}} 的账期</text><button class="af-action af-action--quiet dialog-close" bindtap="onCloseTerms" aria-label="关闭账期编辑">×</button></view>
+    <view class="dialog-head"><icon name="bill" size="22px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><text class="dialog-title">{{customer.customerName}} 的账期</text><button class="af-action af-action--quiet dialog-close" bindtap="onCloseTerms" aria-label="关闭账期编辑">×</button></view>
 
     <!--
       验资（v60）：等级 / 可赊额度 / 已用 / 逾期 —— **全部是服务端算好的**（GET /customers/{id}/risk），
@@ -191,4 +195,4 @@
   </view>
 
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

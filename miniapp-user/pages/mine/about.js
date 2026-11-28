@@ -1,5 +1,9 @@
 const accountHistory = require('../../utils/account-history-entry')
+const appearance = require('../../utils/spring-appearance')
+
 Page({
+  onUnload() { appearance.hide(this) },
+  onHide() { appearance.hide(this) },
   ...accountHistory,
   onOpenAccountHistory() { return accountHistory.onOpenAccountHistory.call(this) },
   onRetryAccountHistory() { return accountHistory.onRetryAccountHistory.call(this) },
@@ -7,7 +11,7 @@ Page({
     version: ''
   },
 
-  onShow() { return this.refreshAccountHistory() },
+  onShow() { appearance.show(this); return this.refreshAccountHistory() },
   onLoad() {
     try { const info = wx.getAccountInfoSync && wx.getAccountInfoSync(); this.setData({ version: info && info.miniProgram && info.miniProgram.version || '' }) } catch (_) { this.setData({ version: '' }) }
   },

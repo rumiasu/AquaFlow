@@ -63,7 +63,156 @@
         "value": "assets/logo/aiquan-mark.png"
       }
     ],
-    "include": []
+    "include": [
+      {
+        "type": "file",
+        "value": "assets/ui/commercial/dashboard-water.png"
+      },
+      {
+        "type": "folder",
+        "value": "pages/station-mgmt/products/catalog-photos"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-w-168-natural-a8c54da856.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-wahaha-pure-168-clean.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-w-189-pure-67b83e34c5.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-w-15-pure-2fbefc764a.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-w-350-24-fa75cc873a.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-w-596-24-afaedc1a1d.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-w-15l-12-9d69138a98.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-730e53be70.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-d968aeea962c.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-65ab6e62251d.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-e5aad214b28f.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-p-9-spring-c480e0be8f.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-p-45-pack-0b8dfdc6bd.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-p-45-case-954f0f94e5.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-p-350-24-addc3cafec.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-58a7f32c36.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-p-350-6-66a06c9d4e.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-p-380-24-67c1c2786b.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-ebf029181b.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-p-550-12-e6a27c7df9.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-698383318d.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-p-550-24-b0016b1567.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-p-15l-pure-055fa137d9.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-50ea68e8eb.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-p-500-24-8cb25d9162.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-e39f07263d.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-p-533-12-b253fa67ac.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-82d4a0a922.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-p-533-24-144899b82a.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-n-ba29e730cd9c-42897f0281.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-n-a07c5d249580-aa3192f072.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-n-84a9b898208a-19b7de0138.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-n-efb30f9e838d-67a8c2d454.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-n-2b46ae32b91c-f0f3fbdc09.webp"
+      },
+      {
+        "type": "file",
+        "value": "assets/product/library/af-catalog-v1127-n-130444f27003-58183606db.webp"
+      }
+    ]
   },
   "setting": {
     "bundle": false,

@@ -38,6 +38,9 @@ public class StaffProfileVO {
     private Integer monthOrders;
     /** 累计完成 */
     private Integer totalOrders;
+    private Long todayBuckets;
+    private Long monthBuckets;
+    private Long totalBuckets;
     /**
      * 进行中 = 待配送(1) + 配送中(2)，即"还没干完的单"。
      * 术语：旧称"在途"，因与订单状态"配送中"撞名、且不含"待配送"易被误读，已统一改为"进行中"。

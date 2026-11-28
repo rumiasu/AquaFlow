@@ -161,7 +161,7 @@ public class StaffServiceImpl implements StaffService {
 
     @Override
     public List<Staff> listByStationId(Long stationId) {
-        return staffMapper.listByStationId(stationId);
+        return staffMapper.listWithOrderCounts(stationId);
     }
 
     @Override
@@ -196,6 +196,10 @@ public class StaffServiceImpl implements StaffService {
         vo.setTodayOrders(staffMapper.countTodayCompleted(staffId));
         vo.setMonthOrders(staffMapper.countMonthCompleted(staffId));
         vo.setTotalOrders(staffMapper.countTotalCompleted(staffId));
+        var bucketStats = staffMapper.completedBucketStats(staffId, stationId);
+        vo.setTodayBuckets(bucketTotal(bucketStats, "todayBuckets"));
+        vo.setMonthBuckets(bucketTotal(bucketStats, "monthBuckets"));
+        vo.setTotalBuckets(bucketTotal(bucketStats, "totalBuckets"));
         vo.setDeliveringOrders(staffMapper.countDelivering(staffId));
         vo.setCancelledOrders(staffMapper.countCancelled(staffId));
         vo.setTotalAmount(staffMapper.sumTotalAmount(staffId));
@@ -206,6 +210,10 @@ public class StaffServiceImpl implements StaffService {
         vo.setExceptionCount(staffMapper.countExceptions(staffId));
         vo.setCurrentOrders(decorateOrders(staffMapper.listCurrentOrders(staffId)));
         return vo;
+    }
+
+    private Long bucketTotal(java.util.Map<String, Object> stats, String field) {
+        return stats != null && stats.get(field) instanceof Number value ? value.longValue() : null;
     }
 
     /** 给进行中订单补后端派生的状态文案 */

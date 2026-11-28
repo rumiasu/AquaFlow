@@ -56,7 +56,7 @@ class ClosedStationTicketPurchaseTest {
         station = new Station(); station.setId(1L); station.setStatus(1);
         station.setOperatingStatus(StationOperatingStatus.NORMAL);
         when(stations.getById(1L)).thenReturn(station);
-        Product product = new Product(); product.setId(5L); product.setCategory(2); product.setStatus(1);
+        Product product = new Product(); product.setId(5L); product.setCategory(1); product.setStatus(1);
         product.setTicketEnabled(1); product.setTicketPrice(new BigDecimal("8.00"));
         product.setPrice(new BigDecimal("20.00"));
         when(catalog.getById(5L)).thenReturn(product);

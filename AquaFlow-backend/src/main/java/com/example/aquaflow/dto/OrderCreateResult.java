@@ -15,6 +15,9 @@ public class OrderCreateResult {
     /** 创建成功后的订单ID (needConfirm=true 时为 null) */
     private Long orderId;
 
+    /** 站长代单后定位本站待分配队列，顾客建单时不提供。 */
+    private Boolean canLocateDispatch;
+
     /** true=库存不足, 需要前端弹窗确认后重新提交 */
     private Boolean needConfirm;
 

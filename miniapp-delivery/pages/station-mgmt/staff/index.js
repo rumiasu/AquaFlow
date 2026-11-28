@@ -22,7 +22,7 @@ const { STORAGE_KEYS } = require('../../../utils/storage-keys')
 // 变成"有配送员"时，「员工工资结构」会从不适用变成建议配置；成功后定向检查并保留稍后入口。
 const payrollFollowup = require('../../../utils/staff-payroll-followup')
 
-const AVATAR_COLORS = ['#409EFF', '#67C23A', '#E6A23C', '#F56C6B', '#909399', '#9254DE']
+const AVATAR_COLORS = ['#55758b', '#748994', '#957c61', '#a58176', '#80868b', '#877c8f']
 
 const ROLE_TEXT = { STATION_MANAGER: '站长', DELIVERY: '配送员', ADMIN: '管理员' }
 
@@ -42,6 +42,8 @@ function decorate(item) {
   item.statusText = item.statusText || (item.status === 1 ? '在职' : item.status === 0 ? '离职' : '在职状态待核实')
   return item
 }
+
+const appearance = require('../../../utils/spring-appearance')
 
 Page({
   data: {
@@ -65,6 +67,7 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     this._staffGone = false
     const app = getApp()
     if (!app.canAccessStationBusiness()) {
@@ -78,8 +81,8 @@ Page({
     if (this._staffFollowupNeedsCheck || this.data.payrollFollowup || this.data.payrollFollowupError) payrollFollowup.check(this, false)
   },
 
-  onHide() { this._staffGone = true; this._staffFollowupSeq = (this._staffFollowupSeq || 0) + 1 },
-  onUnload() { this.onHide() },
+  onHide() { appearance.hide(this); this._staffGone = true; this._staffFollowupSeq = (this._staffFollowupSeq || 0) + 1 },
+  onUnload() { appearance.hide(this); this.onHide() },
   onRetryPayrollFollowup() { return payrollFollowup.check(this) },
   onConfigurePayroll() { payrollFollowup.open(this) },
   onPayrollSettings() { wx.navigateTo({ url: '/pages/station-mgmt/payroll/index?tab=rate' }) },

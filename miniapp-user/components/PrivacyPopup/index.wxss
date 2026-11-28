@@ -14,7 +14,7 @@
 
 .privacy-dialog {
   width: 80%;
-  background: #fff;
+  background: var(--af-surface);
   border-radius: 24rpx;
   padding: 48rpx 40rpx 36rpx;
 }
@@ -86,4 +86,13 @@
 .privacy-dialog{width:100%;max-width:360px;padding:20px}
 .privacy-title{font-size:18px;line-height:26px;margin-bottom:12px;color:var(--af-ink)}
 .privacy-content{font-size:15px;line-height:24px;margin-bottom:20px;color:var(--af-text-secondary)}
-.privacy-link{display:inline-block;min-height:44px;line-height:44px;color:var(--af-primary)}
+.privacy-link{display:inline-block;min-height:44px;line-height:44px;color:var(--spring-link,#244d69)}
+
+.privacy-night {
+  --af-primary:#23594b;
+  --af-surface:#19342e;
+  --af-ink:#f0f6ef;
+  --af-text-secondary:#c1d5c9;
+  --af-soft:#24443c;
+  --spring-link:#a2e6ce;
+}

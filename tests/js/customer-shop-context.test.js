@@ -133,6 +133,34 @@ test('valid current product actions preserve station and product route', async (
   assert.equal(t.writes.length, 1); assert(t.wx.__calls.nav[0].url.includes('productId=1&stationId=1'))
   assert(t.wx.__calls.nav[1].url.includes('stationId=1'))
 })
+test('buy-now carries the promotion quantity; the ticket link opens only the matching returnable product', async () => {
+  const t = fixture({products:async () => response([
+    {id:1,name:'一次性桶装水',category:2,effectivePrice:20,promotionActive:true,promotionTiers:[{minQty:10,unitPrice:16},{minQty:20,unitPrice:14}]},
+    {id:2,name:'统一套餐',category:1,effectivePrice:18,ticketEnabled:0,hasTicketPackages:true},
+    {id:3,name:'可查套餐',category:1,effectivePrice:19,ticketEnabled:0},
+    {id:4,name:'单张水票',category:1,effectivePrice:20,ticketEnabled:1,hasTicketPackages:false}
+  ])})
+  t.app.getCart = () => ({1:20})
+  await t.page.loadData()
+  assert.equal(t.page.data.visibleProducts[0].displayPrice,14)
+  assert.deepStrictEqual(t.page.data.visibleProducts.map(p => p.canBrowseTickets),[false,true,true,false])
+  t.page.onBuyNow(event(1)); t.page.onProductTickets(event(1)); t.page.onProductTickets(event(2))
+  t.page.onProductTickets(event(4))
+  assert.deepStrictEqual(t.wx.__calls.nav.map(n => n.url),[
+    '/pages/order/create?productId=1&stationId=1&quantity=20&shopCheckout=1','/pages/ticket/index?stationId=1&purchase=1&productId=2'
+  ])
+  t.page._shopQuantityDrafts = {1:{error:'核对数量'}}
+  t.page.onBuyNow(event(1)); assert.equal(t.wx.__calls.nav.length,2)
+})
+test('filtering the catalog keeps other group selections and the checkout action carries the cart', async () => {
+  const t = fixture({products:async () => response([1,2].map(id => ({id,category:2,name:'水'+id,
+    promotionGroupId:'A',price:20,promotionTiers:[{minQty:10,unitPrice:15-id}]})))})
+  t.app.getCart = () => ({1:6,2:4})
+  await t.page.loadData()
+  t.page.onSearch({detail:{value:'水1'}})
+  assert.equal(t.page.data.visibleProducts.length,1); assert.equal(t.page.data.visibleProducts[0].displayPrice,14)
+  t.page.onBuyNow(event(1)); assert.equal(t.wx.__calls.nav[0].url,'/pages/order/create?source=cart&shopCheckout=1&stationId=1')
+})
 for (const action of ['onAddToCart', 'onBuyNow']) test(action + ' rejects a queued card event absent from the current catalog', async () => {
   const t = fixture(); await t.page.loadData(); t.page[action](event(99))
   assert.equal(t.writes.length, 0); assert.equal(t.wx.__calls.nav.length, 0)

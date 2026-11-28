@@ -1,0 +1,37 @@
+/* Form structure shared by 配送计费 and 计件单价. */
+.approved-ui .fee-section,
+.approved-ui .approved-fee-editor {
+  overflow: hidden;
+  background: var(--spring-card);
+  border: 1px solid var(--spring-line);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.approved-ui .fee-section-heading,
+.approved-ui .approved-fee-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  margin-bottom: 8px;
+  background: var(--spring-soft);
+  border-radius: 6px;
+}
+.approved-ui .fee-section .label,
+.approved-ui .approved-fee-editor .label {
+  color: var(--spring-ink);
+  font-weight: 650;
+}
+.approved-ui .fee-section .input,
+.approved-ui .approved-fee-editor .input {
+  box-sizing: border-box;
+  min-height: 44px;
+  background: var(--spring-canvas);
+  border: 1px solid var(--spring-line);
+  border-radius: 6px;
+}
+.approved-ui .fee-section .af-action--primary,
+.approved-ui .approved-fee-editor .af-action--primary {
+  min-height: 44px;
+}

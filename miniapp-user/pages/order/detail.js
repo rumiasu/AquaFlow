@@ -8,10 +8,13 @@ const { notifyPayResult } = require('../../utils/pay')
 const { getStationPublicPhone } = require('../../api/station')
 const { itemUnit } = require('../../utils/order-item-view')
 const { cancelView, cancelResultText } = require('../../utils/customer-cancel-view')
-const { errorText, money } = require('./visual')
+const { errorText, money, deadlineParts, canReorder } = require('./visual')
+const appearance = require('../../utils/spring-appearance')
+const motion = require('../../utils/spring-motion')
 
 Page({
   data: {
+    appearance: 'light', appearancePreference: 'system', springMotion: 'light', springVisible: false, springArrival: false,
     detailState: 'loading',
     loadError: '',
     refreshNotice: '',
@@ -23,6 +26,7 @@ Page({
     payStatusText: '',
     payStatusClass: '',
     canCancel: false,
+    canReorder: false,
     cancelLabel: '',
     canRepay: false,
     repayLabel: '去支付',
@@ -45,6 +49,8 @@ Page({
   },
 
   onShow() {
+    appearance.show(this, { nav: true })
+    motion.show(this)
     this._visible = true
     if (this._detailContext && !isCurrentSession(this._detailContext.session)) {
       this._detailSeq = (this._detailSeq || 0) + 1
@@ -57,10 +63,12 @@ Page({
   },
 
   onHide() {
+    appearance.hide(this)
+    motion.hide(this)
     this._visible = false
     this._returnRefreshNeeded = true
     this._detailSeq = (this._detailSeq || 0) + 1
-    if (this.data.order) this.setData({ refreshNotice: '返回后将重新核对订单。', canCancel: false, canRepay: false })
+    if (this.data.order) this.setData({ refreshNotice: '返回后将重新核对订单。', canCancel: false, canRepay: false, springArrival: false })
   },
 
   refreshAfterReturn() {
@@ -71,6 +79,8 @@ Page({
   },
 
   onUnload() {
+    appearance.hide(this)
+    motion.hide(this)
     this._destroyed = true
     this._detailSeq = (this._detailSeq || 0) + 1
   },
@@ -197,7 +207,11 @@ Page({
       }
 
       const deliveryArrangementHint = typeof order.deliveryArrangementHint === 'string' ? order.deliveryArrangementHint : ''
-      this.setData({ detailState: 'ready', loadError: '', refreshNotice: '', order, items, statusText, payStatusText, payStatusClass, canCancel, cancelLabel, canRepay, repayLabel, payHint, deliveryArrangementHint, deliveredAwaitingCollection, bucketInfo, fee, callPhone: '', legacyNoteUnavailable: order.legacyNoteUnavailable === true })
+      const delivered = order.status === 3 || order.status === 4
+      this.setData({ hasBarrelProductLink: items.some(row => row.productId && row.quantityUnit === '桶') })
+      const springArrival = delivered && !this._springArrivalShown
+      if (delivered) this._springArrivalShown = true
+      this.setData({ detailState: 'ready', loadError: '', refreshNotice: '', order, items, deadline: deadlineParts(order.deliveryDeadlineText), statusText, payStatusText, payStatusClass, canCancel, cancelLabel, canRepay, canReorder: canReorder(order), repayLabel, payHint, deliveryArrangementHint, deliveredAwaitingCollection, bucketInfo, fee, callPhone: '', springArrival, legacyNoteUnavailable: order.legacyNoteUnavailable === true })
       await Promise.allSettled([
         this.loadCallableStationPhone(order, context),
         this.loadItemImages(items, context, this.stationIdOfOrder),
@@ -310,6 +324,16 @@ Page({
 
   onReorder() {
     wx.navigateTo({ url: `/pages/order/create?reorderId=${this.data.order.id}` })
+  },
+
+  onViewOrderBarrels(e) {
+    const { order, items } = this.data
+    if (!order || this.data.refreshNotice || !this.isDetailCurrent(this._detailContext)) return
+    const stationId = Number(order.stationId)
+    if (!Number.isSafeInteger(stationId) || stationId <= 0) return
+    const productId = Number(e.currentTarget.dataset.id)
+    if (productId && !items.some(row => Number(row.productId) === productId && row.quantityUnit === '桶')) return
+    wx.navigateTo({ url: '/pages/barrel/index?from=order&stationId=' + stationId + (productId ? '&productId=' + productId : '') })
   },
 
   async onPayNow() {

@@ -16,6 +16,7 @@ function fixture(root, version, answer) {
   const page = loadPage(root + '/pages/login/index.js', { wx, app, stubs: {
     'api/agreements': { current: async () => { throw Error('fixture offline') } },
     'api/auth': { testLogin: async (...args) => { calls.push(['testLogin', ...args]); return answer ? answer(...args) : { code: 0, data } },
+      testRegister: async (...args) => { calls.push(['testRegister', ...args]); return answer ? answer(...args) : { code: 0, data } },
       wxLogin: async () => ({ code: 1 }), wxLoginStaff: async () => ({ code: 1 }) }
   } })
   page.onLoad()
@@ -41,6 +42,16 @@ for (const root of ['miniapp-user', 'miniapp-delivery']) {
   test(root + ': empty credentials do not send a request', async () => {
     const t = fixture(root); await t.page.onTestLogin(); assert.equal(t.calls.length, 0)
     t.page.setData({ testAccount: 'fixture-account' }); await t.page.onTestLogin(); assert.equal(t.calls.length, 0)
+  })
+  test(root + ': trial signup submits only credentials and opens the original role route', async () => {
+    const t = fixture(root)
+    t.page.onToggleTestRegistration()
+    assert.equal(t.page.data.showTestRegistration, true)
+    t.page.setData({ testAccount: 'fixture-account', testPassword: 'fixture-password' })
+    await t.page.onTestRegister()
+    assert.deepStrictEqual(t.calls[0], ['testRegister', 'fixture-account', 'fixture-password'])
+    assert.equal(t.page.data.testPassword, '')
+    assert(t.calls.some(c => c[0] === (root === 'miniapp-user' ? 'setLoginInfo' : 'routeByRole')))
   })
   test(root + ': wrong password/business rejection keeps logout state', async () => {
     const t = fixture(root, 'trial', () => ({ code: 1, message: '测试账号或密码错误' }))

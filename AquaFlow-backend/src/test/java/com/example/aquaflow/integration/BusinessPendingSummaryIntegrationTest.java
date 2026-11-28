@@ -106,11 +106,19 @@ class BusinessPendingSummaryIntegrationTest extends AbstractIntegrationTest {
         assertEquals(1,item(at,"barrelReturn").path("count").asInt(),"ordinary newer records must not hide an old pending application");
         assertEquals(1,summary.data().path("p0Total").asInt());
         assertEquals(0,item(bt,"barrelReturn").path("count").asInt());
-        // 同站其他退桶状态和他站待审都不计；保留 type=2/status=1 的原定义。
+        // 没有新申请详情的是历史记录。status=1 的下一步在所属站交接，只有新式 APPLIED 才待审核。
         for(int status:new int[]{2,3,4}) jdbc.update("insert into barrel_record(customer_id,station_id,product_id,type,quantity,status,create_time) values(?,?,?,2,1,?,now())",customer,a,product,status);
         jdbc.update("insert into barrel_record(customer_id,station_id,product_id,type,quantity,status,create_time) values(?,?,?,2,1,1,now())",customer,b,product);
         assertEquals(1,item(at,"barrelReturn").path("count").asInt());
-        assertEquals(1,item(bt,"barrelReturn").path("count").asInt());
+        assertEquals(0,item(at,"returnHandover").path("count").asInt());
+        assertEquals(0,item(bt,"barrelReturn").path("count").asInt());
+        assertEquals(1,item(bt,"returnHandover").path("count").asInt());
+        long legacyId = jdbc.queryForObject("select id from barrel_record where customer_id=? and station_id=? and type=2 and status=1",Long.class,customer,b);
+        Api handover = get("/api/manager/business-waiting/returns?scope=HANDOVER",bt);
+        assertEquals(0,handover.code(),handover.toString());
+        JsonNode handovers = handover.data().path("items");
+        assertEquals(1,handovers.size());
+        assertEquals(legacyId,handovers.get(0).path("id").asLong());
     }
 
     @Test void stockBelongsToDeliveryStationAndInboundEliminatesShortage() {

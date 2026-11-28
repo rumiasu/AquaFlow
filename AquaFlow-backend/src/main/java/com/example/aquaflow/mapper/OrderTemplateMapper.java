@@ -9,8 +9,8 @@ import java.util.List;
 @Mapper
 public interface OrderTemplateMapper {
 
-    @Insert("insert into order_template(customer_id, station_id, name, special_note, enabled, is_default, create_time, update_time) " +
-            "values(#{customerId}, #{stationId}, #{name}, #{specialNote}, #{enabled}, #{isDefault}, #{createTime}, #{updateTime})")
+    @Insert("insert into order_template(customer_id, station_id, address_id, name, special_note, enabled, is_default, create_time, update_time) " +
+            "values(#{customerId}, #{stationId}, #{addressId}, #{name}, #{specialNote}, #{enabled}, #{isDefault}, #{createTime}, #{updateTime})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     void insert(OrderTemplate template);
 
@@ -27,8 +27,9 @@ public interface OrderTemplateMapper {
 
     /** [2026-09-16 AQ-036 补齐] 归属限定的更新：只改属于该客户的模板，返回受影响行数（0=不属于他/已删） */
     @Update("update order_template set name=#{name}, special_note=#{specialNote}, " +
-            "enabled=#{enabled}, is_default=#{isDefault}, update_time=NOW() " +
-            "where id=#{id} and customer_id=#{customerId}")
+            "address_id=coalesce(#{addressId},address_id), enabled=coalesce(#{enabled},enabled), " +
+            "is_default=coalesce(#{isDefault},is_default), update_time=NOW() " +
+            "where id=#{id} and customer_id=#{customerId} and station_id=#{stationId}")
     int updateOwned(OrderTemplate template);
 
     @Select("select * from order_template where id = #{id}")

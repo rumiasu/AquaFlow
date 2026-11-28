@@ -1,16 +1,17 @@
-<view class="container">
-  <view class="page-intro"><text class="page-intro-title">{{refundRef ? '退款说明与异议' : '意见反馈'}}</text></view>
-  <view class="service-section" wx:if="{{!isLogin}}"><text class="service-label">登录后可提交本人反馈、查看处理记录或办理退款异议。</text><button class="af-action af-action--secondary" bindtap="onLogin">去登录</button></view>
+<view class="approved-ui container customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-service">
+  <view class="page-intro"><text class="page-intro-title customer-title">{{refundRef ? '退款说明与异议' : '意见反馈'}}</text></view>
+  <view class="service-section" wx:if="{{!isLogin}}"><text class="service-label">登录后可提交反馈、查看处理记录或提出退款异议。</text><button class="af-action af-action--secondary" bindtap="onLogin">去登录</button></view>
   <view class="service-section" wx:if="{{!refundRef}}">
     <view class="service-item">
-      <view class="service-contact-title"><icon name="phone" size="20px" color="#1F5EA8" /><text>联系水站</text></view>
+      <view class="service-contact-title"><icon name="phone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#1F5EA8'}}" /><text>联系水站</text></view>
       <view class="service-value-row">
         <!-- [2026-09-20 真机联调] 这里原来无论什么原因都写「未获取到」——
              电话接口失败与水站没登记电话长得一模一样（AGENTS §8.22）。现在如实分开说。 -->
         <text class="service-value">{{phoneLoading ? '正在读取水站电话…' : (!stationSelected ? '请先在订水页选择服务水站' : (serviceInfo.phone || (phoneError ? '水站电话暂未加载' : '该水站暂未登记联系电话')))}}</text>
-        <view class="call-btn af-action af-action--secondary" bindtap="onCallPhone">
+        <button class="call-btn af-action af-action--secondary" wx:if="{{stationSelected && !phoneLoading && serviceInfo.phone}}" bindtap="onCallPhone">
           <text>拨打</text>
-        </view>
+        </button>
+        <button class="call-btn af-action af-action--secondary" wx:elif="{{!stationSelected && !phoneLoading}}" bindtap="onChooseServiceStation">去选水站</button>
       </view>
     </view>
 
@@ -98,9 +99,9 @@
       <switch checked="{{anonymous}}" bindchange="onAnonymousChange" />
     </view>
 
-    <view class="feedback-btn af-action af-action--primary af-action--block {{submitting || draftContextMismatch || (refundRef && !refundReady) ? 'is-disabled' : ''}}" bindtap="onSubmit">
+    <button class="feedback-btn af-action af-action--primary af-action--block" disabled="{{submitting || draftContextMismatch || (refundRef && !refundReady)}}" bindtap="onSubmit">
       <text>{{submitting ? '提交中...' : (refundRef ? '提交说明' : '提交反馈')}}</text>
-    </view>
+    </button>
     <view class="load-error" wx:if="{{submitError}}">{{submitError}}<button class="af-action af-action--quiet" bindtap="onRetryHistory"><text class="af-action__face">核对反馈历史</text></button></view>
     <text wx:if="{{pendingRefundNote && !submitting}}" class="service-label">上一条说明结果待确认，可恢复原说明。</text>
     <button class="af-action af-action--secondary" wx:if="{{pendingRefundNote && !submitting}}" disabled="{{!refundReady}}" bindtap="onRetryOriginalNote">恢复原说明</button>
@@ -111,17 +112,8 @@
     </view>
   </view>
 
-  <view class="service-section" wx:if="{{!refundRef && isLogin && serviceTab === 'records'}}">
-    <text class="section-title">我的退款争议</text><text wx:if="{{myDisputesLoading}}">加载中…</text>
-    <text class="load-error" wx:if="{{myDisputesError}}">{{myDisputesError}}</text><button class="af-action af-action--quiet" wx:if="{{myDisputesError}}" bindtap="onRetryMyDisputes"><text class="af-action__face">重新加载</text></button>
-    <text wx:if="{{!myDisputesLoading && !myDisputesError && !myDisputes.length}}">暂无退款争议记录</text>
-    <view class="dispute-record af-entry" wx:for="{{myDisputes}}" wx:key="disputeKey" data-type="{{item.refundType}}" data-id="{{item.refundId}}" bindtap="onHistoryRefund">
-      <text class="service-label">{{item.objectText}} · {{item.statusText}} ›</text>
-    </view><button class="af-action af-action--quiet" wx:if="{{myDisputesMore && !myDisputesLoading}}" bindtap="onMoreMyDisputes"><text class="af-action__face">加载更多</text></button>
-  </view>
-
-  <!-- 普通反馈历史按需展开；退款说明及其状态/责任保持常显。 -->
-  <view class="history-toggle" wx:if="{{!refundRef && serviceTab === 'records' && history.length > 0}}" bindtap="onToggleHistory"><text>{{showHistory ? '收起历史反馈' : '查看历史反馈'}}（{{history.length}}）</text><text>{{showHistory ? '⌃' : '⌄'}}</text></view>
+  <!-- 记录页进入时显示历史反馈，也可主动收起；退款说明及其状态保持常显。 -->
+  <button class="history-toggle" wx:if="{{!refundRef && serviceTab === 'records' && history.length > 0}}" bindtap="onToggleHistory" aria-expanded="{{showHistory}}"><text>反馈记录（{{history.length}}）</text><text>{{showHistory ? '收起' : '展开'}}</text></button>
   <view class="other-section" wx:if="{{history.length > 0 && (refundRef || (serviceTab === 'records' && showHistory))}}">
     <view class="other-item" wx:for="{{history}}" wx:key="id">
       <view class="history-main">
@@ -141,5 +133,13 @@
   </view>
   <view class="history-status" wx:if="{{!refundRef && serviceTab === 'records' && historyLoading}}">正在读取反馈历史…</view>
   <view class="history-status" wx:if="{{!refundRef && serviceTab === 'records' && historyLoaded && !historyLoading && !historyError && !history.length}}">暂无反馈记录。</view>
+  <view class="service-section" wx:if="{{!refundRef && isLogin && serviceTab === 'records'}}">
+    <text class="section-title">我的退款争议</text><text wx:if="{{myDisputesLoading}}">加载中…</text>
+    <text class="load-error" wx:if="{{myDisputesError}}">{{myDisputesError}}</text><button class="af-action af-action--quiet" wx:if="{{myDisputesError}}" bindtap="onRetryMyDisputes"><text class="af-action__face">重新加载</text></button>
+    <text wx:if="{{!myDisputesLoading && !myDisputesError && !myDisputes.length}}">暂无退款争议记录</text>
+    <view class="dispute-record af-entry" wx:for="{{myDisputes}}" wx:key="disputeKey" data-type="{{item.refundType}}" data-id="{{item.refundId}}" bindtap="onHistoryRefund">
+      <text class="service-label">{{item.objectText}} · {{item.statusText}} ›</text>
+    </view><button class="af-action af-action--quiet" wx:if="{{myDisputesMore && !myDisputesLoading}}" bindtap="onMoreMyDisputes"><text class="af-action__face">加载更多</text></button>
+  </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

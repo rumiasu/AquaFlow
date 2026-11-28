@@ -53,7 +53,12 @@ test('pool confirmation carries the original displayed offer, never a later read
   const x = page('coordination', { delivery: { claimPoolOrder: async (id, data) => { sent = { id, data } } } })
   const row = order(OLD); x.p.setData({ lists: { pool: [row] } })
   x.p._confirmRisk = async () => { row.dispatchAgreement.quoteToken = NEW; return { ok: true } }
-  x.p.onClaimPool(event()); await new Promise(setImmediate); await new Promise(setImmediate)
+  x.p._dispatchPageActive = true
+  x.p.onClaimPool(event())
+  assert.equal(x.p.data.colleaguePickerOpen, true)
+  assert.equal(sent, undefined)
+  x.p.onPickColleague({ currentTarget: { dataset: { index: 0 } } })
+  await new Promise(setImmediate); await new Promise(setImmediate)
   assert.equal(sent.id, 5); assert.equal(sent.data.quoteToken, OLD)
 })
 test('home confirmation displays and sends the same captured terms', async () => {

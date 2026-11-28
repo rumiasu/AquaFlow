@@ -10,6 +10,7 @@
 const assert = require('assert')
 const fs = require('fs')
 const path = require('path')
+const { themePalettes, resolveValue, properties } = require('./staff-theme-colors')
 
 const ROOT = path.resolve(__dirname, '..', '..')
 function read(rel, stack = []) {
@@ -63,23 +64,8 @@ function getProperty(sheets, selectors, property) {
   return value
 }
 
-function pageTokens(sheet) {
-  const pages = sheet.rules.filter((rule) => rule.selector === 'page')
-  assert.ok(pages.length, sheet.rel + ' 缺少 page token')
-  return Object.assign({}, ...pages.map(page => page.declarations))
-}
-
 function resolveColor(value, tokens) {
-  let current = value.trim()
-  const visited = new Set()
-  while (/^var\(/.test(current)) {
-    const match = /^var\((--[\w-]+)\)$/.exec(current)
-    assert.ok(match, '无法解析颜色变量：' + current)
-    assert.ok(!visited.has(match[1]), '颜色变量循环：' + match[1])
-    visited.add(match[1])
-    assert.ok(tokens[match[1]], '找不到颜色 token：' + match[1])
-    current = tokens[match[1]].trim()
-  }
+  const current = resolveValue(value, tokens)
   const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(current)
   if (hex) {
     const digits = hex[1].length === 3 ? hex[1].split('').map((x) => x + x).join('') : hex[1]
@@ -139,7 +125,7 @@ function viewClassStackAt(wxml, marker) {
       continue
     }
     const classes = /\bclass="([^"]*)"/.exec(match[0])
-    stack.push(classes ? classes[1].split(/\s+/).filter(Boolean) : [])
+    stack.push(classes ? classes[1].replace(/\{\{[\s\S]*?\}\}/g, '').split(/\s+/).filter(Boolean) : [])
     if (match[0].endsWith('/>')) stack.pop()
   }
   return stack.flat()
@@ -160,8 +146,10 @@ function assertFontFloor(name, rpx, minimumPx) {
   }
 }
 
-const userTokens = pageTokens(readSheet('miniapp-user/app.wxss'))
-const deliveryTokens = pageTokens(readSheet('miniapp-delivery/app.wxss'))
+const userPalette = themePalettes('miniapp-user')
+const userTokens = userPalette.light
+const deliveryTokens = { ...themePalettes('miniapp-delivery').light,
+  ...properties(read('miniapp-delivery/pages/station-mgmt/station-atlas.wxss'), '.station-atlas') }
 const userCommon = readSheet('miniapp-user/styles/common.wxss')
 const orderSheet = readSheet('miniapp-user/pages/order/create.wxss')
 const userActions = readSheet('miniapp-user/styles/actions.wxss')
@@ -205,19 +193,20 @@ test('订单站点横幅必要文字在实际暖纸底上达到 4.5:1', () => {
 })
 
 test('订单顶层错误和白卡报价错误按各自实际祖先底色核算', () => {
-  assert.ok(orderWxml.includes('<view class="container"'), '订单页根容器缺失')
+  assert.ok(hasClass(orderWxml, 'spring-checkout') && hasClass(orderWxml, 'container'), '订单页根容器缺失')
   assert.ok(orderWxml.includes('<view class="load-error" wx:if="{{loadError}}"'), '顶层 loadError 未渲染')
   const paymentStart = orderWxml.indexOf('<view class="payment-method-section">')
   const quoteAt = orderWxml.indexOf('<view class="load-error" wx:if="{{quoteError}}"')
   assert.ok(paymentStart >= 0 && quoteAt > paymentStart, 'quoteError 不在支付白卡内')
   const backgroundRule = getProperty([userCommon], '.load-error', 'background')
-  const pageBackground = resolveColor(userTokens['--bg-color'], userTokens).rgb
+  const light = userTokens
+  const pageBackground = colorPair([orderSheet], '.spring-checkout', 'background', light, [255, 255, 255])
   const topBackground = composite(resolveColor(backgroundRule, userTokens), pageBackground)
   const topForeground = colorPair(
     [userCommon, orderSheet], ['.load-error', '.container > .load-error'], 'color',
     userTokens, [255, 255, 255])
   const topRatio = contrast(topForeground, topBackground)
-  const cardBackground = resolveColor(userTokens['--bg-card'], userTokens).rgb
+  const cardBackground = resolveColor(light['--bg-card'], light).rgb
   const quoteBackground = composite(resolveColor(backgroundRule, userTokens), cardBackground)
   const quoteForeground = colorPair(
     [userCommon, orderSheet], '.load-error', 'color', userTokens, [255, 255, 255])
@@ -240,16 +229,14 @@ test('提交禁用态可读，站长未核对徽标文字在白卡上达到 4.5:
 
   assertRenderedClass(managerIndexWxml, 'entry-unknown', '站长待办未核对状态')
   const entryForeground = resolveColor(
-    getProperty([managerIndexSheet], '.entry-unknown', 'color'), deliveryTokens)
+    getProperty([managerIndexSheet], '.atlas-dispatch .pending-card .entry-unknown', 'color'), deliveryTokens)
   const entryBackground = resolveColor(
-    getProperty([managerIndexSheet], '.pending-card', 'background'), deliveryTokens)
+    getProperty([managerIndexSheet], '.atlas-dispatch .pending-cards .pending-card', 'background'), deliveryTokens)
   const entryRatio = contrast(entryForeground.rgb, entryBackground.rgb)
   assertRenderedClass(managerIndexWxml, 'pending-value', 'pending count badge')
   const badgeForeground = resolveColor(
-    getProperty([managerIndexSheet], '.pending-value', 'color'), deliveryTokens)
-  const badgeBackground = resolveColor(
-    getProperty([managerIndexSheet], '.pending-card', 'background'), deliveryTokens)
-  const badgeRatio = contrast(badgeForeground.rgb, badgeBackground.rgb)
+    getProperty([managerIndexSheet], '.atlas-dispatch .pending-card .pending-value', 'color'), deliveryTokens)
+  const badgeRatio = contrast(badgeForeground.rgb, entryBackground.rgb)
   assert.ok(badgeRatio >= 4.5, 'entry-badge contrast is ' + badgeRatio.toFixed(4) + ':1')
 
   assert.ok(orderWxml.includes('<view class="popup-content asset-warning">'), 'asset warning card is absent')
@@ -371,15 +358,21 @@ test('报价限制说明在页面暖纸底与半透明提示底合成后达到 4
   assert.ok(orderWxml.includes(warning), '后端下发的 checkoutWarnings 未渲染')
   assert.ok(orderWxml.includes('<text class="fee-warn-text" wx:for="{{checkoutWarnings}}" wx:key="*this">{{item}}</text>'),
     'fee-warn-text 未承载真实报价限制文案')
-  assert.deepStrictEqual(viewClassStackAt(orderWxml, warning), ['container'],
-    'fee-warn 的实际祖先底色应为订单页暖纸底')
-  const pageBackground = resolveColor(userTokens['--bg-color'], userTokens).rgb
+  assert.deepStrictEqual(viewClassStackAt(orderWxml, warning), ['approved-ui', 'container', 'spring-ui', 'spring-checkout'],
+    'fee-warn 的实际祖先底色应为订单页底色')
+  const light = userTokens
+  const pageBackground = colorPair([orderSheet], '.spring-checkout', 'background', light, [255, 255, 255])
   const background = composite(
     resolveColor(getProperty([orderSheet], '.fee-warn', 'background'), userTokens), pageBackground)
   const foreground = colorPair([orderSheet], '.fee-warn-text', 'color', userTokens, background)
   const ratio = contrast(foreground, background)
   console.log('      fee-warn-text/暖纸合成底：' + ratio.toFixed(4) + ':1')
   assert.ok(ratio >= 4.5, 'fee-warn-text 对半透明暖纸提示底仅 ' + ratio.toFixed(4) + ':1')
+  const night = userPalette.dark
+  const nightPage = resolveColor(night['--spring-canvas'], night).rgb
+  const nightWarning = colorPair([orderSheet], '.spring-checkout.spring-night .fee-warn', 'background', night, nightPage)
+  const nightText = colorPair([orderSheet], '.spring-checkout.spring-night .fee-warn-text', 'color', night, nightWarning)
+  assert.ok(contrast(nightText, nightWarning) >= 4.5, '夜间报价限制说明对比度不足')
 })
 
 test('站长 badgeError 是可重试错误状态，警示底上对比度达标', () => {
@@ -399,17 +392,19 @@ test('站长 badgeError 是可重试错误状态，警示底上对比度达标',
   assert.ok(ratio >= 4.5, 'badge-error 对实际警示底仅 ' + ratio.toFixed(4) + ':1')
 })
 
-test('费用明细中的新增押金份数在浅蓝底上达到 4.5:1', () => {
+test('费用明细中的新增押金份数在两种外观下达到 4.5:1', () => {
   const quantity = '<text class="detail-item-meta">本次新增 {{extraDepositBuckets}} 份</text>'
   assert.ok(orderWxml.includes(quantity), '未显示本次新增份数')
   const ancestors = viewClassStackAt(orderWxml, quantity)
   assert.ok(ancestors.includes('popup-content') && ancestors.includes('detail-sheet') && ancestors.includes('detail-sheet-content'),
     '新增份数不在费用明细内容中')
-  const background = resolveColor(getProperty([orderSheet], '.detail-sheet-content', 'background'), userTokens).rgb
-  const foreground = colorPair([orderSheet], '.detail-item-meta', 'color', userTokens, background)
-  const ratio = contrast(foreground, background)
-  console.log('      新增份数/浅蓝明细卡：' + ratio.toFixed(4) + ':1')
-  assert.ok(ratio >= 4.5, '新增份数对浅蓝明细卡仅 ' + ratio.toFixed(4) + ':1')
+  for (const [mode, palette] of Object.entries(userPalette)) {
+    const selector = mode === 'light' ? '.detail-sheet-content' : '.spring-checkout.spring-night .detail-sheet-content'
+    const background = resolveColor(getProperty([orderSheet], selector, 'background'), palette).rgb
+    const foreground = colorPair([orderSheet], '.detail-item-meta', 'color', palette, background)
+    const ratio = contrast(foreground, background)
+    assert.ok(ratio >= 4.5, mode + ' 新增份数/明细卡仅 ' + ratio.toFixed(4) + ':1')
+  }
 })
 
 if (failed) {

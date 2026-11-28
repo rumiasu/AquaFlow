@@ -33,6 +33,8 @@ function sameOwner(a, b) {
   return a && b && a.app === b.app && a.generation === b.generation && a.identity === b.identity
 }
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
   data: {
     category: 'bug',
@@ -50,6 +52,7 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     if (this._unloaded) return
     this._hidden = false
     this._pageGeneration = (this._pageGeneration || 0) + 1
@@ -61,8 +64,9 @@ Page({
     return this.loadHistory()
   },
 
-  onHide() { this._leaveFeedbackPage() },
+  onHide() { appearance.hide(this); this._leaveFeedbackPage() },
   onUnload() {
+    appearance.hide(this)
     this._unloaded = true
     this._leaveFeedbackPage()
     if (this._categorySlot && !sameOwner(this._feedbackOwner, feedbackOwner())) { this._categorySlot.values.clear(); if (this._categoryApp && categorySlots.get(this._categoryApp) === this._categorySlot) categorySlots.delete(this._categoryApp) }

@@ -11,7 +11,7 @@ function fixture(extra = {}) {
   wx.showModal = o => modals.push(o); wx.showActionSheet = o => sheets.push(o)
   const app = createApp({ _loginGeneration: 1, globalData: { isLogin:true, accessToken:'a', userInfo:{ role:'DELIVERY',staffId:8,stationId:1 } }, isStationManager() {return this.globalData.userInfo.role==='STATION_MANAGER'} })
   const order = { id:20,status:2,stationId:1,deliveryStaffId:8,items:[],paymentMethod:2,paymentStatus:1,needCollect:true,totalAmount:48,payStateText:'待收款', ...extra.order }
-  const api = { getOrderDetail: async () => ({data:order}), getStaffList:async()=>({data:[{id:9,name:'同事'}]}) }
+  const api = { getOrderDetail: async () => ({data:order}), getTransferCandidates:async()=>({data:[{id:9,name:'同事'}]}) }
   for(const k of ['confirmCollection','cancelTransferOrder','transferOrder','returnToStation','requestCancel','reportOrder'])api[k]=async(...args)=>{calls.push({name:k,args});return {data:k==='reportOrder'?{id:70,orderId:args[0],clientRequestId:args[1].clientRequestId}:{}}}
   Object.assign(api,extra.api)
   const request={ get:async()=>({data:[]}),post:async(...args)=>{calls.push({name:'post',args});return {data:{id:70}}}, ...extra.request }
@@ -142,7 +142,20 @@ test('permission changes while sheet open block dispatch',()=>{const t=fixture()
 test('loading does not open a stale action sheet',()=>{const t=fixture();t.page.setData({loading:true});t.page.onOpenMoreActions();assert.equal(t.page.data.showMoreActions,false)})
 for(const life of ['onHide','onUnload'])test(life+' closes sheet and blocks its old callback',async()=>{const t=fixture();const p=more(t,'onReturnToStation');assert.equal(t.modals.length,1);t.page[life]();t.modals[0].success({confirm:true});await p;assert.equal(t.page.data.showMoreActions,false);assert.equal(t.calls.length,0)})
 test('return modal is single flight and can retry after cancel',async()=>{const t=fixture();const p=more(t,'onReturnToStation');more(t,'onReturnToStation');assert.equal(t.modals.length,1);t.modals[0].success({confirm:false});await p;const q=more(t,'onReturnToStation');assert.equal(t.modals.length,2);t.modals[1].success({confirm:false});await q})
-test('transfer delayed staff lookup cannot open on old page',async()=>{const d=deferred(),t=fixture({api:{getStaffList:()=>d.promise}});const p=more(t,'onTransfer');t.page.onHide();d.resolve({data:[{id:9,name:'同事'}]});await p;assert.equal(t.sheets.length,0);assert.equal(t.modals.length,0)})
+test('transfer delayed staff lookup cannot open on old page',async()=>{const d=deferred(),t=fixture({api:{getTransferCandidates:()=>d.promise}});const p=more(t,'onTransfer');t.page.onHide();d.resolve({data:[{id:9,name:'同事'}]});await p;assert.equal(t.sheets.length,0);assert.equal(t.modals.length,0)})
+test('长名单可选最后一位，同名有编号，离页会关闭选择',async()=>{
+ const list=Array.from({length:8},(_,i)=>({id:8+i,name:'同事'}))
+ const t=fixture({api:{getTransferCandidates:async()=>({code:0,data:list})}})
+ const p=more(t,'onTransfer');await tick()
+ assert.equal(t.sheets.length,0);assert.equal(t.page.data.colleagueNames.length,7)
+ assert.match(t.page.data.colleagueNames[6],/#15/)
+ t.page.onPickColleague({currentTarget:{dataset:{index:6}}});await tick()
+ assert.match(t.modals[0].content,/#15/);t.modals[0].success({confirm:true});await p
+ assert.equal(t.calls[0].args[1].deliveryStaffId,15)
+ const hidden=fixture({api:{getTransferCandidates:async()=>({data:list})}})
+ const pending=more(hidden,'onTransfer');await tick();hidden.page.onHide();await pending
+ assert.equal(hidden.page.data.colleaguePickerOpen,false);assert.equal(hidden.calls.length,0)
+})
 test('cancel request callback from previous login cannot post',async()=>{const t=fixture();global.getCurrentPages=()=>[{selectComponent:()=>({open:o=>t.modals.push(o)})}];const p=more(t,'onRequestCancel');t.app._loginGeneration++;t.modals[0].success({confirm:true,content:'原因'});await p;assert.equal(t.calls.length,0);assert.equal(t.modals.length,1)})
 test('withdraw stays available only for personal transfer',async()=>{for(const kind of ['TRANSFER','RETURN','DIRECTED']){const t=fixture({order:{transferPending:true,transferPendingSubKind:kind}});await t.page.loadOrderDetail(20);assert.equal(t.page.data.order.canWithdrawTransfer,kind==='TRANSFER');assert.equal(t.page.data.order.canComplete,true)}})
 test('manager does not see personal transfer intermediate label',async()=>{const t=fixture({order:{transferPending:true,transferPendingSubKind:'TRANSFER',transferText:'转单中'}});t.app.globalData.userInfo.role='STATION_MANAGER';await t.page.loadOrderDetail(20);assert.ok(!t.page.data.order.labels.some(x=>x.type==='transfer'))})
@@ -161,7 +174,7 @@ test('collection failure shows server message and permits retry',async()=>{const
 test('late collection result does not toast or repaint old page',async()=>{const d=deferred(),t=fixture({api:{confirmCollection:()=>d.promise}});const p=t.page.onConfirmCollection();t.modals[0].success({confirm:true});await tick();t.page.onUnload();let writes=0;t.page.setData=()=>writes++;d.resolve({});await p;assert.equal(writes,0);assert.equal(t.wx.__calls.toast.length,0)})
 test('report still uses shared reason keys and saved event intent',async()=>{const t=fixture();const p=more(t,'onReport');t.sheets[0].success({tapIndex:2});await tick();assert.equal(t.modals.length,1);t.modals[0].success({confirm:true});await p;assert.equal(t.calls[0].name,'reportOrder');assert.equal(t.calls[0].args[0],20);assert.equal(t.calls[0].args[1].reason,'客户拒收');assert.equal(t.calls[0].args[1].reasonKey,'customer_refuse');assert.match(t.calls[0].args[1].clientRequestId,/^DR-[\w-]+$/);assert.equal(t.page.data.actionBusy,false)})
 test('report reason callback after hide cannot display confirmation or post',async()=>{const t=fixture();const p=more(t,'onReport');t.page.onHide();t.sheets[0].success({tapIndex:2});await p;assert.equal(t.modals.length,0);assert.equal(t.calls.length,0)})
-test('shared homepage report keeps default dialogs and onDone',async()=>{const t=fixture();let n=0;const report=require(path.join(ROOT,'miniapp-delivery/utils/delivery-problem.js')).reportDeliveryProblem;const p=report(20,{onDone:()=>n++});t.sheets[0].success({tapIndex:0});await tick();t.modals[0].success({confirm:true});await p;assert.equal(n,1);assert.equal(t.calls[0].args[0],20);assert.equal(t.calls[0].args[1].reason,'客户不接电话');assert.equal(t.calls[0].args[1].reasonKey,'customer_unreachable');assert.match(t.calls[0].args[1].clientRequestId,/^DR-[\w-]+$/)})
+test('shared homepage report keeps default dialogs and onDone',async()=>{const t=fixture();let n=0;const report=require(path.join(ROOT,'miniapp-delivery/utils/delivery-problem.js')).reportDeliveryProblem;const p=report(20,{onDone:()=>n++});t.sheets[0].success({tapIndex:0});await tick();t.modals[0].success({confirm:true});await p;assert.equal(n,1);assert.equal(t.calls[0].args[0],20);assert.equal(t.calls[0].args[1].reason,'电话未接通');assert.equal(t.calls[0].args[1].reasonKey,'customer_unreachable');assert.match(t.calls[0].args[1].clientRequestId,/^DR-[\w-]+$/)})
 function withdrawal(extra = {}) {
  const reads=[], writes=[], fresh={transferPending:false,transferPendingSubKind:null,transferText:'',transferTarget:false}
  let applied=false
@@ -242,5 +255,20 @@ test('fresh response after resumed write wins over the earlier onShow read',asyn
 test('return still posts original reason and order id once',async()=>{const t=fixture();const oldTimeout=global.setTimeout;global.setTimeout=()=>0;try{const p=more(t,'onReturnToStation');t.modals[0].success({confirm:true});await p;assert.deepStrictEqual(t.calls[0],{name:'returnToStation',args:[20,{reason:'配送员退回站长'}]})}finally{global.setTimeout=oldTimeout}})
 for(const independent of [false,true])test('refusal two-step contract independent='+independent,async()=>{const t=fixture({order:{status:3,independentBusinessRules:independent}});t.app.globalData.userInfo.role='STATION_MANAGER';const p=more(t,'onRefusalWriteOff');assert.equal(t.calls.length,0);t.modals[0].success({confirm:true});await tick();assert.equal(t.calls.length,1);assert.equal(t.modals.length,2);assert.ok(t.modals[1].content.includes(independent?'欠款继续保留':'应收出账'));t.modals[1].success({confirm:false});await p;assert.equal(t.calls.length,1);assert.equal(t.page.data.refusalBusy,false)})
 test('refusal second confirmation after logout cannot write off',async()=>{const t=fixture({order:{status:3,independentBusinessRules:true}});t.app.globalData.userInfo.role='STATION_MANAGER';const p=more(t,'onRefusalWriteOff');t.modals[0].success({confirm:true});await tick();t.page.onHide();t.modals[1].success({confirm:true});await p;assert.equal(t.calls.length,1)})
+test('continuing a refusal validates the original case and does not create another',async()=>{
+ const reads=[]
+ const t=fixture({order:{status:3,independentBusinessRules:true},request:{get:async url=>{
+  reads.push(url)
+  return {data:{kind:'EXCEPTION',caseId:70,orderId:20,canContinueRefusal:true}}
+ }}})
+ t.app.globalData.userInfo.role='STATION_MANAGER'
+ t.page.onLoad({id:20,refusalExceptionId:70})
+ const action=t.page.onRefusalWriteOff();await tick()
+ assert(reads.includes('/api/manager/exceptions/70/resolution'))
+ assert.equal(t.calls.length,0)
+ assert.equal(t.modals.length,1)
+ t.modals[0].success({confirm:true});await action
+ assert.deepEqual(t.calls.map(call=>call.args[0]),['/api/manager/exceptions/70/write-off'])
+})
 
 ;(async()=>{let failed=0;for(const t of tests){try{await t.run();console.log('PASS '+t.name)}catch(e){failed++;console.error('FAIL '+t.name+' '+e.stack)}}done();console.log('RESULT '+(tests.length-failed)+'/'+tests.length);if(failed)process.exitCode=1;else console.log('AQUAFLOW_SUITE_OK '+tests.length)})()

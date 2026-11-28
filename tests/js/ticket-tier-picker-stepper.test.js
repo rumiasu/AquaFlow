@@ -5,8 +5,8 @@ const event = (id, value) => ({ currentTarget: { dataset: { id, field: id, direc
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b }); return { promise, resolve, reject } }
 const flush = async () => { for (let i = 0; i < 15; i++) await Promise.resolve() }
 const route = 'miniapp-delivery/pages/station-mgmt/ticket-packages/index'
-const products = [{ id: 41, name: '同名水', spec: '18.9L', brand: '清泉', imageUrl: 'synthetic.jpg' },
-  { id: 42, name: '同名水', spec: '500ml', brand: '溪水' }]
+const products = [{ id: 41, category: 1, name: '同名水', spec: '18.9L', brand: '清泉', imageUrl: 'synthetic.jpg' },
+  { id: 42, category: 1, name: '同名水', spec: '16.8L', brand: '溪水' }]
 function fixture(options = {}) {
   const wx = createWx(), app = createApp({ globalData: { userInfo: { staffId: 7, stationId: 1, role: 'STATION_MANAGER' } } })
   const calls = { get: [], post: [], del: [], keyboard: 0, sheets: [] }
@@ -21,6 +21,12 @@ function fixture(options = {}) {
   return { page, wx, app, calls }
 }
 async function selected(options) { const t = fixture(options); await t.page.onPickProduct(event(41)); return t }
+test('ticket package picker only offers current returnable products', async () => {
+  const singles = { id:80, name:'一次性水', category:2, ticketEnabled:1 }
+  const t = fixture({ get: async () => ({data:[products[0],singles,{id:81,name:'饮水器',category:3}]}) })
+  await t.page.loadProducts(); assert.deepEqual(t.page.data.products.map(p=>p.id),[41])
+  await t.page.onPickProduct(event(80)); assert.notEqual(t.page.data.productId,'80')
+})
 function edit(page, qty = '10', price = '83.27') { page.onQtyChange(event('', qty)); page.onInput(event('price', price)) }
 function chooseSwitch(t, id, index) {
   t.page.requestProductSwitch(id)

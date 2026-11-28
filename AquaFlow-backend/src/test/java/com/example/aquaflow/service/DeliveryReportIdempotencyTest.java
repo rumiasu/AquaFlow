@@ -28,6 +28,42 @@ import static org.mockito.Mockito.*;
 class DeliveryReportIdempotencyTest {
     @AfterEach void clearIdentity() { AuthContext.clear(); }
 
+    @Test void partialCashGoesToFulfillingStationOnceEvenAfterTheOrderHasBeenPaid() {
+        Fixture f = new Fixture();
+        f.order.setDeliveryStationId(9L);
+        AuthContext.set(new AuthContext.AuthUser(20L, "staff", "DELIVERY", 9L));
+        f.order.setStatus(2);
+        f.order.setPaymentMethod(3);
+        when(f.tickets.getForUpdate(1L)).thenReturn(new TicketPaymentService.Split(1L, null, null, null, null,
+                null, new java.math.BigDecimal("36.00"), 2, null, "HELD"));
+        f.order.setTotalAmount(new java.math.BigDecimal("80.00"));
+        f.order.setPaymentStatus(1);
+        var first = f.partial("20.00");
+        assertEquals(9L, first.getStationId());
+        assertTrue(f.records.get(first.getId()).getStaffNote().contains("本单累计实收 ¥20.00，应收 ¥36.00"));
+        assertEquals(1, f.order.getPaymentStatus());
+        f.order.setPaymentStatus(2);
+        f.order.setStatus(3);
+        assertEquals(first.getId(), f.partial("20.00").getId());
+        verify(f.exceptions, times(1)).insert(any());
+        verify(f.orders, times(1)).appendSpecialNote(1L, "[配送异常] 部分收款待核实：本单累计实收 ¥20.00，应收 ¥36.00（上报人ID=20）");
+        verifyNoInteractions(f.barrelRecords, f.overs);
+    }
+
+    @Test void partialCashRequiresAnActiveCashOrderAndAnAmountStrictlyBelowTheDueAmount() {
+        Fixture f = new Fixture();
+        f.order.setStatus(2); f.order.setPaymentStatus(1); f.order.setPaymentMethod(2);
+        f.order.setTotalAmount(new java.math.BigDecimal("36.00"));
+        for (String value : List.of("0.00", "36.00", "36.01", "-1.00", "3.456", "abc")) {
+            assertThrows(BusinessException.class, () -> f.partial(value));
+        }
+        f.order.setPaymentMethod(1);
+        assertThrows(BusinessException.class, () -> f.partial("20.00"));
+        f.order.setPaymentMethod(2); f.order.setStatus(3);
+        assertThrows(BusinessException.class, () -> f.partial("20.00"));
+        verify(f.exceptions, never()).insert(any());
+    }
+
     @Test void timeoutRetryReturnsOriginalIdAndNeverDuplicatesTheExceptionNoteOrAlert() {
         Fixture f = new Fixture();
         var first = f.report("DR-original-001");
@@ -158,6 +194,7 @@ class DeliveryReportIdempotencyTest {
 
     static final class Fixture {
         final OrderMapper orders = mock(OrderMapper.class);
+        final TicketPaymentService tickets = mock(TicketPaymentService.class);
         final OrderBarrelExceptionMapper exceptions = mock(OrderBarrelExceptionMapper.class);
         final BarrelRecordMapper barrelRecords = mock(BarrelRecordMapper.class);
         final CaseHandlingMapper handlingActions = mock(CaseHandlingMapper.class);
@@ -171,6 +208,8 @@ class DeliveryReportIdempotencyTest {
         Fixture() {
             order.setId(1L); order.setCustomerId(7L); order.setStationId(8L); order.setDeliveryStaffId(20L);
             when(orders.getById(1L)).thenReturn(order); when(orders.getByIdForUpdate(1L)).thenReturn(order);
+            doCallRealMethod().when(tickets).project(any());
+            ReflectionTestUtils.setField(service, "ticketPayments", tickets);
             when(orders.appendSpecialNote(anyLong(), anyString())).thenReturn(1);
             when(orders.markBarrelException(anyLong(), anyString(), anyLong(), isNull(), isNull())).thenReturn(1);
             var ids = new AtomicLong(100);
@@ -192,6 +231,9 @@ class DeliveryReportIdempotencyTest {
         }
         OrderBarrelExceptionService.OrderBarrelExceptionDTO report(String key) {
             return service.recordDeliveryProblem(1L, "barrel_damaged", "补充说明", "现场说明", key);
+        }
+        OrderBarrelExceptionService.OrderBarrelExceptionDTO partial(String value) {
+            return service.recordDeliveryProblem(1L, "partial_cash", value, "现场收款待核实", "DR-PC-1-2000");
         }
     }
 }

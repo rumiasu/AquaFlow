@@ -3,6 +3,7 @@
     <text class="poster-title">商品海报</text>
     <button class="poster-back" bindtap="closePoster">返回</button>
   </view>
+  <picker wx:if="{{offerLabels.length > 1}}" class="poster-back" range="{{offerLabels}}" value="{{offerIndex}}" bindchange="selectOffer">海报档位　{{offerLabels[offerIndex]}}　⌄</picker>
   <view class="poster-paper"><canvas type="2d" id="poster" class="poster-canvas" aria-label="{{description}}"/></view>
   <text wx:if="{{message}}" class="poster-note" role="status">{{message}}</text>
   <button wx:if="{{canRetry}}" class="poster-action" bindtap="refreshPoster">重新生成</button>

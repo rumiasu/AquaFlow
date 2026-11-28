@@ -1,4 +1,4 @@
-.poster-panel { position:relative; box-sizing:border-box; width:100%; max-width:520px; max-height:100%; overflow-y:auto; margin:auto; padding:14px 18px max(18px,env(safe-area-inset-bottom)); border-radius:16px 16px 0 0; color:var(--spring-ink,#202c35); background:var(--spring-card,#fffefb); }
+.poster-panel { position:absolute; bottom:0; left:0; right:0; box-sizing:border-box; width:100%; max-width:520px; max-height:100%; overflow-y:auto; margin:auto; padding:14px 18px max(18px,env(safe-area-inset-bottom)); border-radius:16px 16px 0 0; color:var(--spring-ink,#202c35); background:var(--spring-card,#fffefb); }
 .poster-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
 .poster-title { font-size:19px; font-weight:600; }
 .poster-back,.poster-action { margin:0; border:0; border-radius:8px; min-height:44px; font-size:16px; font-weight:500; line-height:44px; padding:0 14px; }

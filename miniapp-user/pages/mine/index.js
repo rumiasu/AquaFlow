@@ -69,6 +69,8 @@ function assetsView(v, stationRequired = false) {
   }
 }
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
   data: {
     sceneImageUrl: uiScene.LOCAL,
@@ -98,6 +100,7 @@ Page({
   onAvatarError() { this.setData({ avatarFailed: true }) },
 
   onShow() {
+    appearance.show(this)
     uiScene.show(this, 'entryGraphicFailed')
     this._assetUnloaded = false
     const session = captureSession()
@@ -216,13 +219,14 @@ Page({
   },
 
   onUnload() {
+    appearance.hide(this)
     uiScene.hide(this)
     assetViewStation.suspend(this)
     this._assetUnloaded = true
     this._assetReadSeq = (this._assetReadSeq || 0) + 1
   },
 
-  onHide() { uiScene.hide(this); assetViewStation.suspend(this) },
+  onHide() { appearance.hide(this); uiScene.hide(this); assetViewStation.suspend(this) },
 
   onAssetStationChange(e) {
     if (assetViewStation.select(this, e.detail)) { this.setData({ assetsLoading: false }); return this.onRetryAssets() }

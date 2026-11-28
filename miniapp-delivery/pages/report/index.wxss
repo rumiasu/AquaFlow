@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 .container { background: var(--bg-color); min-height: 100vh; padding-bottom: 200rpx; }
 
 .section { background: var(--bg-card); margin: var(--spacing-md); border-radius: 12rpx; box-shadow: none; padding: var(--spacing-lg);
@@ -25,7 +26,7 @@
 }
 
 .footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg-card); padding: var(--spacing-lg) var(--spacing-md); padding-bottom: calc(var(--spacing-lg) + env(safe-area-inset-bottom)); box-shadow: 0 -4rpx 20rpx rgba(0,0,0,.06); }
-.btn-submit { width: 100%; background: var(--primary-color); color: #fff; border: none; border-radius: 12rpx; font-size: var(--font-lg); font-weight: 700; padding: var(--spacing-lg) 0; }
+.btn-submit { width: 100%; background: var(--primary-color); color: #fff; border: none; border-radius: 12rpx; font-size: var(--font-lg); font-weight: 600; padding: var(--spacing-lg) 0; }
 .btn-submit::after { border: none; }
 .btn-submit[disabled] { opacity: .5; }
 
@@ -38,7 +39,7 @@
   flex-wrap: wrap;
   gap: 12rpx;
 }
-.history-cat { font-size: var(--font-sm); color: var(--primary-color); background: var(--primary-bg); padding: 4rpx 16rpx; border-radius: 20rpx; }
+.history-cat { font-size: var(--font-sm); color:var(--spring-link); background: var(--primary-bg); padding: 4rpx 16rpx; border-radius: 20rpx; }
 .history-time { font-size: var(--font-sm); color: var(--text-secondary); }
 .empty { text-align: center; color: var(--text-secondary); font-size: var(--font-md); padding: var(--spacing-lg) 0; }
 .loading { text-align: center; color: var(--text-secondary); font-size: var(--font-md); padding: var(--spacing-lg) 0; }
@@ -92,3 +93,20 @@
 .lv2-report .history-meta { flex-wrap:wrap; gap:12rpx; }
 .lv2-report .content-input,.lv2-report .contact-input { width:100%; box-sizing:border-box; }
 .lv2-report .submit-notice { display:block; padding:24rpx; color:var(--text-regular); overflow-wrap:anywhere; }
+
+.lv2-report .lv2-form-head { padding-bottom:14px; border-bottom:1px solid var(--spring-line); }
+.lv2-report .form-card,.lv2-report > .section { background:var(--spring-card); border:1px solid var(--spring-line); border-radius:4px; }
+.lv2-report .content-input { background:var(--spring-soft); border:1px solid var(--spring-line); border-radius:4px; color:var(--spring-ink); }
+.lv2-report .contact-input { border:1px solid var(--spring-line); border-radius:4px; color:var(--spring-ink); background:var(--spring-card); }
+.lv2-report .footer { background:var(--spring-card); border-color:var(--spring-line); }
+.lv2-report .draft-notice { color:var(--spring-warn); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .form-card { border: none; box-shadow: none; border-radius: 8px; background: var(--spring-card); }
+.approved-ui .category-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.approved-ui .category-list .af-choice { width: auto; min-width: 0; }
+.approved-ui .category-list .af-choice__face { min-width: 0; min-height: 44px; justify-content: space-between; text-align: left; }
+.approved-ui .content-input, .approved-ui .contact-input { border: 1px solid var(--spring-line); border-radius: 7px; box-sizing: border-box; }
+.approved-ui .approved-report-history { margin-top: 12px; padding: 10px 12px; border-top: 1px solid var(--spring-line); border-radius: 0; }
+.approved-ui .approved-report-history .history-item { display: flex; gap: 8px; align-items: flex-start; background: var(--spring-card); border: 1px solid var(--spring-line); padding: 10px; border-radius: 8px; }
+.approved-ui .approved-report-history .history-meta { margin-top: 4px; }

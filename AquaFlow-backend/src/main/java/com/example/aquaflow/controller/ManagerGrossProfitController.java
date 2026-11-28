@@ -259,7 +259,7 @@ public class ManagerGrossProfitController {
         data.put("totalRevenue", revenueAll);
         data.put("incomeBasisNote", "含尚未收款的订单水费、服务费与已收票款，不等于到账现金。");
         // 日期范围沿用既有口径；购票与兑水成本的逐批对应不由日期或商品数量推定。
-        data.put("periodBasisNote", "订单按下单日，购票按收款日；水票收款与兑水成本可能跨期。");
+        data.put("periodBasisNote", "订单按下单日，购票按原入账日扣除该批已退票款。兑水成本可能跨期。");
         boolean costComplete = missingCostKinds == 0;
         data.put("totalCost", costComplete ? totalCost : null);
         data.put("costComplete", costComplete);
@@ -287,8 +287,11 @@ public class ManagerGrossProfitController {
         BigDecimal floorFee = fees == null ? BigDecimal.ZERO : dec(fees.get("floorFee"));
         BigDecimal wage = wageRow == null ? BigDecimal.ZERO : dec(wageRow.get("wage"));
         boolean hasTicketOrders = fees != null && dec(fees.get("ticketOrderCount")).signum() > 0;
-        boolean profitComparable = !hasTicketReceipts && !hasTicketOrders;
-        String unavailableReason = !profitComparable ? TICKET_PROFIT_NOTE
+        boolean ticketReceiptDateUnknown = grossProfitMapper.hasRefundedTicketWithUnknownReceiptDate(
+                stationId, start.atStartOfDay(), end.plusDays(1).atStartOfDay()) > 0;
+        boolean profitComparable = !hasTicketReceipts && !hasTicketOrders && !ticketReceiptDateUnknown;
+        String unavailableReason = ticketReceiptDateUnknown ? "部分已退购票记录的原收款日期待核对，利润暂不显示。"
+                : !profitComparable ? TICKET_PROFIT_NOTE
                 : !costComplete ? "本期成本不全，利润暂不显示。" : null;
         boolean showProfit = costComplete && profitComparable;
         if (!showProfit) {
@@ -317,6 +320,7 @@ public class ManagerGrossProfitController {
         data.put("totalIncome", totalIncome);
         data.put("orderIncome", orderIncome);
         data.put("profitComparable", profitComparable);
+        data.put("ticketReceiptDateUnknown", ticketReceiptDateUnknown);
         data.put("profitUnavailableReason", unavailableReason);
         data.put("totalProfit", showProfit ? revenueAll.subtract(totalCost) : null);
         data.put("wage", wage);

@@ -23,3 +23,5 @@
   color: var(--text-secondary);
   font-size: 28rpx;
 }
+
+@media (prefers-reduced-motion:reduce) { .spinner { animation:none; } }

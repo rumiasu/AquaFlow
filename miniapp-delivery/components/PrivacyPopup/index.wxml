@@ -1,4 +1,4 @@
-<view class="privacy-mask" wx:if="{{show}}" catchtouchmove="preventMove">
+<view class="privacy-mask {{appearance === 'dark' ? 'privacy-night' : ''}}" wx:if="{{show}}" catchtouchmove="preventMove">
   <view class="privacy-popup">
     <view class="privacy-title">用户隐私保护提示</view>
     <view class="privacy-content">

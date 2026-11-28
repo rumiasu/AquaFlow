@@ -1,12 +1,18 @@
 const { setFromOrder, getQuickOrder } = require('../../api/template')
 const { createPayment } = require('../../api/order')
 const { getOrderDetail } = require('../../api/order')
+const { getProductDetail } = require('../../api/product')
 const { stationStorage } = require('../../utils/storage')
 const { getCustomerId, captureSession, isCurrentSession } = require('../../utils/token')
 const { notifyPayResult } = require('../../utils/pay')
 const { errorText, money } = require('./visual')
+const { itemUnit } = require('../../utils/order-item-view')
+
+const appearance = require('../../utils/spring-appearance')
 
 Page({
+  onHide() { appearance.hide(this) },
+  onShow() { appearance.show(this) },
   data: {
     orderId: '',
     stationId: null,
@@ -35,9 +41,11 @@ Page({
     // 为什么拆成 heroTitle/heroDesc 而不复用一个字符串：wxml 要按"有没有"分别控制渲染。
     heroTitle: '',             // order.statusText
     heroDesc: '',              // order.payHint
-    heroTone: 'ok',            // 'ok' | 'warn'，只由后端状态编码选配色
+    heroTone: 'warn',          // ok 已付，delivery 等待到门付款，warn 需核对
     statusText: '',
     payStateText: '',
+    orderProducts: [],
+    deliveryProgress: null,
     amountText: ''             // 预格式化金额，wxml 里不做算术
   },
 
@@ -56,7 +64,7 @@ Page({
     }
   },
 
-  onUnload() { this._destroyed = true; this._readSeq = (this._readSeq || 0) + 1 },
+  onUnload() { appearance.hide(this); this._destroyed = true; this._readSeq = (this._readSeq || 0) + 1 },
 
   /** 重试查一次（契约 A3：加载失败要有能做的下一步，而不是显示一个假成功） */
   onReload() {
@@ -84,7 +92,7 @@ Page({
         return
       }
       this.applyOrderFacts(order)
-
+      void this.loadProductPhotos(order, current)
     } catch (e) {
       if (!current()) return
       console.warn('loadOrderStatus error:', e)
@@ -97,6 +105,33 @@ Page({
         this.setData({ loadState: 'failed', canRepay: false, loadErrorText: '登录状态已变化，请到订单列表重新核对。' })
       }
     }
+  },
+
+  async loadProductPhotos(order, current) {
+    const pending = this.data.orderProducts.filter(item => item.productId && !item.imageUrl)
+    const ids = [...new Set(pending.map(item => item.productId))]
+    const photos = new Map(await Promise.all(ids.map(async id => {
+      try {
+        const res = await getProductDetail(id, order.stationId || this.data.stationId)
+        return [id, res && res.data]
+      } catch (e) {
+        return [id, null]
+      }
+    })))
+    if (!current() || !ids.length) return
+    this.setData({ orderProducts: this.data.orderProducts.map(item => {
+      const product = photos.get(item.productId)
+      if (!product || String(product.id) !== item.productId) return item
+      if (item.spec && product.spec && item.spec !== product.spec) return item
+      if (item.brand && product.brand && item.brand !== product.brand) return item
+      return { ...item, imageUrl: product.imageUrl || '', unit: item.unit === '件' ? itemUnit(product) : item.unit }
+    }) })
+  },
+
+  onProductPhotoError(event) {
+    const { key, src } = event.currentTarget.dataset
+    this.setData({ orderProducts: this.data.orderProducts.map(item =>
+      item.key === key && item.imageUrl === src ? { ...item, imageUrl: '' } : item) })
   },
 
   /**
@@ -126,14 +161,31 @@ Page({
     const heroTitle = statusText
     // 付款说明：后端没给 payHint 时，退到后端给的支付状态文案（同样是后端字段）。
     const heroDesc = payHint || order.payStateText || ''
-    // 配色（不是文案）：已取消 / 退款类 / 支付被取消 = 需要客户留意，其余用常态色。
-    const heroTone = payState === 'PAID' && order.status !== 5 ? 'ok' : 'warn'
+    // 2026-11-18：已成立的货到付款单在等水，原来的警告图标容易让人以为要重新下单。
+    const status = Number(order.status)
+    const cashOnArrival = [1, 2].includes(status) && !!statusText && order.needCollect === true
+      && ['PENDING', 'UNPAID'].includes(payState) && money(amount) !== '待核实' && Number(amount) > 0
+    const heroTone = cashOnArrival ? 'delivery' : (payState === 'PAID' && [1, 2, 3, 4].includes(status) ? 'ok' : 'warn')
+    const deliveryProgress = [1, 2, 3, 4].includes(status) && !['REFUNDED', 'CANCELLED'].includes(payState)
+      ? Math.min(status, 3) : null
+    const orderProducts = (Array.isArray(order.items) ? order.items : []).filter(Boolean).map((item, index) => ({
+      key: item.id == null ? `row-${index}` : String(item.id),
+      productId: item.productId == null ? '' : String(item.productId),
+      name: item.productNameSnapshot || item.productName || item.waterTypeName,
+      brand: item.brandSnapshot || '',
+      spec: item.specSnapshot || item.productSpec || item.waterTypeSpec || '',
+      quantity: item.quantity,
+      unit: itemUnit(item),
+      imageUrl: item.imageUrl || ''
+    })).filter(item => item.name)
 
     this.setData({
       loadState: 'ok',
+      stationId: order.stationId || this.data.stationId,
+      deliveryDeadlineText: order.deliveryDeadlineText || '',
       paymentStatus: order.paymentStatus == null ? null : Number(order.paymentStatus),
       orderAmount: order.totalAmount != null ? order.totalAmount : order.amount,
-      amountLabel: isTicket ? '其他费用合计' : '本单金额',
+      amountLabel: cashOnArrival ? '送到付' : (isTicket ? '其他费用合计' : '本单金额'),
       orderPaymentMethod: order.paymentMethod == null ? null : Number(order.paymentMethod),
       ticketFeePaymentMethod: order.ticketFeePaymentMethod,
       canRepay: order.canRepay === true,
@@ -141,6 +193,8 @@ Page({
       payHint,
       statusText,
       payStateText: order.payStateText || '',
+      orderProducts,
+      deliveryProgress,
       // 金额只做格式化，口径仍是后端总额（前端不参与任何金额计算）。
       amountText: money(amount) === '待核实' ? '金额待核实' : '¥' + money(amount),
       heroTitle,

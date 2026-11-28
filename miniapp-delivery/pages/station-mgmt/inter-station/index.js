@@ -33,6 +33,8 @@ const { referenceText } = require('../../../utils/display-message')
 const aftercareFocus = actor => 'aftercare-order:' + actor
 const exactMoney = value => (typeof value === 'string' || typeof value === 'number') && /^\d+(?:\.\d{1,2})?$/.test(String(value)) && Number(value) <= 99999999.99
 
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   data: {
     settlementView: 'ledger', loading: true,
@@ -50,6 +52,7 @@ Page({
 
   onSettlementView(e) { const view = e.currentTarget.dataset.view; if (['ledger', 'aftercare'].includes(view)) this.setData({ settlementView: view }) },
   onShow() {
+    appearance.show(this)
     const app = getApp()
     if (!app.canAccessStationBusiness()) {
       app.routeByRole(true)
@@ -286,8 +289,8 @@ Page({
     const now = this.aftercareSession()
     return !this._aftercareHidden && snapshot && now && snapshot.app === now.app && snapshot.identity === now.identity && snapshot.epoch === now.epoch
   },
-  onHide() { this._aftercareHidden = true; this._aftercareEpoch = (this._aftercareEpoch || 0) + 1; this._aftercareSeq = (this._aftercareSeq || 0) + 1; this._ledgerSeq = (this._ledgerSeq || 0) + 1 },
-  onUnload() { this.onHide() },
+  onHide() { appearance.hide(this); this._aftercareHidden = true; this._aftercareEpoch = (this._aftercareEpoch || 0) + 1; this._aftercareSeq = (this._aftercareSeq || 0) + 1; this._ledgerSeq = (this._ledgerSeq || 0) + 1 },
+  onUnload() { appearance.hide(this); this.onHide() },
   restoreAftercare() {
     const snapshot = this.aftercareSession()
     this.setData({ aftercareSelected: null, aftercareBusy: false, aftercareReady: false, aftercareItems: [], aftercareOrderId: null })

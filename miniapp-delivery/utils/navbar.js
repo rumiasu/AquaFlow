@@ -32,7 +32,7 @@ function navMetrics() {
   // 标题最多四个汉字，左侧状态与标题、右侧微信胶囊分别留出真实边界。
   const navTitleRight = Math.max(12, windowWidth - capsuleLeft + 8)
   const navTitleLeft = Math.min(windowWidth / 2, capsuleLeft - 48)
-  const navLeftMax = Math.max(0, navTitleLeft - 64)
+  const navLeftMax = Math.max(0, navTitleLeft - 56)
   return { statusBarHeight, navBarHeight: Math.max(40, navBarHeight), navTitleRight, navTitleLeft, navLeftMax }
 }
 

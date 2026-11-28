@@ -1,3 +1,6 @@
+@import "../../../styles/commercial-review.wxss";
+@import "../../../styles/commercial-fee-form.wxss";
+@import "../station-atlas.wxss";
 @import "../../../styles/setup-module-tasks.wxss";
 /* 配送计费配置（v36+）：沿用站内其它管理页的卡片 + 选项样式约定 */
 .container {
@@ -5,7 +8,7 @@
 }
 
 .card {
-  background: #fff;
+  background: var(--spring-card);
   border-radius: 16rpx;
   padding: 24rpx;
   margin: 0 0 24rpx;
@@ -162,18 +165,18 @@
 /* 2026-10-25：四段仍在单页统一保存；导航/选项只改变定位和可见说明，不能清除未保存输入。 */
 .container { padding-bottom:calc(104px + env(safe-area-inset-bottom)); }
 .fee-section-nav { position:sticky; top:0; z-index:30; display:flex; gap:4px; padding:8px 0; margin-bottom:16rpx; background:var(--bg-color); }
-.fee-nav-item { flex:1; min-width:0; min-height:44px; margin:0; padding:8px 2px; font-size:13px; line-height:1.4; display:flex; align-items:center; justify-content:center; color:var(--text-regular); background:#fff; border:1rpx solid var(--border-color); border-radius:8rpx; }
-.fee-nav-item.active { color:var(--primary-color); background:var(--primary-bg); border-color:var(--primary-color); font-weight:600; }
+.fee-nav-item { flex:1; min-width:0; min-height:44px; margin:0; padding:8px 2px; font-size:13px; line-height:1.4; display:flex; align-items:center; justify-content:center; color:var(--text-regular); background:var(--spring-card); border:1rpx solid var(--border-color); border-radius:8rpx; }
+.fee-nav-item.active { color:var(--spring-link); background:var(--primary-bg); border-color:var(--primary-color); font-weight:600; }
 .fee-nav-item::after,.setup-summary::after { border:0; }
 .setup-card { padding:12rpx 20rpx; }
 .setup-summary { display:flex; align-items:center; justify-content:space-between; gap:12rpx; margin:0; padding:8rpx 0; min-height:44px; background:transparent; color:var(--text-primary); text-align:left; font-size:14px; line-height:1.5; }
-.setup-summary text:last-child { flex-shrink:0; color:var(--primary-color); }
+.setup-summary text:last-child { flex-shrink:0; color:var(--spring-link); }
 .setup-required { display:block; margin-bottom:8rpx; color:var(--text-regular); font-size:13px; line-height:1.6; }
 .options { flex-direction:row; flex-wrap:nowrap; gap:8rpx; margin-top:8rpx; }
 .option { flex:1; min-width:0; min-height:44px; padding:12rpx 4rpx; margin:0; display:flex; align-items:center; justify-content:center; }
 .option-name { font-size:14px; line-height:1.5; text-align:center; }
 .selected-mode-desc { font-size:13px; line-height:1.6; margin-top:12rpx; }
-.fee-save-bar { position:fixed; left:0; right:0; z-index:40; padding:12px 24rpx calc(12px + env(safe-area-inset-bottom)); background:#fff; border-top:1rpx solid var(--border-color); }
+.fee-save-bar { position:fixed; left:0; right:0; z-index:40; padding:12px 24rpx calc(12px + env(safe-area-inset-bottom)); background:var(--spring-card,#fff); border-top:1rpx solid var(--border-color); }
 .fee-save-bar.keyboard-open { padding-bottom:12px; }
 .fee-save-bar .btn-primary { margin:0; width:100%; }
 .fee-field-error { display:block; margin-top:8rpx; font-size:13px; line-height:1.6; color:var(--error-color); }
@@ -181,7 +184,7 @@
 .fee-options-locked {opacity:.55;}
 
 /* 单页四段保留统一保存；顶部只作规则核对与锚点，不代表额外的上线门槛。 */
-.fee-rules-card { margin:16rpx 0 20rpx; padding:20rpx; border:1rpx solid var(--border-color); border-left:4rpx solid var(--primary-color); border-radius:12rpx; background:#fff; }
+.fee-rules-card { margin:16rpx 0 20rpx; padding:20rpx; border:1rpx solid var(--border-color); border-left:4rpx solid var(--primary-color); border-radius:12rpx; background:var(--spring-card); }
 .fee-rules-heading,.fee-rule-summary-head { display:flex; align-items:center; justify-content:space-between; gap:12rpx; }
 .fee-rules-title { font-size:30rpx; font-weight:600; color:var(--text-primary); }
 .fee-rules-badge,.fee-rule-summary-state { flex-shrink:0; font-size:24rpx; line-height:1.5; color:var(--text-regular); }
@@ -192,22 +195,22 @@
 .fee-rule-summary::after { border:0; }
 .fee-rule-summary-title { min-width:0; font-size:27rpx; font-weight:600; color:var(--text-primary); }
 .fee-rule-summary-copy { display:block; margin-top:6rpx; font-size:25rpx; line-height:1.55; color:var(--text-regular); overflow-wrap:anywhere; }
-.fee-rule-summary-link { display:block; margin-top:6rpx; text-align:right; font-size:24rpx; color:var(--primary-color); }
-.fee-rule-toggle,.fee-section-toggle { width:auto; min-height:40px; height:auto; margin:8rpx 0 0; padding:8rpx 12rpx; color:var(--primary-color); background:transparent; font-size:13px; line-height:1.4; }
+.fee-rule-summary-link { display:block; margin-top:6rpx; text-align:right; font-size:24rpx; color:var(--spring-link); }
+.fee-rule-toggle,.fee-section-toggle { width:auto; min-height:40px; height:auto; margin:8rpx 0 0; padding:8rpx 12rpx; color:var(--spring-link); background:transparent; font-size:13px; line-height:1.4; }
 .fee-rule-toggle::after,.fee-section-toggle::after { border:0; }
 .fee-rule-toggle { display:block; padding-left:0; padding-right:0; }
 .fee-section-toggle { margin-left:auto; }
 .fee-editor-fields { padding-top:4rpx; }
 .fee-section-heading { gap:10rpx; }
-.fee-section-number { flex:none; width:42rpx; height:42rpx; line-height:42rpx; text-align:center; border-radius:50%; color:var(--primary-color); background:var(--primary-bg); font-size:22rpx; font-weight:600; }
+.fee-section-number { flex:none; width:42rpx; height:42rpx; line-height:42rpx; text-align:center; border-radius:50%; color:var(--spring-link); background:var(--primary-bg); font-size:22rpx; font-weight:600; }
 .fee-choice-row { display:flex; gap:8rpx; margin:8rpx 0 12rpx; }
 .fee-choice { flex:1; min-width:0; min-height:44px; height:auto; margin:0; padding:10rpx 8rpx; box-sizing:border-box; white-space:normal; line-height:1.45; font-size:25rpx; color:var(--text-regular); background:var(--bg-gray); border:1rpx solid var(--border-color); border-radius:8rpx; }
 .fee-choice::after { border:0; }
-.fee-choice.active { color:var(--primary-color); background:var(--primary-bg); border-color:var(--primary-color); font-weight:600; }
+.fee-choice.active { color:var(--spring-link); background:var(--primary-bg); border-color:var(--primary-color); font-weight:600; }
 .fee-inline-help { display:block; margin:12rpx 0 4rpx; color:var(--text-regular); font-size:24rpx; line-height:1.6; }
 
 /* 2026-10-26：四项教程直接属于上线准备；编辑状态随标题排布，数值与不限同一行。 */
-.fee-setup-card { margin:16rpx 0 20rpx; padding:20rpx; border:1rpx solid var(--border-color); border-left:4rpx solid var(--primary-color); border-radius:12rpx; background:#fff; }
+.fee-setup-card { margin:16rpx 0 20rpx; padding:20rpx; border:1rpx solid var(--border-color); border-left:4rpx solid var(--primary-color); border-radius:12rpx; background:var(--spring-card,#fff); }
 .fee-rule-summary-head { align-items:baseline; flex-wrap:wrap; gap:6rpx 12rpx; }
 .fee-rule-summary-title { flex:1; }
 .fee-rule-summary-state { margin-left:auto; font-size:22rpx; }
@@ -221,7 +224,7 @@
 .fee-unlimited { flex:none; width:auto; min-height:44px; padding:8rpx 12rpx; display:flex; align-items:center; gap:8rpx; font-size:24rpx; }
 .fee-checkbox { flex:none; width:28rpx; height:28rpx; line-height:28rpx; border:1rpx solid currentColor; border-radius:4rpx; text-align:center; }
 .fee-threshold-note,.fee-draft-note { display:block; margin-top:10rpx; font-size:24rpx; line-height:1.6; color:var(--text-regular); }
-.fee-next { width:100%; margin:24rpx 0 0; min-height:44px; height:auto; padding:16rpx; background:var(--primary-bg); color:var(--primary-color); font-size:27rpx; line-height:1.5; border-radius:10rpx; }
+.fee-next { width:100%; margin:24rpx 0 0; min-height:44px; height:auto; padding:16rpx; background:var(--primary-bg); color:var(--spring-link); font-size:27rpx; line-height:1.5; border-radius:10rpx; }
 .fee-next::after,.fee-exit::after { border:0; }
 .fee-save-actions { display:flex; align-items:center; gap:16rpx; }
 .fee-save-actions .btn-primary { flex:1; width:0; min-width:0; }
@@ -231,7 +234,7 @@
 button:not(.af-action):not(.af-choice):not(.af-entry) { min-height:44px; height:auto; line-height:1.45; white-space:normal; box-sizing:border-box; }
 .btn-primary,.primary-button,.btn-confirm { min-height:48px; }
 
-.fee-rule-summary { display:block; width:100%; box-sizing:border-box; margin:0; padding:12px 0; border:0; border-bottom:1px solid #e2e8f0; background:transparent; text-align:left; }
+.fee-rule-summary { display:block; width:100%; box-sizing:border-box; margin:0; padding:12px 0; border:0; border-bottom:1px solid var(--spring-line); background:transparent; text-align:left; }
 .fee-rule-summary-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; }
 .fee-rule-summary-title { font-size:15px; }
 .fee-rule-summary-state,.fee-rule-summary-copy,.fee-rule-summary-guide,.fee-rules-note,.fee-threshold-note,.option-desc { font-size:14px; line-height:1.6; }
@@ -283,3 +286,25 @@ button.af-entry::after { border:0; }
 .fee-section-heading { flex-wrap:wrap; gap:16rpx; }
 .fee-field-error { color:var(--error-color); font-size:26rpx; line-height:1.65; }
 .fee-save-actions { padding-bottom:calc(24rpx + env(safe-area-inset-bottom)); }
+
+.fee-quick-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8rpx; margin: 0 0 16rpx; color: var(--af-muted); font-size: 26rpx; }
+.fee-quick-intro .fee-quick-advanced { flex: none; }
+.fee-quick-section .fee-section-heading { min-height: auto; }
+.fee-quick-section .fee-editor-fields { margin-top: 10rpx; }
+.fee-quick-summary { margin: 0 0 18rpx; padding: 20rpx 24rpx; border: 1rpx solid var(--af-border); border-radius: 16rpx; background: var(--af-soft); }
+.fee-quick-summary-title, .fee-quick-summary-copy, .fee-quick-summary-note { display: block; line-height: 1.55; }
+.fee-quick-summary-title { font-size: 24rpx; color: var(--af-strong); }
+.fee-quick-summary-copy { margin-top: 4rpx; font-size: 28rpx; font-weight: 600; color: var(--af-ink); }
+.fee-quick-summary-note { margin-top: 8rpx; font-size: 24rpx; color: var(--af-muted); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .fee-setup-card { background: var(--spring-soft); }
+.approved-ui .fee-rule-summary { border-radius: 7px; margin-top: 6px; }
+.approved-ui .fee-section-nav { display: flex; gap: 4px; background: var(--spring-card); border-radius: 7px; }
+.approved-ui .fee-section-nav .af-choice__face { font-size: 12px; padding: 4px; }
+
+/* The number, title and status are siblings; keep the marker in normal flow. */
+.approved-ui .fee-rule-summary-head { display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 8px; justify-content:start; }
+.approved-ui .s-fee-marker { position:static; width:26px; height:26px; }
+.approved-ui .fee-rule-summary-title { min-width:0; overflow-wrap:anywhere; }
+.approved-ui .fee-rule-summary-state { grid-column:2; justify-self:start; margin-left:0; }

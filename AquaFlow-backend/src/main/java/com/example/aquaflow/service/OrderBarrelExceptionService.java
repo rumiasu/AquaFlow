@@ -329,6 +329,12 @@ public interface OrderBarrelExceptionService {
         private boolean canReturnEmpty;
         private boolean canVerifyReturn;
         private String handlingHint;
+        private String entryActionText;
+        public String getEntryActionText() { return entryActionText; }
+        public void setEntryActionText(String value) { entryActionText = value; }
+        private Long currentOwed;
+        public Long getCurrentOwed() { return currentOwed; }
+        public void setCurrentOwed(Long value) { currentOwed = value; }
         public boolean isCanReturnEmpty() { return canReturnEmpty; }
         public void setCanReturnEmpty(boolean value) { canReturnEmpty = value; }
         public boolean isCanVerifyReturn() { return canVerifyReturn; }

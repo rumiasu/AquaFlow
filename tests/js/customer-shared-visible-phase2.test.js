@@ -215,6 +215,13 @@ test('order payment capability stays backend-driven and button taps retain their
   t.p.onPayNow(); t.p.onReorder(); assert.deepStrictEqual(t.events.map(e => e.name), ['pay', 'reorder'])
   t.p.onOrderTap(); assert.equal(t.wx.__calls.nav[0].url, '/pages/order/detail?id=81'); assert.equal(t.calls.length, 0)
 })
+test('past deliveries and cancellations have the reorder action in the real order card', () => {
+  const t = component('OrderCard')
+  for (const status of [1, 2, 3, 4, 5]) {
+    t.p.setProps({ order: orderRow({ status, canCancel: false, canRepay: false }) })
+    assert.equal(t.nodes().some(node => node.attrs.catchtap === 'onReorder'), [3, 4, 5].includes(status))
+  }
+})
 test('empty, loading and icon components retain natural copy, hide contract and safe icon fallback', () => {
   const empty = component('Empty'); assert(empty.text().includes('暂无数据'))
   const long = '暂无与你关联的记录 <原文> '.repeat(25); empty.p.setProps({ text: long }); assert(empty.text().includes(long.trim()))

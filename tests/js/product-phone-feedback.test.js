@@ -103,16 +103,19 @@ test('late native close after an account switch cannot save the old form under t
   assert.equal(f.p.data.showEdit, false); assert.equal(f.p.data.productEditorResume, false)
   assert.equal(f.p.data.editForm.name, undefined)
 })
-test('one native container owns both tasks and preserves the original two-page stack on first Back', () => {
+test('one native container owns inventory, editor and gallery and preserves the page stack on first Back', () => {
   const root = tree(), containers = find(root, n => n.tag === 'page-container')
   assert.equal(containers.length, 1)
   const node = containers[0].node
-  assert.equal(node.attrs.show, '{{showEdit || showInventory || showRecords}}'); assert(!('wx:if' in node.attrs))
+  assert.equal(node.attrs.show, '{{showEdit || showInventory || showRecords || quickPrice || showPresetPicker || !!archivePhoto}}'); assert(!('wx:if' in node.attrs))
   assert.equal(node.attrs['close-on-slide-down'], '{{false}}')
   const f = pageFixture('product'), stack = ['pages/home/index', 'pages/station-mgmt/products/index']
   f.p.openAdd()
   // Model the documented host rule: Back closes a visible container; a subsequent Back pops a page.
-  const back = () => { if (f.p.data.showEdit) f.p[node.attrs.bindbeforeleave](); else stack.pop() }
+  const back = () => { if (f.p.data.showEdit || f.p.data.showPresetPicker || f.p.data.archivePhoto) f.p[node.attrs.bindbeforeleave](); else stack.pop() }
+  f.p.setData({ showPresetPicker: true, archivePhoto: { photos: [] } })
+  back(); assert.equal(f.p.data.archivePhoto, null); assert.equal(f.p.data.showPresetPicker, true); assert.equal(stack.length, 2)
+  back(); assert.equal(f.p.data.showPresetPicker, false); assert.equal(f.p.data.showEdit, true); assert.equal(stack.length, 2)
   back(); assert.equal(f.p.data.showEdit, false); assert.equal(stack.length, 2)
   assert.equal(f.p.data.productEditorResume, true); assert.equal(f.routes.length, 0)
   back(); assert.equal(stack.length, 1)
@@ -128,7 +131,7 @@ test('close button and dismiss area stay outside scroll handling; touching the f
   }
   const sheet = button.ancestors.find(n => cls(n, 'product-edit-modal'))
   assert.equal(sheet.attrs.catchtap, 'stopPropagation')
-  assert(find(root, n => cls(n, 'product-editor-dismiss-area')).every(({ node, ancestors }) => ['closeEdit', 'closeInventory'].includes(node.attrs.bindtap) && !ancestors.includes(sheet)))
+  assert(find(root, n => cls(n, 'product-editor-dismiss-area')).every(({ node, ancestors }) => ['closeEdit', 'closeInventory', 'closeProductPanel'].includes(node.attrs.bindtap) && !ancestors.includes(sheet)))
   const picker = find(root, n => cls(n, 'product-preset-mask'))[0]
   assert(picker.ancestors.some(n => n.tag === 'page-container'), 'gallery must share the native layer rather than sit behind it')
 })

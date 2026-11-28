@@ -40,7 +40,7 @@ class HistoricalAssetClaimAppendTest {
     private static BigDecimal n(String s) { return new BigDecimal(s); }
     @BeforeEach void setup() {
         factory=Validation.buildDefaultValidatorFactory();
-        service=new HistoricalAssetClaimService(claims,bindings,stations,products,inventories,barrels,
+        service=new HistoricalAssetClaimService(claims,bindings,stations,mock(CustomerMapper.class),products,inventories,barrels,
             adjustments,factory.getValidator(),mock(ProductImageResolver.class),transactions);
         when(transactions.getTransaction(any())).thenAnswer(call -> mock(org.springframework.transaction.TransactionStatus.class));
         customer();when(claims.lockCustomer(7L)).thenReturn(7L);

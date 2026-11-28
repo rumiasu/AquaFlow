@@ -57,6 +57,26 @@ test('missing snapshot or stale context cannot navigate; stale modal callbacks a
   t.calls.modal[0].success({ confirm: true }); assert.strictEqual(t.calls.choose.length, 0)
   t.page.onNavigateOrder(event(5)); assert.strictEqual(t.calls.open.length, 0)
 })
+test('map failures offer the original address; cancel and stale callbacks do not expose it', async () => {
+  const { page, app, wx, calls } = await fixture()
+  const copied = []
+  wx.setClipboardData = options => copied.push(options.data)
+  page.onNavigateOrder(event(5))
+  calls.open[0].fail({ errMsg: 'openLocation:fail denied' })
+  assert.strictEqual(calls.modal[0].confirmText, '复制地址')
+  calls.modal[0].success({ confirm: true })
+  assert.deepStrictEqual(copied, ['下单地址'])
+
+  page.onNavigateOrder(event(9))
+  calls.modal[1].success({ confirm: true })
+  calls.choose[0].fail({ errMsg: 'chooseLocation:fail cancel' })
+  assert.strictEqual(calls.modal.length, 2)
+  calls.choose[0].fail({ errMsg: 'chooseLocation:fail denied' })
+  assert.strictEqual(calls.modal[2].content, '无坐标地址')
+  app._loginGeneration++
+  calls.modal[2].success({ confirm: true })
+  assert.deepStrictEqual(copied, ['下单地址'])
+})
 test('WXML uses the snapshot projection, exposes source badge and catchtap navigation', () => {
   const w = fs.readFileSync(path.join(ROOT, 'miniapp-delivery/pages/home/index.wxml'), 'utf8')
   assert.ok(!w.includes('item.addressDetail || item.addressSnapshot'))

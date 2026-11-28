@@ -33,22 +33,26 @@ test('workbench remains reachable from manager home and Mine even without pendin
 test('collapsed todo discloses the original first item and expands all original amounts without summing facts',()=>{
  const {page}=cp(),items=[{key:'overdueReceivable',label:'合成应收',count:2,amountText:'123.45',hasCount:true},{key:'returnRefund',label:'合成退款',count:3,amountText:'0.00',hasCount:true}];page.setData({todo:{items},todoError:'合成未核对'});const before=JSON.stringify(page.data.todo)
  let nodes=view(ct,page);assert.equal(has(nodes,'todo-item').length,0);assert(nodes.some(n=>n.text==='合成应收'));assert(nodes.some(n=>n.text==='合成未核对'));assert(nodes.some(n=>n.attrs.bindtap==='onRetryTodo'))
- page.onToggleV2Todo();nodes=view(ct,page);assert.equal(has(nodes,'todo-item').length,2);assert(nodes.some(n=>n.text==='¥123.45'));assert(nodes.some(n=>n.text==='¥0.00'));assert.equal(JSON.stringify(page.data.todo),before)
+ page.onToggleV2Todo();nodes=view(ct,page);assert.equal(nodes.filter(n=>n.attrs.bindtap==='onTodoTap').length,2);assert(nodes.some(n=>n.text==='¥123.45'));assert(nodes.some(n=>n.text==='¥0.00'));assert.equal(JSON.stringify(page.data.todo),before)
 })
 test('queue selection distinguishes unread counts, loading and confirmed zero',()=>{
- const {page}=cp();page.setData({sectionRead:{}});assert(has(view(ct,page),'tab-count').every(n=>n.text==='—'));page.setData({queuesLoading:true});assert(has(view(ct,page),'tab-count').every(n=>n.text==='…'));page.setData({queuesLoading:false,sectionRead:ready});assert(has(view(ct,page),'tab-count').every(n=>n.text==='0'))
+ const {page}=cp(),counts=()=>has(view(ct,page),'tab-count').map(n=>n.text)
+ page.setData({sectionRead:{}});assert(counts().every(text=>text==='—'))
+ page.setData({queuesLoading:true});assert(counts().every(text=>text==='…'))
+ page.setData({queuesLoading:false,sectionRead:ready,enterpriseApprovalCount:null});assert.deepEqual(counts(),['0','—','0','0'])
+ page.setData({enterpriseApprovalCount:0,assetClaimApprovalCount:0});assert(counts().every(text=>text==='0'))
 })
 test('scene and empty illustration failures preserve verified empty text and the workbench entry',()=>{
  const {page}=cp();page.onV2SceneError();page.onV2EmptyImageError();const nodes=view(ct,page);assert(!nodes.some(n=>n.attrs.src==='/assets/ui/scene-station-delivery.webp'));assert(!nodes.some(n=>n.attrs.src==='/assets/ui/empty-order.webp'));assert.equal(nodes.filter(n=>n.attrs.bindtap==='onGoStationMgmt').length,1);assert(nodes.some(n=>n.text==='暂无待分配/转单订单'))
  page.setData({sectionRead:{},queuesLoading:false});assert(!view(ct,page).some(n=>n.text==='暂无待分配/转单订单'),'unverified read cannot become empty')
 })
 test('twenty original management targets remain reachable after expanding groups; dashboard exists exactly once',()=>{
- const {page}=fixture(manage+'.js');for(const group of ['aftercare','assets','settings','reports'])page.onToggleGroup({currentTarget:{dataset:{group}}});page.setData({receivablesBadgeCount:0,businessWaitingBadgeCount:0,barrelReturnBadgeCount:0,refundDisputeBadgeCount:0})
- const nodes=view(mt,page),urls=nodes.filter(n=>n.attrs.bindtap==='onNavigate').map(n=>n.attrs['data-url']);assert.equal(new Set(urls).size,20);assert.equal(urls.length,20);assert.equal(urls.filter(u=>u==='/pages/station-mgmt/dashboard/index').length,1)
+ const {page}=fixture(manage+'.js');for(const group of ['aftercare','assets','settings','reports'])page.onToggleGroup({currentTarget:{dataset:{group}}});page.setData({receivablesBadgeCount:0,businessWaitingBadgeCount:0,barrelReturnBadgeCount:0,assetClaimBadgeCount:0,refundDisputeBadgeCount:0})
+ const nodes=view(mt,page),urls=nodes.filter(n=>n.attrs.bindtap==='onNavigate').map(n=>n.attrs['data-url']);assert.equal(new Set(urls).size,21);assert.equal(urls.length,21);assert.equal(urls.filter(u=>u==='/pages/station-mgmt/dashboard/index').length,1)
 })
 test('management unknown badges remain unknown while confirmed all-zero removes pending cards',()=>{
- const {page}=fixture(manage+'.js');assert.equal(has(view(mt,page),'pending-card').length,4);assert.equal(has(view(mt,page),'pending-value').length,0)
- page.setData({receivablesBadgeCount:0,businessWaitingBadgeCount:0,barrelReturnBadgeCount:0,refundDisputeBadgeCount:0});assert.equal(has(view(mt,page),'pending-card').length,0)
+ const {page}=fixture(manage+'.js');assert.equal(has(view(mt,page),'pending-card').length,5);assert.equal(has(view(mt,page),'pending-value').length,0)
+ page.setData({receivablesBadgeCount:0,businessWaitingBadgeCount:0,barrelReturnBadgeCount:0,assetClaimBadgeCount:0,refundDisputeBadgeCount:0});assert.equal(has(view(mt,page),'pending-card').length,0)
  page.onV2SceneError();assert(!view(mt,page).some(n=>n.attrs.src==='/assets/ui/scene-station-delivery.webp'))
 })
 test('completed setup uses name plus check while optional tasks are never labelled unfinished',()=>{

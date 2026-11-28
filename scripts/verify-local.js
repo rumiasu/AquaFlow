@@ -96,11 +96,13 @@ function gate(name, cmd, args, opts) {
   if (o.skipCodes.includes(r.status)) { record(name, 'skip', `退出码 ${r.status} = 跳过`); return }
   if (o.okCodes.includes(r.status)) {
     // 收尾摘要取最后一行非空输出（给人看的信息）
-    const tail = (r.stdout + r.stderr).split(/\r?\n/).filter(l => l.trim()).pop() || ''
+    const tail = (r.stdout.trim() || r.stderr.trim()).split(/\r?\n/).pop() || ''
     record(name, 'pass', tail.slice(0, 70))
     return
   }
   record(name, 'fail', `退出码 ${r.status}`)
+  const failedSuites = r.stdout.split(/\r?\n/).find(line => line.startsWith('AQUAFLOW_FAILED_SUITES '))
+  if (failedSuites) console.log('        | ' + failedSuites)
   const lines = (r.stdout + r.stderr).split(/\r?\n/).filter(l => l.trim()).slice(-6)
   lines.forEach(l => console.log('        | ' + l.trim().slice(0, 150)))
 }
@@ -159,7 +161,8 @@ console.log('\n[2] 小程序流程测试（真执行页面处理函数）')
 if (!have('node')) {
   record('流程测试', 'skip', '没有 node')
 } else {
-  gate('流程测试 run-all', 'node', ['tests/js/run-all.js'])
+  // Windows 逐个启动完整流程套件，需要比单项静态检查更长的总时限。
+  gate('流程测试 run-all', 'node', ['tests/js/run-all.js'], { timeout: 15 * 60 * 1000 })
 }
 
 // ---------------------------------------------------------------------------

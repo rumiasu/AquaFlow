@@ -3,6 +3,8 @@
 @import './styles/variable.wxss';
 @import './styles/common.wxss';
 @import './styles/theme.wxss';
+@import './styles/spring-appearance.wxss';
+@import './styles/customer-layout.wxss';
 
 page {
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;

@@ -1,5 +1,5 @@
-<view class="container">
-  <view class="page-intro"><text class="page-intro-title">个人资料</text></view>
+<view class="approved-ui container customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-form">
+  <view class="page-intro"><text class="page-intro-title customer-title">个人资料</text></view>
   <view class="save-error draft-notice" wx:if="{{draftMessage}}">{{draftMessage}} <button class="af-action af-action--quiet" bindtap="onRetryDraft"><text class="af-action__face">重试</text></button></view>
   <view class="save-error draft-notice" wx:if="{{draftState === 'saved' && !needLogin}}"><text>有未提交的资料草稿。</text><button class="af-action af-action--quiet" bindtap="onRestoreDraft"><text class="af-action__face">恢复原输入</text></button><button class="af-action af-action--quiet" bindtap="onDiscardSavedDraft"><text class="af-action__face">放弃草稿</text></button></view>
   <view class="form-section" wx:if="{{!needLogin}}">
@@ -20,4 +20,4 @@
     <text>{{submitting ? '保存中...' : '保存资料'}}</text>
   </button>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

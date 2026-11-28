@@ -1,6 +1,7 @@
-<view class="container">
+<view class="approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-case">
   <view class="page-state" wx:if="{{loading}}"><text class="page-state-text">{{loaded ? '正在刷新...' : '加载中...'}}</text></view>
   <view class="page-state" wx:if="{{error}}"><text class="page-state-text page-state-error">{{error}}</text><button class="af-action af-action--quiet b3-on-retry" bindtap="onRetry" hover-class="af-action--pressed"><view class="af-action__face">重试</view></button></view>
+  <view class="hint"><text class="hint-title">当前仍欠桶 · 只提醒，不拦截下单</text><text>已回收部分不在此表中。</text></view>
   <view class="filter-bar">
     <view class="af-choice b3-on-filter {{minDays === item.value ? 'af-choice--selected' : ''}}"
           wx:for="{{filters}}"
@@ -9,10 +10,6 @@
           bindtap="onFilter"><view class="af-choice__face"><text>{{item.label}}</text></view></view>
   </view>
 
-  <view class="hint">
-    <text class="hint-title">当前仍欠桶 · 只提醒，不拦截下单</text>
-    <text>已回收部分不在此表中。</text>
-  </view>
 
   <view class="owe-card af-entry b3-record-entry"
         wx:for="{{groups}}"
@@ -20,15 +17,18 @@
         data-id="{{item.customerId}}"
         bindtap="onOpenCustomer">
     <view class="card-head">
-      <text class="customer-name">{{item.name}}</text><text>客户详情 ›</text>
+      <text class="customer-name">{{item.name}}</text>
     </view>
     <view wx:for="{{item.items}}" wx:for-item="barrel" wx:key="_key">
-      <view class="info-row product-row"><text class="product">{{barrel._product}}</text><text class="qty">{{barrel.overQty != null ? '欠 ' + barrel.overQty + ' 个' : '数量待核实'}}</text></view>
-      <view class="info-row sub"><text class="days {{barrel._urgent ? 'urgent' : ''}}">{{barrel._daysText}}</text><text wx:if="{{barrel._sinceText}}">自 {{barrel._sinceText}}</text></view>
+      <view class="info-row approved-owe-summary"><text class="qty">{{barrel.overQty != null ? '欠 ' + barrel.overQty + ' 个' : '数量待核实'}}</text><text class="days {{barrel._urgent ? 'urgent' : ''}}">{{barrel._daysText}}</text></view>
+      <view class="info-row product-row"><text class="product">{{barrel._product}}</text><text wx:if="{{barrel._sinceText}}">自 {{barrel._sinceText}}</text></view>
     </view>
     <text class="empty-hint">实际收到空桶后登记，不减少拥有桶数、不退押金。</text>
-    <button class="af-action af-action--secondary" catchtap="onReturnEmpty" data-id="{{item.customerId}}"><view class="af-action__face">登记实际还桶</view></button>
-    <button wx:if="{{item.phone}}" class="af-action af-action--quiet b3-on-call-customer" catchtap="onCallCustomer" data-phone="{{item.phone}}" hover-class="af-action--pressed"><view class="af-action__face">致电客户</view></button>
+    <button class="af-action af-action--primary af-action--block" catchtap="onReturnEmpty" data-id="{{item.customerId}}">登记实际还桶</button>
+    <view class="approved-owe-actions">
+      <button wx:if="{{item.phone}}" class="af-action af-action--secondary b3-on-call-customer" catchtap="onCallCustomer" data-phone="{{item.phone}}" hover-class="af-action--pressed">致电客户</button>
+      <button class="af-action af-action--secondary" catchtap="onOpenCustomer" data-id="{{item.customerId}}">客户详情</button>
+    </view>
   </view>
 
 <view class="empty" wx:if="{{loaded && !loading && !error && list.length === 0}}">
@@ -36,4 +36,4 @@
     <text class="empty-hint" wx:if="{{minDays > 0}}">试试切到「全部」</text>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

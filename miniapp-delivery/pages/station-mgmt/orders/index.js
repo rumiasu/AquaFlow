@@ -21,6 +21,8 @@ const STATUS_CLASS_MAP = {
   5: 'cancelled'
 }
 
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   ...historyCustomer.methods,
   data: {
@@ -59,6 +61,7 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     this._crossHidden = false
     const app = getApp()
     if (!app.canAccessStationBusiness()) {
@@ -70,12 +73,14 @@ Page({
   },
 
   onHide() {
+    appearance.hide(this)
     this._crossHidden = true
     this._crossContext = null
     this._ordersSeq = (this._ordersSeq || 0) + 1
     navigation.hide(this)
   },
   onUnload() {
+    appearance.hide(this)
     this.onHide()
     navigation.dispose(this)
     historyCustomer.methods.onUnload.call(this)

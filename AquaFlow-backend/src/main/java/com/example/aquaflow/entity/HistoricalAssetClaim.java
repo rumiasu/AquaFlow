@@ -1,6 +1,7 @@
 package com.example.aquaflow.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonRawValue;
 import lombok.Data;
 import java.time.LocalDateTime;
@@ -19,6 +20,10 @@ public class HistoricalAssetClaim {
     private String reviewNote;
     private LocalDateTime createTime;
     private LocalDateTime reviewTime;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String stationName;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String customerName;
     public String getStatusText() {
         return switch (status == null ? "" : status) {
             case "PENDING" -> "待本站核对";

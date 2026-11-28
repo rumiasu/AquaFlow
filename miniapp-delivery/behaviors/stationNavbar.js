@@ -40,13 +40,29 @@ const { checkSetupReminder } = require('../utils/setup-reminder')
 // 不走 api/station-mgmt.js —— 那一族是站长接口，混在一起容易让人以为配送员也能调。
 const STATION_STATUS = '/api/stations'
 
-const { groupSetupItems, progressPatch } = require('../utils/setup-progress')
+const { groupSetupItems, progressPatch, nextRequiredTask } = require('../utils/setup-progress')
 const navigation = require('../utils/navigation')
+const { getStationStatus, updateStationStatus } = require('../api/station-mgmt')
+
+const PENDING_LAUNCH = 3, NORMAL_OPERATION = 1, STATION_ACTIVE = 1
+const LAUNCH_REQUIRED_KEYS = ['stationPhone', 'stationPosition', 'catalogOnShelf', 'deliveryFee']
+
+function launchScope(page) {
+  const app = getApp(), g = app.globalData || {}, u = g.userInfo || {}
+  if (page.route !== 'pages/coordination/index' || !page.data.isManager
+      || u.role !== 'STATION_MANAGER' || !u.staffId || !u.stationId
+      || !app.canAccessStationBusiness()) return null
+  const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+  if (pages.length && pages[pages.length - 1] !== page) return null
+  return { app, generation: app._loginGeneration || 0, staffId: u.staffId, stationId: u.stationId }
+}
+
 
 module.exports = Behavior({
   data: {
     // 水站营业状态（软状态）：文案由后端下发，前端不做 1..4 映射
-    stationStatusText: '', stationOperatingStatus: null,
+    stationStatusText: '', stationOperatingStatus: null, stationHardStatus: null,
+    stationDeliveryHours: null,
     setupProgressKnown: false, setupDoneCount: null, setupTotalCount: null, setupRequiredPending: null,
     stationStatusNote: '',
     stationStatusHint: '', stationStatusError: '',
@@ -56,6 +72,8 @@ module.exports = Behavior({
 
     // 营业状态小框（2026-09-23）：点胶囊弹出，里面同时有「待填项」与「设置营业状态」入口
     stationPanelShow: false,
+    stationLaunchChecklistReady: false, stationLaunchSaving: false, stationLaunchError: '',
+    stationPanelNext: null,
     stationPanelLoading: false,
     stationPanelItems: [],
     // 未完成 / 已完成两份源数据（切页签时在 js 里合成 stationPanelItems，见 switchPanelTab）
@@ -88,26 +106,38 @@ module.exports = Behavior({
      * 拉不到时清除旧状态并显示待核实，不编造"营业中"。
      */
     async loadStationStatus(stationId) {
+      clearTimeout(this._stationStatusTimer)
       const seq = this._stationStatusSeq = (this._stationStatusSeq || 0) + 1
       const app = getApp(), generation = app._loginGeneration || 0
       const identity = () => { const g = getApp().globalData || {}, u = g.userInfo || {}; return JSON.stringify([!!g.isLogin, u.staffId, u.role, u.stationId, u.bindStatus]) }
       const owner = identity()
       const current = () => seq === this._stationStatusSeq && getApp() === app && generation === (app._loginGeneration || 0) && identity() === owner
       if (!stationId) {
-        this.setData({ stationOperatingStatus: null, stationStatusText: '', stationStatusNote: '', stationStatusHint: '', stationStatusError: '' })
+        this.setData({ stationHardStatus: null, stationOperatingStatus: null, stationStatusText: '', stationDeliveryHours: null, stationStatusNote: '', stationStatusHint: '', stationStatusError: '' })
         return
       }
-      this.setData({ stationOperatingStatus: null, stationStatusText: '', stationStatusNote: '', stationStatusHint: '', stationStatusError: '' })
+      this.setData({ stationHardStatus: null, stationOperatingStatus: null, stationStatusText: '', stationDeliveryHours: null, stationStatusNote: '', stationStatusHint: '', stationStatusError: '' })
       try {
         const res = await get(STATION_STATUS + '/' + stationId + '/status')
         if (!current()) return
         const d = (res && res.data) || {}
         if (typeof d.statusText !== 'string' || !d.statusText.trim()) throw new Error('营业状态尚未核实')
-        this.setData({ stationOperatingStatus: Number.isInteger(d.operatingStatus) ? d.operatingStatus : null, stationStatusText: d.statusText, stationStatusNote: d.note || '', stationStatusHint: d.customerHint || '', stationStatusError: '' })
+        const hours = d.hardStatus === 2 ? null : d.deliveryHours || null
+        this.setData({ stationHardStatus: Number.isInteger(d.hardStatus) ? d.hardStatus : null, stationOperatingStatus: Number.isInteger(d.operatingStatus) ? d.operatingStatus : null, stationStatusText: d.hardStatus === 2 ? '已停业' : (hours && hours.statusText) || d.statusText, stationDeliveryHours: hours, stationStatusNote: d.note || '', stationStatusHint: d.customerHint || '', stationStatusError: '' })
+        if (hours && Number.isFinite(hours.nextChangeMillis) && hours.nextChangeMillis > 0) {
+          this._stationStatusTimer = setTimeout(() => {
+            if (current()) this.loadStationStatus(stationId)
+          }, hours.nextChangeMillis + 100)
+        }
         return res
       } catch (e) {
-        if (current()) this.setData({ stationOperatingStatus: null, stationStatusText: '', stationStatusNote: '', stationStatusHint: '', stationStatusError: '营业状态尚未读取，请重新核实' })
+        if (current()) this.setData({ stationHardStatus: null, stationOperatingStatus: null, stationStatusText: '', stationStatusNote: '', stationStatusHint: '', stationStatusError: '营业状态尚未读取，请重新核实' })
       }
+    },
+
+    stopStationStatusRefresh() {
+      clearTimeout(this._stationStatusTimer)
+      this._stationStatusSeq = (this._stationStatusSeq || 0) + 1
     },
 
     /**
@@ -138,7 +168,7 @@ module.exports = Behavior({
         //    ② 有列表却把 stationPanelError 清掉 → 回到"刚填完的项还显示着要填"那个 bug 的
         //       另一种形态（拿旧快照当新的）。所以：**有旧列表就保留它，但绝不假装它是新的**。
         this.setData({
-          stationPanelLoading: false, stationPanelRefreshing: false, stationPanelReadReady: false, setupProgressKnown: false,
+          stationPanelLoading: false, stationPanelRefreshing: false, stationPanelReadReady: false, setupProgressKnown: false, stationLaunchChecklistReady: false,
           stationPanelError: (this.data.stationPanelItems || []).length
             ? '本次待填项未完成核对，以下为上次读取记录'
             : '待填项尚未读取，请重新核对'
@@ -172,7 +202,9 @@ module.exports = Behavior({
         ...progressPatch(r),
         stationPendingCount: Number.isSafeInteger(r.p0PendingCount) ? r.p0PendingCount : null,
         stationPanelPending: pending,
+        stationPanelNext: nextRequiredTask(pending),
         stationPanelDone: done,
+        stationLaunchChecklistReady: r.p0PendingCount === 0 && LAUNCH_REQUIRED_KEYS.every(key => done.some(it => it.key === key)),
         // 渲染用的那一份：**跟着当前页签走**（见 switchPanelTab）。
         // ⚠️ 在 js 里拼好、wxml 只渲染 —— 别写成 `wx:for="{{showAll ? a : b}}"`。
         stationPanelItems: groupSetupItems(this.data.stationPanelShowAll ? pending.concat(done) : pending),
@@ -218,19 +250,17 @@ module.exports = Behavior({
      * `isManager` 由使用本 behavior 的页面算好放进 data（pages/home 与 pages/coordination 都已算）。
      */
     onStationStatusTap() {
-      const { stationStatusText, stationStatusNote, stationStatusError, isManager } = this.data
+      const { stationStatusText, stationDeliveryHours, stationStatusNote, stationStatusError, isManager } = this.data
+      if (isManager) return this.openStationPanel()
       if (stationStatusError) {
         showBusinessModal({ confirmColor: '#1264D6', cancelColor: '#637083',  title: '营业状态待核实', content: stationStatusError, confirmText: '重新读取', cancelText: '稍后再看', success: result => { if (result.confirm) this.loadStationStatus((getApp().globalData.userInfo || {}).stationId) } })
         return
       }
       if (!stationStatusText) return
-      if (isManager) {
-        this.openStationPanel()
-        return
-      }
+      const displayStatus = (stationDeliveryHours && stationDeliveryHours.statusText) || stationStatusText
       showBusinessModal({ confirmColor: '#1264D6', cancelColor: '#637083',
         title: '水站状态',
-        content: stationStatusNote ? stationStatusText + '\n' + stationStatusNote : stationStatusText,
+        content: stationStatusNote ? displayStatus + '\n' + stationStatusNote : displayStatus,
         showCancel: false,
         confirmText: '知道了'
       })
@@ -245,28 +275,106 @@ module.exports = Behavior({
      * 现在：**先拿缓存列表把框显示出来**（不闪、不等），再后台拉一份新的替换掉。
      */
     openStationPanel() {
+      if (this._stationLaunchFlight) return
       const hasCache = (this.data.stationPanelItems || []).length > 0
+      const refreshStatus = this.data.stationStatusError
+        || (this.data.stationOperatingStatus === PENDING_LAUNCH && launchScope(this))
       // ⚠️ **一次 setData 把几个字段都设上**。不要写成 setData(show) 之后再调一个内部会
       //    setData(loading) 的方法 —— 同一个同步块里连调两次 setData，实测触发
       //    「recursive update detected: a data update is applying during another data update」，
       //    紧接着渲染层抛 `Cannot read properties of undefined (reading '0')`，小框根本出不来。
       //    （刷新是 async 的，它的 setData 在 await 之后，属于另一个同步块，安全。）
       this.setData({
-        stationPanelShow: true,
+        stationPanelShow: true, stationLaunchError: '',
         // 有缓存就先显示缓存（loading 只用来告诉用户"还没拉到过"）；没缓存才显示"正在检查…"
         stationPanelLoading: !hasCache,
         stationPanelRefreshing: true,
         stationPanelError: ''
+      }, () => {
+        if (typeof this.syncModalTabBar === 'function') this.syncModalTabBar()
+        if (refreshStatus) this.loadStationStatus((getApp().globalData.userInfo || {}).stationId)
+        this.loadStationPending()
       })
-      this.loadStationPending()
+    },
+
+    async onConfirmStationLaunch() {
+      const scope = launchScope(this), d = this.data
+      if (!scope || this._stationLaunchFlight || !d.stationPanelShow || !d.stationPanelReadReady
+          || d.stationPanelRefreshing || !d.stationLaunchChecklistReady || d.setupRequiredPending !== 0
+          || d.stationStatusError || d.stationHardStatus !== STATION_ACTIVE
+          || d.stationOperatingStatus !== PENDING_LAUNCH) return
+      const flight = this._stationLaunchFlight = {}
+      const current = () => {
+        const now = launchScope(this)
+        return this._stationLaunchFlight === flight && now && now.app === scope.app
+          && now.generation === scope.generation && now.staffId === scope.staffId && now.stationId === scope.stationId
+          && this.data.stationPanelShow
+      }
+      this.setData({ stationLaunchSaving: true, stationLaunchError: '' })
+      let outcome = '', close = false, attempted = false, refresh = false
+      try {
+        // Confirm the latest manager status and retain its note. The original endpoint still
+        // enforces the launch prerequisites server-side and has the same authority as settings.
+        const latest = await getStationStatus()
+        if (!current()) return
+        const status = latest && latest.code === 0 && latest.data
+        if (!status || !Number.isInteger(status.operatingStatus) || !Number.isInteger(status.hardStatus)) {
+          throw new Error('营业状态尚未核实')
+        }
+        if (status.operatingStatus !== PENDING_LAUNCH || status.hardStatus !== STATION_ACTIVE) {
+          outcome = '营业状态已变化，请先核对当前状态。'
+          refresh = true
+          return
+        }
+        attempted = true
+        const result = await updateStationStatus(NORMAL_OPERATION, status.note || '')
+        if (!current()) return
+        if (!result || result.code !== 0 || !result.data
+            || result.data.operatingStatus !== NORMAL_OPERATION || result.data.hardStatus !== STATION_ACTIVE) {
+          throw new Error('开业结果尚未核实')
+        }
+        close = refresh = true
+        wx.showToast({ title: '已开始营业', icon: 'success' })
+      } catch (error) {
+        if (!current()) return
+        refresh = true
+        outcome = error && error.businessRejected ? error.message || '暂不能开始营业，请核对准备事项。'
+          : (attempted ? '开业结果尚未核实，正在重新读取，请勿重复确认。' : '营业状态未能核实，本次未提交开业。')
+      } finally {
+        const visible = current()
+        if (this._stationLaunchFlight === flight) {
+          this._stationLaunchFlight = null
+          if (!visible) {
+            if (this.route === 'pages/coordination/index') this.setData({ stationLaunchSaving: false })
+            return
+          }
+          this.setData({
+            stationLaunchSaving: false, stationLaunchError: outcome,
+            ...(close ? { stationPanelShow: false } : {}),
+            ...(refresh ? { stationPanelRefreshing: true } : {})
+          }, () => {
+            if (close) {
+              if (typeof this.syncModalTabBar === 'function') this.syncModalTabBar()
+              if (typeof this.onStationPanelClosed === 'function') this.onStationPanelClosed()
+            }
+            if (refresh) {
+              this.loadStationStatus(scope.stationId)
+              this.loadStationPending()
+            }
+          })
+        }
+      }
     },
 
     closeStationPanel() {
-      this.setData({ stationPanelShow: false })
+      if (this._stationLaunchFlight) return
+      this.setData({ stationPanelShow: false }, () => { if (typeof this.syncModalTabBar === 'function') this.syncModalTabBar() })
+      if (typeof this.onStationPanelClosed === 'function') this.onStationPanelClosed()
     },
 
     /** 小框里点一条待填项 → 先关框再跳（不关的话返回时框还盖着，像"没反应"） */
     onPanelGoFill(e) {
+      if (this._stationLaunchFlight) return
       const route = e.currentTarget.dataset.route
       if (!route) {
         wx.showToast({ title: '这一项还没有直达页面，请看上面的说明', icon: 'none' })
@@ -277,9 +385,11 @@ module.exports = Behavior({
     },
 
     /** 小框底部「设置营业状态」→ 那个页面（原本点胶囊的落点） */
-    goStationStatus() {
+    goStationStatus(e) {
+      if (this._stationLaunchFlight) return
       this.setData({ stationPanelShow: false })
-      navigation.open('/pages/station-mgmt/station-status/index', { owner: this })
+      const hours = e && e.currentTarget && e.currentTarget.dataset.section === 'hours'
+      navigation.open('/pages/station-mgmt/station-status/index' + (hours ? '?section=hours' : ''), { owner: this })
     },
 
     /** 小框遮罩上吞掉 touchmove，防止滚动穿透（wxml 用 catchtouchmove） */

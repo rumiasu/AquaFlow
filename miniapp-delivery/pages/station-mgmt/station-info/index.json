@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "水站资料"
+  "navigationBarTitleText": "水站资料",
+  "usingComponents": {
+    "icon": "../../../components/Icon/index"
+  }
 }

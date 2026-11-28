@@ -3,6 +3,6 @@
   "usingComponents": {
     "icon": "/components/Icon/index"
   },
-  "navigationBarBackgroundColor": "#E8F1F7",
-  "navigationBarTextStyle": "black"
+  "navigationBarBackgroundColor": "@navCanvas",
+  "navigationBarTextStyle": "@navText"
 }

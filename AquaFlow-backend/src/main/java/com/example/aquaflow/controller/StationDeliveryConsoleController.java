@@ -4,6 +4,7 @@ import com.example.aquaflow.annotation.RequireRole;
 import com.example.aquaflow.common.Result;
 import com.example.aquaflow.constant.OrderStatus;
 import com.example.aquaflow.dto.DeliveryOrderActionDTO;
+import com.example.aquaflow.exception.BusinessException;
 import com.example.aquaflow.service.DeliveryConsoleService;
 import com.example.aquaflow.service.OrderWorkflowService;
 import com.example.aquaflow.util.AuthContext;
@@ -200,8 +201,16 @@ public class StationDeliveryConsoleController {
 
     @RequireRole({"DELIVERY", "STATION_MANAGER"})
     @GetMapping("/transfers")
-    public Result<?> getTransferRecords() {
+    public Result<?> getTransferRecords(@RequestParam(name = "direction", required = false) String direction) {
         Long stationId = AuthContext.requireStationId();
+        // 员工端历史页的两个标签只读取当前员工在当前水站已接收的站内转让。
+        if (direction != null) {
+            if (!"sent".equals(direction) && !"received".equals(direction)) {
+                throw new BusinessException("无法识别转让记录分类");
+            }
+            return Result.success(deliveryConsoleService.listPersonalTransferHistory(
+                    stationId, AuthContext.getUserId(), "sent".equals(direction), AuthContext.isManager()));
+        }
         // [2026-11-03] The station queue includes other drivers' private delivery snapshots.
         List<Orders> rows = deliveryConsoleService.listStationTransferred(stationId);
         if (AuthContext.isDelivery()) rows = OrderTaskAccess.currentOwnTasks(rows);

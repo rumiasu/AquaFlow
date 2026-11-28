@@ -15,6 +15,11 @@ const testLogin = (account, password) => {
   return post(API.TEST_LOGIN, { account, password })
 }
 
+const testRegister = (account, password) => {
+  if (!isTestLoginClientEnv()) throw new Error('当前版本不支持测试账号注册')
+  return post(API.TEST_REGISTER, { account, password, userType: 'customer' })
+}
+
 // 原本地开发API保留给既有合成工具；页面入口已改为测试账号表单。
 const devLogin = (nickname) => {
   if (!isDevelopEnv()) throw new Error('开发登录仅在 develop 环境可用')
@@ -33,4 +38,4 @@ const login = (username, password) => {
 
 const getMe = () => get(API.ME)
 
-module.exports = { getMe, testLogin, wxLogin, devLogin, updateProfile, login }
+module.exports = { getMe, testLogin, testRegister, wxLogin, devLogin, updateProfile, login }

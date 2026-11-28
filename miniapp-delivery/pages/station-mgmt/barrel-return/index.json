@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "退桶审批"
+  "navigationBarTitleText": "退桶审批",
+  "usingComponents": {
+    "icon": "/components/Icon/index"
+  }
 }

@@ -1,10 +1,12 @@
 const { captureSession, isCurrentSession } = require('../../utils/token')
 const { getNotices } = require('../../api/notice')
+const appearance = require('../../utils/spring-appearance')
+
 Page({
   data: { loading: true, loaded: false, loadError: '', accessDenied: false, notices: [] },
-  onShow() { this._disposed = false; this.loadNotices() },
-  onHide() { this._readId = (this._readId || 0) + 1; this.setData({ loading: false }) },
-  onUnload() { this._disposed = true; this._readId = (this._readId || 0) + 1 },
+  onShow() { appearance.show(this); this._disposed = false; this._noticeOpening = false; this.loadNotices() },
+  onHide() { appearance.hide(this); this._readId = (this._readId || 0) + 1; this.setData({ loading: false }) },
+  onUnload() { appearance.hide(this); this._disposed = true; this._readId = (this._readId || 0) + 1 },
   onPullDownRefresh() { return this.loadNotices().finally(() => wx.stopPullDownRefresh()) },
   onRetry() { return this.loadNotices() },
   onLogin() { wx.navigateTo({ url: '/pages/login/index' }) },
@@ -41,8 +43,14 @@ Page({
     }
   },
   onNoticeTap(e) {
-    if (this.data.accessDenied) return
-    wx.navigateTo({ url: '/pages/home/notice?id=' + e.currentTarget.dataset.id,
-      fail: () => wx.showToast({ title: '公告详情未能打开，请重试', icon: 'none' }) })
+    const id = String(e.currentTarget.dataset.id)
+    if (this._disposed || this._noticeOpening || this.data.accessDenied || !/^[1-9]\d*$/.test(id) || !this.ensurePageSession()) return
+    this._noticeOpening = true
+    wx.navigateTo({ url: '/pages/home/notice?id=' + id,
+      fail: () => {
+        this._noticeOpening = false
+        if (!this._disposed) wx.showToast({ title: '公告详情未能打开，请重试', icon: 'none' })
+      }
+    })
   }
 })

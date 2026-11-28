@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "选择身份",
+  "navigationBarTitleText": "AquaFlow / 艾泉",
   "navigationStyle": "default",
   "usingComponents": {
     "icon": "/components/Icon/index"

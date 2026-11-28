@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 .container {
   background: var(--bg-color);
   min-height: 100vh;
@@ -155,6 +156,7 @@ button:not(.af-action):not(.af-choice) { min-height:44px; height:auto; line-heig
 .lv2-settings .setting-label { flex:1; font-size:15px; line-height:23px; }
 .lv2-settings .setting-sub { font-size:13px; line-height:21px; }
 .lv2-settings .b2-logout { margin:0; width:100%; color:var(--af2-ink-neutral); }
+.spring-settings { margin-bottom:16px; }
 .lv2-settings .logout-text { font-size:15px; line-height:23px; color:inherit; }
 .lv2-settings .version-text { font-size:12px; line-height:20px; }
 
@@ -172,3 +174,16 @@ button:not(.af-action):not(.af-choice) { min-height:44px; height:auto; line-heig
 .lv2-settings .b2-setting-row switch { flex-shrink:0; }
 .lv2-settings .section-title { font-weight:600; color:var(--text-primary); }
 .lv2-settings .version-info { padding:24rpx 0; }
+
+.lv2-settings .lv2-title-row { margin-bottom:18px; padding-bottom:12px; border-bottom:1px solid var(--spring-line); }
+.lv2-settings .section { background:var(--spring-card); border:1px solid var(--spring-line); border-radius:4px; box-shadow:none; }
+.lv2-settings .section-title { color:var(--spring-ink); font-size:15px; font-weight:500; }
+.lv2-settings .info-value { color:var(--spring-ink); font-variant-numeric:tabular-nums; }
+.lv2-settings .setting-arrow { color:var(--spring-jade); font-size:20px; }
+.lv2-settings .version-info { color:var(--spring-muted); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .spring-settings { background: var(--spring-card); border-radius: 8px; border: 1px solid var(--spring-line); }
+.approved-ui .section { border-radius: 8px; box-shadow: none; }
+.approved-ui .b2-logout { background: var(--spring-action); border-radius: 8px; }
+.approved-ui .logout-text { color: #fff; }

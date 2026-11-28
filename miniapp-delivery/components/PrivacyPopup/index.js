@@ -18,6 +18,7 @@
  * 顾客端的对照实现：`miniapp-user/pages/address/edit.wxml:2` + `address/edit.js:104-153`（含权限被拒兜底）。</p>
  */
 Component({
+  properties: { appearance: String },
   data: {
     show: false
   },

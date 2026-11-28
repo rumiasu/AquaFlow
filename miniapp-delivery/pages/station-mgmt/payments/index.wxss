@@ -1,3 +1,5 @@
+@import "../../../styles/commercial-review.wxss";
+@import "../station-atlas.wxss";
 /* Financial page presentation consumes visual-v2-V0-3. Business controls stay in actions.wxss. */
 page { background:var(--af2-page); color:var(--af2-ink); }
 .finance-page { box-sizing:border-box; padding:16px 16px calc(24px + env(safe-area-inset-bottom)); font-size:14px; line-height:1.5; }
@@ -41,12 +43,12 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 
 .history-tabs { display:flex; gap:2px; padding:4px; margin-bottom:16px; background:var(--af2-surface-neutral); border-radius:10px; }.history-tabs .af-choice { flex:1; min-width:0; }.history-tabs .af-choice__face { padding-left:8px; padding-right:8px; }
 .history-controls { padding:16px; margin-bottom:16px; border-radius:16px; background:var(--af2-surface); border:1px solid var(--af2-line); }
-.history-search-row,.history-date-row,.history-selected { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }.history-search-row input { box-sizing:border-box; flex:1; min-width:120px; height:48px; font-size:16px; }.history-date-row { margin-top:8px; }.history-date-row picker { flex:1; min-width:96px; }.history-date-row picker > view,.history-date-row > text[bindtap] { display:flex; align-items:center; min-height:44px; }.history-date-row > text[bindtap] { padding:0 8px; color:var(--af2-muted); }.history-scope { margin-top:8px; font-size:13px; line-height:20px; color:var(--af2-muted); }.history-customer-row { padding:12px 0; border-top:1px solid var(--af2-line); }.history-customer-row text { display:block; }.history-customer-row text:last-child { color:var(--af2-muted); }.history-error { padding:8px; color:var(--af2-ink-danger); }
+.history-search-row,.history-date-row,.history-selected { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }.history-search-row input { box-sizing:border-box; flex:1; min-width:120px; height:48px; font-size:16px; }.history-date-row { margin-top:8px; }.history-date-row picker { flex:1; min-width:96px; }.history-date-row picker > view,.history-date-row .history-clear-dates { display:flex; align-items:center; min-height:44px; }.history-date-row .history-clear-dates { padding:0 8px; color:var(--af2-muted); }.history-scope { margin-top:8px; font-size:13px; line-height:20px; color:var(--af2-muted); }.history-customer-row { padding:12px 0; border-top:1px solid var(--af2-line); }.history-customer-row text { display:block; }.history-customer-row text:last-child { color:var(--af2-muted); }.history-error { padding:8px; color:var(--af2-ink-danger); }
 .payment-caution { padding:16px; margin-bottom:16px; border-radius:16px; }.caution-title { font-size:18px; line-height:26px; font-weight:600; }.payment-caution > text { display:block; margin-top:8px; font-size:14px; line-height:22px; }
 .record-card { padding:16px; margin-bottom:12px; background:var(--af2-surface); border:1px solid var(--af2-line); border-radius:16px; }.card-header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }.record-icon { display:flex; flex:none; align-items:center; justify-content:center; width:36px; height:36px; border-radius:10px; background:var(--af2-surface-money); }.payment-person { flex:1; min-width:80px; font-size:16px; line-height:24px; font-weight:600; overflow-wrap:anywhere; }
 .status { display:inline-block; padding:3px 8px; border-radius:6px; font-size:13px; line-height:20px; }.status.pending,.history-status { color:var(--af2-ink-neutral); background:var(--af2-surface-neutral); }.status.ticket { color:var(--af2-ink-order); background:var(--af2-surface-order); margin-bottom:8px; }
 .info-row { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:5px 0; font-size:14px; line-height:22px; }.info-row .label { flex:none; max-width:38%; margin:0; }.info-row > text:last-child { min-width:0; overflow-wrap:anywhere; text-align:right; }.amount-row { flex-wrap:wrap; align-items:baseline; padding:12px; margin-bottom:8px; border-radius:10px; background:var(--af2-surface-money); }.amount-row .label { color:var(--af2-ink-money); max-width:100%; }.amount { font-size:26px; line-height:34px; font-weight:600; color:var(--af2-ink-money); margin-left:auto; }
-.card-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--af2-line); }.load-error-retry,.history-more { display:flex; align-items:center; min-height:44px; padding:0 8px; color:var(--af-primary); }.history-more { justify-content:center; }.empty { display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center; padding:32px 16px; }
+.card-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--af2-line); }.load-error-retry,.history-more { display:flex; align-items:center; min-height:44px; padding:0 8px; color:var(--spring-link); }.history-more { justify-content:center; }.empty { display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center; padding:32px 16px; }
 .record-links { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
 .record-link-error { margin-top:8px; color:var(--af2-ink-danger); font-size:13px; line-height:20px; overflow-wrap:anywhere; }
 
@@ -56,7 +58,13 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 /* K3.1: page-specific reading hierarchy; business bindings stay unchanged. */
 .payments-page .record-card { border:1rpx solid var(--border-light); border-radius:var(--radius-lg); padding:32rpx; box-shadow:none; }
 .payments-page .record-card .amount-row { padding:24rpx 0; margin:16rpx 0; border-top:1rpx solid var(--border-light); border-bottom:1rpx solid var(--border-light); }
-.payments-page .amount { color:var(--af2-ink-money); font-size:40rpx; font-weight:700; overflow-wrap:anywhere; }
+.payments-page .amount { color:var(--af2-ink-money); font-size:40rpx; font-weight:500; overflow-wrap:anywhere; }
 .payment-person { flex:1; min-width:0; overflow-wrap:anywhere; }
 .record-links { flex-wrap:wrap; gap:16rpx; }
 .payments-page .load-error { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .history-tabs { background: var(--spring-card); border-radius: 8px; }
+.approved-ui .record-card { background: var(--spring-card); border: 1px solid var(--spring-line); border-radius: 8px; box-shadow: none; }
+.approved-ui .record-card .amount-row { background: var(--spring-soft); padding: 8px; border-radius: 6px; }
+.approved-ui .record-card .amount-row .amount { color: var(--spring-link); font-weight: 750; }

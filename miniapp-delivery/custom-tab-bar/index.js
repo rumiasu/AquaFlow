@@ -21,25 +21,32 @@
  */
 const { readDotFlag } = require('../utils/pending-reminder')
 const navigation = require('../utils/navigation')
+const { readCurrentAppearance } = require('../utils/spring-appearance')
 
 // 与 app.json 的 tabBar.list 一一对应（图标路径照抄，别另起一份命名）。
 const TAB_COORDINATION = {
   pagePath: '/pages/coordination/index',
   text: '首页',
   iconPath: '/static/tabbar/coordination.png',
-  selectedIconPath: '/static/tabbar/coordination-active.png'
+  selectedIconPath: '/static/tabbar/coordination-active.png',
+  nightIconPath: '/static/tabbar/coordination-night.png',
+  nightSelectedIconPath: '/static/tabbar/coordination-active-night.png'
 }
 const TAB_HOME = {
   pagePath: '/pages/home/index',
   text: '配送',
   iconPath: '/static/tabbar/delivery.png',
-  selectedIconPath: '/static/tabbar/delivery-active.png'
+  selectedIconPath: '/static/tabbar/delivery-active.png',
+  nightIconPath: '/static/tabbar/delivery-night.png',
+  nightSelectedIconPath: '/static/tabbar/delivery-active-night.png'
 }
 const TAB_MINE = {
   pagePath: '/pages/mine/index',
   text: '我的',
   iconPath: '/static/tabbar/mine.png',
-  selectedIconPath: '/static/tabbar/mine-active.png'
+  selectedIconPath: '/static/tabbar/mine-active.png',
+  nightIconPath: '/static/tabbar/mine-night.png',
+  nightSelectedIconPath: '/static/tabbar/mine-active-night.png'
 }
 
 /** 站长：首页（站长首页）+ 配送 + 我的；配送员 / 未登录：只有配送 + 我的。 */
@@ -49,9 +56,11 @@ const TABS_DELIVERY = [TAB_HOME, TAB_MINE]
 Component({
   data: {
     tabs: TABS_DELIVERY,
-    selectedPath: TAB_HOME.pagePath,
+    selectedPath: '',
+    springDark: false,
     showDot: false,
-    modalBlocked: false
+    modalBlocked: false,
+    ready: false
   },
 
   lifetimes: {
@@ -64,7 +73,9 @@ Component({
      * 高亮位置仍由页面的 `syncTabBar(this, 路径)` 覆盖 —— 这里只知道"有哪几项"，不知道"当前在哪页"。
      */
     attached() {
-      this.sync(this.data.selectedPath)
+      const pages = getCurrentPages()
+      const page = pages[pages.length - 1]
+      this.sync(page && '/' + page.route)
     },
     detached() { navigation.dispose(this) }
   },
@@ -75,6 +86,10 @@ Component({
   },
 
   methods: {
+    setAppearance(theme) {
+      const springDark = theme === 'dark'
+      if (springDark !== this.data.springDark) this.setData({ springDark })
+    },
     /**
      * 页面 onShow 调：按当前身份重算要显示哪几项，并把高亮挪到本页。
      *
@@ -91,7 +106,7 @@ Component({
       // selectedPath 若指向"首页"就高亮不上任何一项 —— 保持"配送"高亮即可（下面兜一下）。
       let selected = selectedPath || ''
       if (!tabs.some(t => t.pagePath === selected)) selected = tabs[0].pagePath
-      this.setData({ tabs, selectedPath: selected })
+      this.setData({ tabs, selectedPath: selected, springDark: readCurrentAppearance() === 'dark', ready: true })
       this.refreshDot()
     },
 

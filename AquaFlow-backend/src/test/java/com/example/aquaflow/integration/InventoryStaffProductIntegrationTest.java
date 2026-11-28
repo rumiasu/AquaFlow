@@ -17,6 +17,46 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class InventoryStaffProductIntegrationTest extends AbstractIntegrationTest {
 
     @Test
+    @DisplayName("站长选人：待接和在送的总数只含本站履约、配送员能看到的单")
+    void assignmentListCountsOnlyVisibleStationTasks() {
+        long station = createStation("派单站");
+        long other = createStation("另一站");
+        long manager = createStaff("站长", "STATION_MANAGER", station, 1);
+        long courier = createStaff("配送员", "DELIVERY", station, 1);
+        long idle = createStaff("另一位配送员", "DELIVERY", station, 1);
+        long customer = createCustomer("派单客户", "assignment-count-customer");
+        long product = createProduct("桶装水", 1, "10", "30", 0, "0");
+        long address = createAddress(customer, "东巷401");
+
+        for (int i = 0; i < 11; i++) {
+            long paid = createOrder(customer, address, station, product, 1, 2);
+            jdbc.update("update orders set delivery_staff_id=? where id=?", courier, paid);
+        }
+        long ticket = createOrder(customer, address, station, product, 1, 1);
+        jdbc.update("insert into order_ticket_payment(order_id,customer_id,station_id,water_amount,delivery_fee,floor_fee,cash_due,cash_method,state) "
+                + "values (?,?,?,10,2,0,2,2,'HELD')", ticket, customer, station);
+        long incoming = createOrderCrossStation(customer, address, other, station, product, 2, 1, 2, "10", "0", "10");
+        long elsewhere = createOrderCrossStation(customer, address, station, other, product, 2, 2, 1, "10", "0", "10");
+        long unpaid = createOrderFull(customer, address, station, product, 1, 0, 1, "10", "0", "10", false, 0);
+        long returning = createOrder(customer, address, station, product, 1, 2);
+        jdbc.update("insert into order_transfer(order_id,kind,status) values (?,'DIRECTED','PENDING')", returning);
+        for (long id : new long[]{ticket, incoming, elsewhere, unpaid, returning}) {
+            jdbc.update("update orders set delivery_staff_id=? where id=?", courier, id);
+        }
+        String token = staffToken(manager, "STATION_MANAGER", station);
+        Api list = get("/api/staff?stationId=" + station, token);
+        assertEquals(0, list.code(), list.toString());
+        assertEquals(3, list.data().size());
+        for (var row : list.data()) {
+            boolean busy = row.path("id").asLong() == courier;
+            assertEquals(busy ? 12 : 0, row.path("assignedOrderCount").asInt(-1));
+            assertEquals(busy ? 1 : 0, row.path("deliveringOrderCount").asInt(-1));
+        }
+        assertEquals(1, get("/api/staff?stationId=" + other, token).code());
+        assertEquals(1, get("/api/staff", staffToken(idle, "DELIVERY", station)).code());
+    }
+
+    @Test
     @DisplayName("库存：站长查本站、入库落流水、顾客一律被拒")
     void inventoryIsManagerOnlyAndInboundWritesRecord() {
         long stationA = createStation("库存站A");

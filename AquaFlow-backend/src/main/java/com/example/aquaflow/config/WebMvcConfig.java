@@ -40,6 +40,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .addPathPatterns(
                         "/api/auth/login",
                         "/api/auth/test-login",
+                        "/api/auth/test-register",
                         "/api/auth/wx-login",
                         "/api/auth/wx-login-staff",
                         "/api/auth/dev-login",
@@ -64,6 +65,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
                         "/api/ui-assets/scene-home-water",
                         "/api/auth/login",
                         "/api/auth/test-login",
+                        "/api/auth/test-register",
                         "/api/auth/wx-login",
                         "/api/auth/wx-login-staff",
                         "/api/auth/bind-staff",

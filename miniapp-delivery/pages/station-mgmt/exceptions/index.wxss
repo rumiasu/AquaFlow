@@ -1,3 +1,5 @@
+@import "../../../styles/commercial-review.wxss";
+@import "../station-atlas.wxss";
 .page {
   min-height: 100vh;
   padding: 24rpx;
@@ -18,7 +20,7 @@
   gap: 8rpx;
   padding: 14rpx 30rpx;
   border-radius: 10rpx;
-  background: #ffffff;
+  background: var(--spring-card);
   font-size: 27rpx;
   color: var(--text-regular);
   border: 1rpx solid var(--bg-gray);
@@ -45,7 +47,7 @@
 }
 
 .card {
-  background: #ffffff;
+  background: var(--spring-card);
   border-radius: 16rpx;
   padding: 24rpx;
   margin-bottom: 20rpx;
@@ -224,7 +226,7 @@
   gap: 8rpx;
   padding: 12rpx 24rpx;
   border-radius: 10rpx;
-  background: #ffffff;
+  background: var(--spring-card);
   font-size: 25rpx;
   color: var(--text-regular);
   border: 1rpx solid var(--bg-gray);
@@ -232,7 +234,7 @@
 
 .filter-item.active {
   background: var(--primary-bg);
-  color: var(--primary-color);
+  color: var(--spring-link);
   border-color: var(--primary-color);
   font-weight: 600;
 }
@@ -243,12 +245,12 @@
 }
 
 .filter-item.active .filter-num {
-  color: var(--primary-color);
+  color: var(--spring-link);
 }
 
 /* 口径说明：把"只列运营告警"讲清楚，避免站长找不到系统故障告警时以为漏了数据 */
 .hint {
-  background: #ffffff;
+  background: var(--spring-card);
   border-radius: 12rpx;
   padding: 18rpx 20rpx;
   margin-bottom: 20rpx;
@@ -289,7 +291,7 @@
 
 .level.level-info {
   background: var(--primary-bg);
-  color: var(--primary-color);
+  color: var(--spring-link);
 }
 
 .time {
@@ -358,7 +360,7 @@
 
 .ex-btn-primary {
   color: #fff;
-  background-color: #1264D6;
+  background-color: var(--spring-action);
 }
 
 /* 本页按账事实与办理动作排版；不改变金额、状态或办理资格。 */
@@ -372,7 +374,7 @@
 button:not(.af-action):not(.af-choice):not(.af-entry) { min-height:44px; height:auto; line-height:1.45; white-space:normal; box-sizing:border-box; }
 .btn-primary,.primary-button,.btn-confirm { min-height:48px; }
 
-.section-disclosure { width:100%; margin:0; padding:12px; color:#1264d6; background:#f4f8ff; text-align:left; border:1px solid #dbe3ed; font-size:14px; }
+.section-disclosure { width:100%; margin:0; padding:12px; color:var(--spring-link); background:var(--spring-soft); text-align:left; border:1px solid var(--spring-line); font-size:14px; }
 .ex-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .ex-actions .ex-btn { margin:0; padding:10px 14px; flex:1 1 100px; min-height:44px; font-size:14px; }
 .ex-row { align-items:flex-start; gap:12px; }
@@ -400,34 +402,101 @@ button.af-entry::after { border:0; }
 /* Visual v2: page-specific information and action grouping. */
  .tabs,.filter-bar { background:var(--af2-surface-neutral); border-radius:10px; } .card { border-radius:14px; box-shadow:none; } .ex-head { padding:12px; border-radius:10px; background:var(--af2-surface-danger); } .ex-head .ex-cat,.ex-head .ex-id { color:var(--af2-ink-danger); } .ex-actions { gap:8px; }
 
-page{background:#f5f7fa}.page{padding-bottom:calc(24px + env(safe-area-inset-bottom))}.card{border:0;background:#fff;padding:16px;border-radius:16px}.ex{padding:18px 0;border-bottom:1px solid #eef1f5}.ex-head{background:#edf4ff;border-radius:10px;padding:10px 12px}.ex-head .ex-cat,.ex-head .ex-id{color:#375a85}.ex-row{margin-top:10px}.ex-value{min-width:0;overflow-wrap:anywhere}.ex-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.ex-actions button{flex:1 1 110px;min-height:44px}.ex>.af-action--primary{margin-top:16px}.page-note{font-size:13px;color:#637083;line-height:1.7}
+page{background:var(--spring-canvas)}.page{padding-bottom:calc(24px + env(safe-area-inset-bottom))}.card{border:0;background:var(--spring-card,#fff);padding:16px;border-radius:16px}.ex{padding:18px 0;border-bottom:1px solid var(--spring-line)}.ex-head{background:var(--spring-soft,#edf4ff);border-radius:10px;padding:10px 12px}.ex-head .ex-cat,.ex-head .ex-id{color:var(--spring-muted,#375a85)}.ex-row{margin-top:10px}.ex-value{min-width:0;overflow-wrap:anywhere}.ex-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.ex-actions button{flex:1 1 110px;min-height:44px}.ex>.af-action--primary{margin-top:16px}.page-note{font-size:13px;color:var(--spring-muted);line-height:1.7}
 
-/* Each exception remains a separate order card, including long notes and identifiers. */
-.exception-list { padding:0; background:transparent; }
-.exception-list .card-head { flex-wrap:wrap; gap:12px; margin-bottom:16px; }
-.exception-list .ex { box-sizing:border-box; padding:16px; margin:0 0 18px; border:1px solid #d9e2ef; border-radius:16px; background:#fff; }
-.exception-list .ex-pending { border-left:4px solid #1677ff; }
-.exception-list .ex-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-.exception-list .ex-cat { margin-left:0; font-size:14px; }
-.exception-list .ex-id { max-width:100%; overflow-wrap:anywhere; font-size:14px; }
-.exception-list .ex-row { gap:8px; align-items:flex-start; }
-.exception-list .ex-label { width:64px; font-size:14px; }
-.exception-list .ex-value { min-width:0; font-size:14px; line-height:1.7; overflow-wrap:anywhere; }
-.exception-list .ex-time { font-size:14px; line-height:1.6; }
-.exception-list .ex-actions { align-items:stretch; }
-.exception-list .ex-actions button { min-width:0; white-space:normal; line-height:1.6; }
+.exception-list {
+  padding: 0;
+  margin: 0 0 20rpx;
+  background: transparent;
+}
 
-/* 2026-11-05：操作按单层按钮呈现，主次分开；窄屏文字换行不缩小触控区。 */
-.exception-list .ex > .af-action { margin-top:12px; }
-.exception-list .ex > .af-action--primary { min-height:48px; }
-.exception-list .ex-handling-hint { display:block; margin-top:12px; color:#375a85; font-size:14px; line-height:1.7; overflow-wrap:anywhere; }
-.exception-list .b3-on-ignore { flex:none; margin-left:auto; padding:8px 0; color:#475569; }
+.exception-list .card-head {
+  align-items: center;
+  margin-bottom: 12px;
+}
 
-/* K3.1: page-specific reading hierarchy; business bindings stay unchanged. */
-.exception-list .ex { padding:28rpx 0; border-bottom:1rpx solid var(--border-light); }
-.ex-head { flex-wrap:wrap; gap:16rpx; align-items:flex-start; }
-.ex-id,.ex-time { color:var(--text-secondary); font-size:24rpx; line-height:1.6; }
-.ex-value { min-width:0; white-space:normal; overflow-wrap:anywhere; text-align:right; }
-.ex-handling-hint { padding:24rpx; background:var(--warning-bg); color:var(--warning-color); line-height:1.65; }
-.ex-actions { display:flex; flex-wrap:wrap; gap:16rpx; }
+.exception-list .ex {
+  box-sizing: border-box;
+  padding: 14px 16px;
+  margin:0 0 18px;
+  border: 1px solid var(--spring-line);
+  border-radius: 16px;
+  background:var(--spring-card,#fff);
+}
+
+.exception-list .ex-pending { border-left: 4px solid var(--spring-link); }
+
+.exception-list .ex-head {
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+}
+
+.ex-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  gap: 6px 8px;
+}
+
+.exception-list .ex-tag { white-space: nowrap; }
+.exception-list .ex-cat { margin-left: 0; font-size: 14px; font-weight: 600; }
+.exception-list .ex-id { margin-left: 0; color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+
+.exception-list .ex-row {
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 8px;
+}
+
+.exception-list .ex-label {
+  flex: 0 0 64px;
+  font-size: 13px;
+  line-height: 22px;
+}
+
+.exception-list .ex-value {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 22px;
+  text-align: left;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+.ex-order {
+  display: flex;
+  flex-direction: column;
+}
+
+.ex-order-number { font-weight: 600; }
+
+.exception-list .ex-row-note { display: block; margin-top: 10px; }
+.ex-row-note .ex-label,
+.ex-row-note .ex-value { display: block; }
+
+.ex-handling-hint {
+  display: block;
+  margin-top: 10px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.ex-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 14px;
+}
+
+.ex-footer > .af-action { margin: 0; }
 .alert-card .content { line-height:1.7; overflow-wrap:anywhere; }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .exception-list, .card, .alert-card { border-radius: 8px; box-shadow: none; border-color: var(--spring-line); }
+.approved-ui .alert-card { background: var(--spring-soft); }

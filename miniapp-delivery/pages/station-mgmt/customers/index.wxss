@@ -1,3 +1,5 @@
+@import "../../../styles/commercial-review.wxss";
+@import "../station-atlas.wxss";
 /* [2026-10-13] 必要说明曾误用低对比次要/占位色；只改正常文字为正文辅助色，保留非文本与禁用态原声明。 */
 .container { background: var(--bg-color); min-height: 100vh; padding: 24rpx; }
 .search-bar { display: flex; gap: 16rpx; margin-bottom: 20rpx; }
@@ -31,12 +33,12 @@
 .stat-label { font-size: 24rpx; color: var(--text-regular); margin-top: 4rpx; }
 
 .tags { display: flex; gap: 10rpx; flex-wrap: wrap; }
-.tag { font-size: 24rpx; color: var(--primary-color); background: var(--primary-bg); padding: 2rpx 14rpx; border-radius: 20rpx; }
+.tag { font-size: 24rpx; color: var(--spring-link); background: var(--primary-bg); padding: 2rpx 14rpx; border-radius: 20rpx; }
 
 .card-actions { display: flex; flex-direction: column; gap: 12rpx; flex-shrink: 0; align-items: stretch; }
 .manage-btn { background: var(--primary-color); color: #fff; border-radius:12rpx; padding: 14rpx 28rpx; font-size: 14px; text-align: center; }
-.cod-btn { background: transparent; color: var(--primary-color); border: 1rpx solid var(--primary-color); border-radius:12rpx; padding: 14rpx 28rpx; font-size: 14px; text-align: center; }
-.call-link { display: flex; align-items: center; justify-content: center; gap: 6rpx; font-size: 24rpx; color: var(--primary-color); padding: 6rpx 0; }
+.cod-btn { background: transparent; color: var(--spring-link); border: 1rpx solid var(--primary-color); border-radius:12rpx; padding: 14rpx 28rpx; font-size: 14px; text-align: center; }
+.call-link { display: flex; align-items: center; justify-content: center; gap: 6rpx; font-size: 24rpx; color: var(--spring-link); padding: 6rpx 0; }
 .call-link::before { content: ''; display: inline-block; width: 24rpx; height: 24rpx; background: var(--primary-color); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") no-repeat center / contain; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") no-repeat center / contain; }
 .empty, .loading { text-align: center; color: var(--text-regular); font-size: var(--font-md); padding-top: 120rpx; }
 
@@ -44,7 +46,7 @@
    （v48 曾另有「首单放行 / 单笔上限」两行，v49 已按产品裁定撤回，见 migration_v49。） */
 .modal-mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 100; }
 /* max-height + overflow：企业身份审核弹窗里可能并列好几条申请，没有上界会顶破屏幕 */
-.modal-body { width: 620rpx; background: #fff; border-radius: 16rpx; padding: 28rpx; max-height: 80vh; overflow-y: auto; }
+.modal-body { width: 620rpx; background:var(--spring-card,#fff); border-radius: 16rpx; padding: 28rpx; max-height: 80vh; overflow-y: auto; }
 .modal-title { font-size: 32rpx; font-weight: 600; color: var(--text-primary); }
 .modal-tip { margin-top: 12rpx; font-size: 24rpx; color: var(--warning-color); line-height: 1.5; }
 .modal-row { display: flex; align-items: center; justify-content: space-between; margin-top: 20rpx; font-size: 28rpx; color: var(--text-primary); }
@@ -63,10 +65,10 @@
 .ent-entry-left { display: flex; flex-direction: column; gap: 6rpx; min-width: 0; flex: 1; }
 .ent-entry-title { font-size: 28rpx; font-weight: 600; color: var(--text-primary); }
 .ent-entry-desc { font-size: 24rpx; color: var(--text-regular); }
-.ent-entry-set { font-size: 24rpx; color: var(--primary-color); flex-shrink: 0; padding-left: 20rpx; }
+.ent-entry-set { font-size: 24rpx; color: var(--spring-link); flex-shrink: 0; padding-left: 20rpx; }
 .ent-empty { text-align: center; padding: 40rpx 0; font-size: 26rpx; color: var(--text-regular); }
 /* [2026-10-10] 仅可核实/重试状态使用明确按钮面；loading和成功空态不呈现可点击主操作。 */
-.ent-empty.ent-state-action { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 88rpx; margin-top: 24rpx; padding: 24rpx 16rpx; border-radius: 10rpx; font-size: 28rpx; font-weight: 600; color: #FFFFFF; background: var(--primary-color); }
+.ent-empty.ent-state-action { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 88rpx; margin-top: 24rpx; padding: 24rpx 16rpx; border-radius: 10rpx; font-size: 28rpx; font-weight: 600; color: #ffffff; background: var(--primary-color); }
 
 /* 审核弹窗里的逐条申请 */
 .ent-item { border-top: 1rpx solid var(--border-color); padding: 20rpx 0; }
@@ -82,14 +84,14 @@
 .scope-label, .scope-line { font-size: 28rpx; line-height: 1.5; color: var(--text-regular); overflow-wrap: anywhere; word-break: break-all; }
 .scope-label { flex: 1; min-width: 0; }
 .scope-line { margin-top: 12rpx; }
-.scope-retry { color: var(--primary-color); font-size: 26rpx; padding: 12rpx 0; flex-shrink: 0; }
+.scope-retry { color: var(--spring-link); font-size: 26rpx; padding: 12rpx 0; flex-shrink: 0; }
 .card-actions { max-width: 190rpx; }
 .manage-btn, .cod-btn { line-height: 1.4; white-space: normal; word-break: break-all; }
 .cod-permission-label { flex: 1; min-width: 0; margin-right: 16rpx; line-height: 1.5; }
 
 /* 2026-10-22：经营任务层级与窄屏触控；业务状态和数据来源保持原样。 */
 .work-head { padding: 8rpx 4rpx 24rpx; }
-.work-title { display:block; font-size:38rpx; font-weight:700; line-height:1.4; color:var(--text-primary); }
+.work-title { display:block; font-size:38rpx; font-weight:500; line-height:1.4; color:var(--text-primary); }
 .work-desc { display:block; margin-top:8rpx; font-size:26rpx; line-height:1.6; color:var(--text-regular); }
 
 .container { box-sizing:border-box; }
@@ -104,7 +106,7 @@
 .card-actions { width:100%; display:flex; flex-direction:row; flex-wrap:wrap; gap:12rpx; padding-top:16rpx; margin:0; border-top:1rpx solid var(--border-color); }
 .manage-btn,.cod-btn,.call-link { flex:1; min-width:130rpx; min-height: 44px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; padding:12rpx; border-radius:10rpx; font-size: 14px; }
 .manage-btn { background:var(--primary-color); color:#fff; }
-.cod-btn,.call-link { background:var(--bg-color); color:var(--primary-color); }
+.cod-btn,.call-link { background:var(--bg-color); color:var(--spring-link); }
 .search-input { min-width:0; min-height:88rpx; border-radius:10rpx; }
 .search-btn,.chip,.scope-retry,.ent-entry-set { min-height: 44px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; border-radius:10rpx; }
 .chip { padding:12rpx 20rpx; font-size:28rpx; }
@@ -146,3 +148,16 @@ button.af-entry::after { border:0; }
 .customer-card .stat-row { flex-wrap:wrap; gap:16rpx 32rpx; }
 .customer-card .card-actions { border-top:1rpx solid var(--border-light); padding-top:12rpx; flex-wrap:wrap; }
 .modal-body .scope-line,.modal-body .modal-tip { overflow-wrap:anywhere; line-height:1.65; }
+.ent-entry.ent-entry-pending {
+  border: 1px solid var(--spring-line);
+  background: var(--af-soft);
+}
+
+.ent-entry-pending .ent-entry-left { justify-content: center; min-height: 44px; }
+.ent-entry-pending .ent-pending-copy { color: var(--spring-link); font-weight: 600; }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .scope-banner { background: var(--spring-card); border-radius: 8px; padding: 10px; font-weight: 700; }
+.approved-ui .search-bar { background: var(--spring-soft); border-radius: 8px; }
+.approved-ui .filter-chips { display: flex; flex-wrap: wrap; background: var(--spring-card); border-radius: 8px; }
+.approved-ui .customer-card { border: 1px solid var(--spring-line); border-radius: 8px; box-shadow: none; }

@@ -18,13 +18,22 @@ function productView(order) {
 function validId(value) { return /^[1-9][0-9]*$/.test(String(value)) }
 function validTime(value) { return value == null || value === '' || (typeof value === 'string' && Number.isFinite(new Date(value).getTime())) }
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
-  data: { orders: [], loading: true, loaded: false, error: '',  },
+  onHide() { appearance.hide(this) },
+  data: { direction: 'sent', orders: [], loading: true, loaded: false, error: '', transferredBucketText: '待核实' },
 
   onLoad() { this._unloaded = false },
   // 2026-10-02：首屏只在 onShow 读取，重试也走同一访问守卫。
-  onShow() { return this.loadData() },
+  onShow() { appearance.show(this); return this.loadData() },
   onRetry() { return this.loadData() },
+  onDirection(e) {
+    const direction = e.currentTarget.dataset.direction
+    if (!['sent', 'received'].includes(direction) || direction === this.data.direction) return
+    this.setData({ direction, orders: [], loaded: false, transferredBucketText: '待核实' })
+    return this.loadData()
+  },
   _context() {
     const app = getApp(), u = app.globalData.userInfo || wx.getStorageSync(STORAGE_KEYS.USER_INFO) || {}
     return JSON.stringify([app._loginGeneration || 0, u.staffId || u.id || '', u.role || '', u.stationId || '', u.bindStatus || ''])
@@ -49,14 +58,21 @@ Page({
     this._dataContext = context
     this.setData({ loading: true, error: '' })
     try {
-      const res = await getTransferRecords()
+      const res = await getTransferRecords(this.data.direction)
       if (!this._current(version, context)) return
       if (!res || (res.code !== 0 && res.code !== 200) || !Array.isArray(res.data)
           || !res.data.every(r => r && typeof r === 'object' && !Array.isArray(r) && validId(r.id) && validTime(r.updateTime))) {
         throw new Error('收到的数据不完整，请重试。')
       }
-      const orders = res.data.map(order => ({ ...order, ...productView(order), updateTime: this.formatTime(order.updateTime) }))
-      this.setData({ orders, loaded: true })
+      const orders = res.data.map(order => ({
+        ...order, ...productView(order), transferId: order.transferId || order.id,
+        transferTimeText: this.formatTime(order.transferTime),
+        updateTime: this.formatTime(order.updateTime),
+        canOpen: order.canOpen === undefined || order.canOpen === 1 || order.canOpen === true
+      }))
+      const bucketsKnown = orders.every(order => Number.isSafeInteger(order.deliveryBucketQty) && order.deliveryBucketQty >= 0)
+      const transferredBucketText = bucketsKnown ? orders.reduce((sum, order) => sum + order.deliveryBucketQty, 0) + ' 桶' : '待核实'
+      this.setData({ orders, transferredBucketText, loaded: true })
     } catch (err) {
       if (!this._current(version, context)) return
       const reason = err && typeof err.message === 'string' && err.message.trim() ? err.message : '暂时无法加载，请重试。'
@@ -81,6 +97,7 @@ Page({
     }
   },
   onUnload() {
+    appearance.hide(this)
     this._unloaded = true
     this._requestVersion = (this._requestVersion || 0) + 1
     this._pullVersion = (this._pullVersion || 0) + 1
@@ -102,6 +119,8 @@ Page({
   // 点击订单卡片
   onOrderTap(e) {
     const id = e.currentTarget.dataset.id
+    if (!this.data.orders.some(order => String(order.id) === String(id) && order.canOpen)
+        || !getApp().canAccessStationBusiness() || this._dataContext !== this._context()) return
     wx.navigateTo({ url: `/pages/order/detail?id=${id}` })
   },
 

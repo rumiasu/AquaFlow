@@ -121,6 +121,22 @@ class DeliveryConsoleAndSelfServiceIntegrationTest extends AbstractIntegrationTe
         String token = staffToken(delivery, "DELIVERY", station);
         Set<Long> expected = Set.of(unpaid, zeroNonBarrel, type8Only);
         assertEquals(expected, deliveryReadIds(get("/api/delivery/orders/completed-today", token)));
+        Api inTransit = get("/api/delivery/orders/delivering", token);
+        assertEquals(Set.of(stillDelivering), deliveryReadIds(inTransit));
+        var tripItems = inTransit.data().get(0).path("items");
+        assertEquals(2, tripItems.size());
+        for (var row : tripItems) {
+            long itemProduct = row.path("productId").asLong();
+            assertTrue(itemProduct == product || itemProduct == bottle);
+            assertEquals(itemProduct == product ? 4 : 8, row.path("quantity").asInt());
+            assertEquals(itemProduct == product ? 1 : 2, row.path("category").asInt());
+        }
+        Api unpaidRows = get("/api/delivery/orders/delivered-unpaid", token);
+        assertTrue(deliveryReadIds(unpaidRows).contains(unpaid));
+        for (var row : unpaidRows.data()) {
+            if (row.path("id").asLong() == unpaid)
+                assertTrue(row.path("deliveryTime").asText().startsWith(start.toLocalDate().toString()));
+        }
         Api before = get("/api/delivery/stats/today", token);
         assertEquals(0, before.code());
         assertEquals(3, before.data().path("completedCount").asInt());

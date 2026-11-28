@@ -1,10 +1,13 @@
 const { getOrders, createPayment } = require('../../api/order')
 const { getCustomerId, captureSession, isCurrentSession } = require('../../utils/token')
 const { notifyPayResult } = require('../../utils/pay')
-const { errorText } = require('./visual')
+const { errorText, canReorder } = require('./visual')
 const app = getApp()
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
+  onHide() { this._listVisible = false; appearance.hide(this) },
   data: {
     emptyOrderImageFailed: false,
     currentTab: 0,
@@ -28,7 +31,9 @@ Page({
     page: 0,
     pageSize: 20,
     hasMore: false,
-    loadingMore: false
+    loadingMore: false,
+    checkingReturn: false,
+    actionsSuspended: false
   },
 
   onEmptyOrderImageError() { this.setData({ emptyOrderImageFailed: true }) },
@@ -39,9 +44,102 @@ Page({
       wx.reLaunch({ url: '/pages/login/index' })
       return
     }
-    this.loadOrders()
   },
-  onShow() { this.loadOrders() },
+  // 2026-11-17: onLoad and onShow once both fetched page one during entry.
+  onShow() {
+    appearance.show(this)
+    this._listVisible = true
+    const origin = this._detailOrigin
+    this._detailOrigin = null
+    if (origin && origin.opened && this.matchesDetailOrigin(origin)) return this.refreshDetailReturn(origin)
+    return this.loadOrders()
+  },
+
+  matchesDetailOrigin(origin) {
+    return origin && this.data.page > 0 && origin.tab === this.data.currentTab
+      && this._listSession === origin.session && isCurrentSession(origin.session)
+  },
+
+  onOpenUpcoming(e) {
+    return this.onDetailOpen({ detail: { orderId: e.currentTarget.dataset.id } })
+  },
+
+  onDetailOpen(e) {
+    const orderId = String(e.detail && e.detail.orderId)
+    if (this._destroyed || !this._listVisible || this._detailOrigin || this.data.checkingReturn
+      || !this.data.page || !this._listSession || !isCurrentSession(this._listSession)
+      || !/^[1-9]\d*$/.test(orderId) || !this.data.orders.some(row => String(row.id) === orderId)) return
+    const origin = this._detailOrigin = { orderId, session: this._listSession, tab: this.data.currentTab,
+      ids: this.data.orders.map(row => String(row.id)), opened: false }
+    wx.navigateTo({
+      url: '/pages/order/detail?id=' + orderId,
+      success: () => { if (this._detailOrigin === origin) origin.opened = true },
+      fail: () => {
+        if (this._detailOrigin !== origin || this._destroyed) return
+        this._detailOrigin = null
+        wx.showToast({ title: '订单详情未能打开，请重试', icon: 'none' })
+      }
+    })
+  },
+
+  async refreshDetailReturn(origin) {
+    if (!this.matchesDetailOrigin(origin)) return this.loadOrders()
+    const depth = this.data.page, pageSize = this.data.pageSize, status = this._listStatus
+    const version = this._readVersion = (this._readVersion || 0) + 1
+    const current = () => !this._destroyed && version === this._readVersion && this.matchesDetailOrigin(origin)
+    this._returnRetry = null
+    // Keep rendered rows in place, but do not let a cached payment/cancellation/repurchase run.
+    this.setData({ checkingReturn: true, actionsSuspended: true, loadError: '', loadErrorMore: false, loading: false, loadingMore: false })
+    try {
+      let page = 0, hasMore = false
+      const orders = [], ids = new Set()
+      while (page < depth) {
+        const request = { page: page + 1, pageSize, ...(status === undefined ? {} : { status }) }
+        const res = await getOrders(request)
+        if (!current()) return
+        if (!res || (res.code != null && ![0, 200].includes(Number(res.code)))) {
+          throw Object.assign(new Error('订单未能核对，请重试'), { code: res && res.code })
+        }
+        const rows = Array.isArray(res) ? res : res.data
+        if (!Array.isArray(rows) || rows.some(row => !row || !/^[1-9]\d*$/.test(String(row.id)))) {
+          throw new Error('收到的数据不完整，请重试')
+        }
+        for (const row of rows) {
+          const id = String(row.id)
+          if (ids.has(id) || (status !== undefined && Number(row.status) !== Number(status))) continue
+          ids.add(id); orders.push(row)
+        }
+        page++
+        hasMore = rows.length === pageSize
+        if (!hasMore) break
+      }
+      const before = origin.ids.indexOf(origin.orderId)
+      const after = orders.findIndex(row => String(row.id) === origin.orderId)
+      const samePrefix = after >= 0 && after === before
+        && orders.slice(0, after).every((row, i) => String(row.id) === origin.ids[i])
+      const near = after < 0 && orders.length ? String(orders[Math.min(Math.max(before, 0), orders.length - 1)].id) : origin.orderId
+      this.setData({ orders, page, hasMore, checkingReturn: false, actionsSuspended: false }, () => {
+        // Same prefix: let the native page keep its exact scroll position. When rows
+        // moved, restore the tapped card (or a nearby row if it left this filter).
+        if (current() && this._listVisible && orders.length && !samePrefix && typeof wx.pageScrollTo === 'function') {
+          wx.pageScrollTo({ selector: '#history-order-' + near, duration: 0 })
+        }
+      })
+    } catch (error) {
+      if (!current()) return
+      if (['401', '403'].includes(String(error && (error.code || error.statusCode)))) {
+        this.setData({ orders: [], page: 0, hasMore: false, checkingReturn: false, actionsSuspended: true, loadError: '当前账号无法查看这些订单，请重新登录后查询。' })
+        return
+      }
+      this._returnRetry = origin
+      this.setData({ checkingReturn: false, actionsSuspended: true, loadError: '订单未能核对。可查看上次记录，重新查询后再操作。' })
+    } finally {
+      if (!this._destroyed && version === this._readVersion && !isCurrentSession(origin.session)) {
+        this._returnRetry = null
+        this.setData({ orders: [], page: 0, hasMore: false, checkingReturn: false, actionsSuspended: true, loadError: '' })
+      }
+    }
+  },
 
   async onPullDownRefresh() {
     try {
@@ -54,7 +152,9 @@ Page({
   onReachBottom() { return this.loadOrders(true) },
 
   onUnload() {
+    appearance.hide(this)
     this._destroyed = true
+    this._detailOrigin = this._returnRetry = null
     this._readVersion = (this._readVersion || 0) + 1
   },
 
@@ -66,10 +166,12 @@ Page({
     const sameQuery = this._listSession && isCurrentSession(this._listSession) && this._listStatus === status
     if (!session.loggedIn || !session.customerId) {
       this._readVersion = (this._readVersion || 0) + 1
-      this.setData({ orders: [], page: 0, hasMore: false, loading: false, loadingMore: false, loadError: '' })
+      this.setData({ orders: [], page: 0, hasMore: false, loading: false, loadingMore: false, checkingReturn: false, actionsSuspended: true, loadError: '' })
       return Promise.resolve()
     }
-    if (append && (!sameQuery || !this.data.hasMore || !this.data.page || this.data.loading || this.data.loadingMore)) return Promise.resolve()
+    if (append && (!sameQuery || !this.data.hasMore || !this.data.page || this.data.loading || this.data.loadingMore
+      || this.data.checkingReturn || this.data.actionsSuspended)) return Promise.resolve()
+    if (!append) this._detailOrigin = this._returnRetry = null
     const page = append ? this.data.page + 1 : 1
     const previous = sameQuery ? { orders: this.data.orders, page: this.data.page, hasMore: this.data.hasMore } : null
     const params = { page, pageSize: this.data.pageSize }
@@ -83,7 +185,8 @@ Page({
     } else {
       // 跨筛选/登录不能把上一份列表留在新查询下；同查询刷新可保留已读内容。
       const orders = sameQuery ? this.data.orders : []
-      this.setData({ orders, page: 0, hasMore: false, loading: orders.length === 0, loadingMore: false, loadError: '' })
+      this.setData({ orders, page: 0, hasMore: false, loading: orders.length === 0, loadingMore: false,
+        checkingReturn: false, actionsSuspended: true, loadError: '' })
     }
     const current = () => !this._destroyed && version === this._readVersion && isCurrentSession(session)
       && this.data.currentTab === currentTab
@@ -96,7 +199,7 @@ Page({
       rows.forEach(order => {
         if (!ids.has(order.id)) { orders.push(order); ids.add(order.id) }
       })
-      this.setData({ orders, page, hasMore: rows.length === params.pageSize, loading: false, loadingMore: false })
+      this.setData({ orders, page, hasMore: rows.length === params.pageSize, loading: false, loadingMore: false, actionsSuspended: false })
     }).catch(err => {
       if (!current()) return
       const msg = errorText(err, '网络暂时不可用')
@@ -111,18 +214,19 @@ Page({
     }).finally(() => {
       // 身份/筛选直接改变而未开始下一次查询时，也要收尾旧加载态并清除旧资料。
       if (!this._destroyed && version === this._readVersion && !current()) {
-        this.setData({ orders: [], page: 0, hasMore: false, loading: false, loadingMore: false, loadError: '' })
+        this.setData({ orders: [], page: 0, hasMore: false, loading: false, loadingMore: false, actionsSuspended: true, loadError: '' })
       }
     })
   },
 
   onTabChange(e) {
-    const idx = e.currentTarget.dataset.index
+    const idx = Number(e.currentTarget.dataset.index)
+    if (!Number.isInteger(idx) || !this.data.tabs[idx] || idx === this.data.currentTab) return
     this.setData({ currentTab: idx })
     return this.loadOrders()
   },
 
-  onRetry() { return this.loadOrders() },
+  onRetry() { return this._returnRetry ? this.refreshDetailReturn(this._returnRetry) : this.loadOrders() },
 
   // 2026-10-24：真实空列表给出订水入口，沿用首页选站流程，不在历史页改变下单水站。
   onGoOrderHome() {
@@ -133,8 +237,16 @@ Page({
   },
 
   onReorder(e) {
-    const { order } = e.detail
+    const { order: tapped } = e.detail
+    const order = this.currentActionRow(tapped)
+    if (!canReorder(order) || !canReorder(tapped)) return
     wx.navigateTo({ url: `/pages/order/create?reorderId=${order.id}` })
+  },
+
+  currentActionRow(order) {
+    if (!order || this._destroyed || !this._listVisible || this.data.actionsSuspended
+      || !this._listSession || !isCurrentSession(this._listSession)) return null
+    return this.data.orders.find(row => String(row.id) === String(order.id))
   },
 
   onCancel(e) {
@@ -144,8 +256,11 @@ Page({
 
   // 订单列表中的"去支付/重新支付"入口
   async onPay(e) {
-    const { order } = e.detail
-    if (!order || this._payFlight) return
+    const { order: tapped } = e.detail
+    const order = this.currentActionRow(tapped)
+    if (!order || this._payFlight || order.canRepay !== true || tapped.canRepay !== true || tapped.paymentMethod !== order.paymentMethod
+      || tapped.ticketFeePaymentMethod !== order.ticketFeePaymentMethod
+      || tapped.totalAmount !== order.totalAmount || tapped.amount !== order.amount || tapped.status !== order.status) return
     const session = captureSession()
     const flight = this._payFlight = {}
     try {

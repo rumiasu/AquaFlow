@@ -31,10 +31,13 @@ const purchaseTicket = (data) => {
   return withOnlinePayment(input, () => post(`${API.TICKETS}/purchase`, input))
 }
 
+const quoteTicketGroup = data => post(`${API.TICKETS}/group-quote`, data)
+const purchaseTicketGroup = data => withOnlinePayment(data, () => post(`${API.TICKETS}/group-purchase`, data))
+
 // 只读查询原购买结果，不会再次发起收款。
 const getTicketPurchaseResult = (idempotencyKey) => get(`${API.TICKETS}/purchase-result`, { idempotencyKey })
 
 // 顾客取自 JWT。仅结束尚未登记款项的编号；已有款项返回原款，不取消或退款。
 const closeTicketPurchaseIntent = (idempotencyKey) => post(`${API.TICKETS}/purchase-intent/close`, { idempotencyKey })
 
-module.exports = { getTicketAccounts, getTicketRecords, getTicketPackages, purchaseTicket, getTicketPurchaseResult, closeTicketPurchaseIntent }
+module.exports = { getTicketAccounts, getTicketRecords, getTicketPackages, purchaseTicket, quoteTicketGroup, purchaseTicketGroup, getTicketPurchaseResult, closeTicketPurchaseIntent }

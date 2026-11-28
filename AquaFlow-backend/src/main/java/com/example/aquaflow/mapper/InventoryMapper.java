@@ -8,6 +8,24 @@ import java.util.List;
 @Mapper
 public interface InventoryMapper {
 
+    @Select("select id from station where id=#{station} for update")
+    Long lockPromotionStation(Long station);
+
+    @Select("select i.*, p.category from inventory i join product p on p.id=i.product_id "
+            + "where i.station_id=#{station} and i.promotion_group_id is not null "
+            + "and (#{groupId} is null or i.promotion_group_id=#{groupId}) "
+            + "and (p.owner_station_id is null or p.owner_station_id=i.station_id) order by i.promotion_group_id, i.product_id")
+    List<Inventory> promotionMembers(@Param("station") Long station, @Param("groupId") String groupId);
+
+    @Update("update inventory set promotion_group_id=#{id}, promotion_group_name=#{name}, group_promotion_tiers_json=#{tiers} "
+            + "where station_id=#{station} and product_id=#{product}")
+    int setPromotionGroup(@Param("station") Long station, @Param("product") Long product, @Param("id") String id,
+                          @Param("name") String name, @Param("tiers") String tiers);
+
+    @Update("update inventory set promotion_group_id=null, promotion_group_name=null, group_promotion_tiers_json=null "
+            + "where station_id=#{station} and promotion_group_id=#{id}")
+    int clearPromotionGroup(@Param("station") Long station, @Param("id") String id);
+
     /** One-ticket tier compatibility only; never touches physical stock or other pricing. */
     @Update("update inventory set ticket_price=#{price}, update_time=NOW() "
             + "where station_id=#{stationId} and product_id=#{productId}")
@@ -81,12 +99,12 @@ public interface InventoryMapper {
      * 价格与开关仍需调用方带回未编辑字段；库存调整只走有流水的 setStock。
      * duplicate 分支不得覆盖 quantity，避免旧快照撤销并发入库。
      */
-    @Insert("insert into inventory(station_id, product_id, quantity, enabled, sale_price, promotion_price, station_product_name, station_product_spec, deposit_price, " +
+    @Insert("insert into inventory(station_id, product_id, quantity, enabled, sale_price, promotion_price, promotion_tiers_json, station_product_name, station_product_spec, deposit_price, " +
             "ticket_enabled, ticket_price, priority_display, pricing_confirmed, create_time, update_time) " +
-            "values(#{stationId}, #{productId}, #{quantity}, #{enabled}, #{salePrice}, #{promotionPrice}, #{stationProductName}, #{stationProductSpec}, #{depositPrice}, " +
+            "values(#{stationId}, #{productId}, #{quantity}, #{enabled}, #{salePrice}, #{promotionPrice}, #{promotionTiersJson}, #{stationProductName}, #{stationProductSpec}, #{depositPrice}, " +
             "#{ticketEnabled}, #{ticketPrice}, #{priorityDisplay}, coalesce(#{pricingConfirmed},0), NOW(), NOW()) " +
             "on duplicate key update enabled = #{enabled}, " +
-            "sale_price = #{salePrice}, promotion_price = #{promotionPrice}, " +
+            "sale_price = #{salePrice}, promotion_price = #{promotionPrice}, promotion_tiers_json = #{promotionTiersJson}, " +
             "station_product_name = #{stationProductName}, station_product_spec = #{stationProductSpec}, deposit_price = #{depositPrice}, " +
             "ticket_enabled = #{ticketEnabled}, ticket_price = #{ticketPrice}, " +
             "priority_display = #{priorityDisplay}, pricing_confirmed = if(#{pricingConfirmed}=1,1,pricing_confirmed), update_time = NOW()")

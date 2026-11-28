@@ -3,16 +3,33 @@ const { getPendingPayments, confirmPayment } = require('../../../api/station-mgm
 const historyCustomer = require('../../../utils/station-history-customer')
 const { get } = require('../../../utils/request')
 const navigation = require('../../../utils/navigation')
-const { moneyText } = require('../../../utils/collection-confirmation')
+const { moneyText, amountCents } = require('../../../utils/collection-confirmation')
 
 const associationId = value => {
   if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+$/.test(value))) return null
   const id = Number(value)
   return Number.isSafeInteger(id) && id > 0 ? id : null
 }
+function ticketLineDisplay(item) {
+  const rows = item.ticketGroupItems
+  if (item.orderId || !Array.isArray(rows) || !rows.length) return {}
+  let quantity = 0, amount = 0
+  const seen = new Set(), lines = []
+  for (const row of rows) {
+    const id = row && associationId(row.productId), qty = row && associationId(row.quantity)
+    const cents = row && amountCents(row.unitPrice), total = row && amountCents(row.amount)
+    if (!id || seen.has(id) || !qty || !cents || total !== cents * qty) return { ticketLinesError: true }
+    seen.add(id); quantity += qty; amount += total
+    lines.push({ id, name: row.productName || ('商品 #' + id), qty, unit: moneyText(row.unitPrice), amount: moneyText(row.amount) })
+  }
+  if (quantity !== Number(item.ticketQty) || amount !== amountCents(item.amount)) return { ticketLinesError: true }
+  return { ticketLines: lines }
+}
 
 // 支付方式/支付状态文案一律由后端下发（PaymentRecord.getMethodText / getStatusText，
 // 真相源为 PayMethod.java / PaymentStatus.java）。前端不再自建 1/2/3 映射表。
+
+const appearance = require('../../../utils/spring-appearance')
 
 Page({
   ...historyCustomer.methods,
@@ -131,6 +148,7 @@ Page({
   },
 
   onHide() {
+    appearance.hide(this)
     navigation.hide(this)
     if (this._confirmFlight && this._confirmFlight.started) wx.hideLoading()
     this._paymentsHidden = true
@@ -139,8 +157,9 @@ Page({
     this.clearHistoryCache()
     this.setData({ loading: false })
   },
-  onUnload() { this.onHide(); navigation.dispose(this) },
+  onUnload() { appearance.hide(this); this.onHide(); navigation.dispose(this) },
   onShow() {
+    appearance.show(this)
     this._paymentsHidden = false
     this.syncNavigationTitle()
     const app = getApp()
@@ -255,6 +274,7 @@ Page({
 
   decoratePayments(rows, view) {
     return rows.map(item => Object.assign({}, item, {
+        ...ticketLineDisplay(item),
         // [2026-11-04] 支付所属站不等于订单履约站，也不授予客户画像权限；点击后由目标读取核实。
         canOpenOrder: this.canNavigatePaymentAssociations() && !!associationId(item.orderId),
         canOpenCustomer: this.canNavigatePaymentAssociations() && !!associationId(item.customerId),
@@ -362,6 +382,7 @@ Page({
     const item = this.data.list.find(x => String(x.id) === String(id))
     if (!item) return
     // 2026-11-10：同金额的订单要能在确认框里区分；金额缺失时不能登记到账。
+    if (item.ticketLinesError) { wx.showToast({ title: '购票明细待核对，请刷新', icon: 'none' }); return }
     const amount = moneyText(item.amount)
     if (!amount) {
       wx.showToast({ title: '金额待核实，请重新加载', icon: 'none' })
@@ -372,14 +393,17 @@ Page({
     const current = () => seq === this._paymentsSeq && this.paymentQueryMatches(query) && this.data.view === 'pending'
     const release = () => { if (this._confirmFlight === flight) this._confirmFlight = null }
     const what = item.isTicketPurchase
-      ? `确认已收到购买 ${item.ticketQty || 0} 张水票的款项 ${amount}？确认后水票入账。`
+      ? `确认已收到购买 ${item.ticketQty || 0} 张水票的款项 ${amount}？确认后水票入账。` +
+        (item.ticketLines && item.ticketLines.length ? '\n' + item.ticketLines.slice(0,2).map(r => r.name + ' ' + r.qty + ' 张').join('、') +
+          (item.ticketLines.length > 2 ? '等 ' + item.ticketLines.length + ' 款' : '') : '')
       : orderId
         ? `确认已收到订单 #${orderId} 的 ${amount}？`
         : `确认已收到这笔款 ${amount}？\n用途：${item.purposeText}`
 
     showBusinessModal({ cancelColor: '#637083',
       title: '确认收款',
-      content: what,
+      content: item.latestPartialReport && orderId
+        ? '师傅最近上报：' + item.latestPartialReport + '\n请核对实际到账。\n\n' + what : what,
       confirmText: '确认到账',
       confirmColor: '#1264D6',
       success: async (res) => {

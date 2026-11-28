@@ -1,0 +1,24 @@
+.fountain { position:relative; height:76px; overflow:hidden; border-radius:7px; background:var(--spring-soft,#e7eef1); }
+.fountain-night { background:#24443c; }
+.fountain-night .fountain-credit { background:rgba(16,38,35,.84); color:#f0f6ef; }
+.fountain-night .fountain-photo-plane { background:#24443c; }
+.fountain-night .fountain-photo { opacity:.91; }
+.fountain-night .touch-ring { border-color:#a2e6ce; }
+.fountain-photo-plane,.fountain-photo { position:absolute; inset:0; width:100%; height:100%; }
+.fountain-copy { position:absolute; left:12px; top:50%; transform:translateY(-50%); }
+.fountain-title { font:400 22px/1.15 'Songti SC',SimSun,serif; color:var(--spring-ink,#202c35); }
+.fountain-credit { position:absolute; right:4px; bottom:3px; padding:1px 3px; border-radius:2px; color:#fff; background:rgba(22,35,43,.74); font-size:10px; }
+.fountain-touch-target { position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; background:transparent; border:0; }
+.fountain-touch-target::after { border:0; }
+.fountain-touch { position:absolute; width:0; height:0; pointer-events:none; }
+.touch-ring { position:absolute; left:-19px; top:-7px; width:38px; height:14px; border:1px solid #F1F3F2; border-radius:50%; animation:spring-touch-ring 1.35s ease-out both; }
+.touch-crown { position:absolute; left:-25px; top:-10px; width:50px; height:18px; animation:spring-touch-crown .72s ease-out both; }
+.touch-drop { position:absolute; left:-8px; top:-20px; width:16px; height:24px; animation:spring-touch-drop .52s ease-out both; }
+.fountain-still .touch-ring { animation:none; opacity:.68; }
+@keyframes spring-touch-ring { from { opacity:.84; transform:scale(.35); } to { opacity:0; transform:scale(2.8); } }
+@keyframes spring-touch-crown { 0%,100% { opacity:0; transform:scale(.52); } 28% { opacity:.92; transform:scale(1.1); } }
+@keyframes spring-touch-drop { 0%,100% { opacity:0; } 40% { opacity:1; transform:translateY(-17px); } }
+@media (prefers-reduced-motion:reduce) {
+  .touch-ring { animation:none; opacity:.68; }
+  .touch-crown,.touch-drop { display:none; }
+}

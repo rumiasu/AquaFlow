@@ -1,6 +1,9 @@
 // Actual Page + durable intent helper; all API calls synthetic, no HTTP/DB/money.
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
 const { loadPage, createApp, createWx, armWatchdog } = require('./harness')
+const { parseWxml, renderElements } = require('./wxml-tree')
 const done = armWatchdog(30000), tests = []
 const test = (name, run) => tests.push({ name, run })
 const route = 'miniapp-delivery/pages/station-mgmt/customers/detail/index.js'
@@ -21,6 +24,33 @@ function fixture(send = async (id, items) => confirmed(items), wx = createWx()) 
   page.onShowReturnEmpty()
   return { page, app, wx, writes, reads }
 }
+
+test('桶账深链先显示本站桶账及桶流水，完整详情仍可展开', async () => {
+  const wx = createWx(), titles = []
+  wx.setNavigationBarTitle = options => titles.push(options.title)
+  const app = createApp({ globalData: { isLogin: true, userInfo: { staffId: 1, stationId: 1, role: 'STATION_MANAGER' } }, isStationManager: () => true })
+  const page = loadPage(route, { wx, app, stubs: { 'api/station-mgmt': {} } })
+  page.refreshCustomerData = () => Promise.resolve()
+  await page.onLoad({ id: '7', action: 'barrel-account' })
+  const tree = parseWxml(fs.readFileSync(path.join(__dirname, '../../', route.replace(/\.js$/, '.wxml')), 'utf8'))
+  const nodes = () => renderElements(tree, page.data, { includeText: true })
+  page.setData({ loading: false, assets: null, assetsError: '合成读取失败' })
+  assert.equal(nodes().filter(node => node.attrs.bindtap === 'onOpenAdjust').length, 1)
+  page.setData({ assetsError: '', assets: page.decorateAssets({ stationName: '合成水站',
+    owedBuckets: 1, actualBuckets: 3, heldBuckets: 3, inTransitBuckets: 0,
+    barrels: [{ productId: 5, productName: '合成桶装水', overQty: 1 }],
+    tickets: [{ productId: 5, productName: '合成水票' }],
+    records: [{ category: 'BARREL', typeText: '合成还桶' }, { category: 'TICKET', typeText: '合成扣票' }] }) })
+  assert(nodes().some(node => node.text === '本站当前欠桶'))
+  assert.equal(nodes().filter(node => node.attrs.bindtap === 'onOpenAdjust').length, 1)
+  assert(nodes().some(node => node.text === '合成还桶'))
+  assert(!nodes().some(node => ['合成扣票', '水票明细', '资产合计'].includes(node.text)))
+  assert.equal(page.data.showReturnEmpty, false)
+  page.onShowFullCustomer()
+  assert(nodes().some(node => node.text === '水票明细'))
+  assert(nodes().some(node => node.text === '合成扣票'))
+  assert.deepEqual(titles, ['客户桶账', '客户详情'])
+})
 
 test('WB-01 two actual handler calls while pending issue one request and one key', async () => {
   const gate = deferred(), t = fixture(() => gate.promise)

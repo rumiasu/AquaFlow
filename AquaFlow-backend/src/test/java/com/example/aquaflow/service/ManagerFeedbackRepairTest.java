@@ -20,7 +20,7 @@ class ManagerFeedbackRepairTest {
         var p=new Product();p.setId(17L);p.setOwnerStationId(11L);p.setStatus(status);p.setCategory(2);p.setPrice(new BigDecimal("12"));p.setDeposit(BigDecimal.ZERO);
         when(products.getOwnedById(17L,11L)).thenReturn(p);when(products.updateOwned(any(),eq(11L))).thenReturn(1);
         var vo=new ProductWithInventoryVO();vo.setId(17L);vo.setOwnerStationId(11L);vo.setCategory(2);vo.setStatus(1);vo.setPrice(new BigDecimal("12"));when(products.getByIdWithInventory(17L,11L)).thenReturn(vo);
-        var inv=new Inventory();inv.setStationId(11L);inv.setProductId(17L);inv.setQuantity(7);inv.setEnabled(1);when(mapper.getByStationAndProduct(11L,17L)).thenReturn(inv);
+        var inv=new Inventory();inv.setStationId(11L);inv.setProductId(17L);inv.setQuantity(7);inv.setEnabled(1);when(mapper.getByStationAndProduct(11L,17L)).thenReturn(inv);when(mapper.getByStationAndProductForUpdate(11L,17L)).thenReturn(inv);
         return new Catalog(service,products,inventory,p);
     }
     @Test void inactiveProductCannotUseOrdinaryEditOrSilentlyChangeFields() {

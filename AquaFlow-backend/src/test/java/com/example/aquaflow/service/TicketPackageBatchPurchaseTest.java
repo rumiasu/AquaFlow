@@ -30,7 +30,7 @@ class TicketPackageBatchPurchaseTest {
         }
         Station station = new Station(); station.setId(1L); station.setStatus(1);
         when(dep(StationMapper.class).getById(1L)).thenReturn(station);
-        product = new Product(); product.setId(5L); product.setStatus(1); product.setCategory(2);
+        product = new Product(); product.setId(5L); product.setStatus(1); product.setCategory(1);
         when(dep(ProductMapper.class).getById(5L)).thenReturn(product);
         inventory = new Inventory(); inventory.setStationId(1L); inventory.setProductId(5L);
         inventory.setEnabled(1); inventory.setTicketEnabled(1); inventory.setTicketPrice(new BigDecimal("8.00"));

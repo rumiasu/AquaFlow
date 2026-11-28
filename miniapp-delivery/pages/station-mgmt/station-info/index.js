@@ -38,10 +38,13 @@ function saveFeedback(page, message, toast, success) {
   if (toast && typeof wx.showToast === 'function') wx.showToast({ title: toast, icon: success ? 'success' : 'none' })
 }
 
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
+  onHide() { appearance.hide(this) },
   onSettingsSection(e) { jumpToSettingSection(this, e) },
   data: {
-    settingsSections: [{"target": "info-basics", "label": "联系资料"}, {"target": "setup-station-position", "label": "地图位置"}],
+    settingsSections: [{"target": "setup-station-position", "label": "地图位置"}, {"target": "info-basics", "label": "联系资料"}],
     ...initialModuleData(),
     loading: true, loadError: '',
     // 原值（含后端下发但本页不编辑的 status），保存时原样带回
@@ -66,6 +69,7 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     const app = getApp()
     if (!app.canAccessStationBusiness()) {
       app.routeByRole(true)
@@ -83,6 +87,7 @@ Page({
   },
 
   onUnload() {
+    appearance.hide(this)
     this._moduleSetupClosed = true
     this._stationUnloaded = true
     this._coordinateVersion = (this._coordinateVersion || 0) + 1

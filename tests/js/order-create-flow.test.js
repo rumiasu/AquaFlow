@@ -410,6 +410,44 @@ await test('普通首次须知不吞掉缺货等待授权，同键重提只形�
   assert.ok(wx.__calls.nav.some(n => (n.url || '').includes('id=4321')))
 })
 
+await test('顾客端缺货按商品显示实际单位，未知单位显示件', async () => {
+  const { page } = newPage({ createOrder: [{ data: { needConfirm: true, shortages: [
+    { productId: 5, productName: '桶装水', requested: 2, stock: 0 },
+    { productId: 6, productName: '瓶装水', requested: 3, stock: 1 },
+    { productId: 7, productName: '饮水机', requested: 1, stock: 0 },
+    { productId: 8, productName: '其他商品', requested: 1, stock: 0 }
+  ] } }] })
+  page.data.products.push({ id: 6, category: 2, quantity: 3 }, { id: 7, category: 3, quantity: 1 })
+  await page.refreshQuote()
+  await page.onSubmit()
+  assert.deepStrictEqual(Array.from(page.data.shortageItems, item => item.description), [
+    '桶装水：要 2 桶，现有 0 桶', '瓶装水：要 3 瓶，现有 1 瓶',
+    '饮水机：要 1 台，现有 0 台', '其他商品：要 1 件，现有 0 件'
+  ])
+  const markup = fs.readFileSync(path.join(__dirname, '../../miniapp-user/pages/order/create.wxml'), 'utf8')
+  assert.match(markup, /wx:for="{{shortageItems}}"[^>]*>\s*<text[^>]*>[^<]*<\/text>\s*<text>{{item\.description}}<\/text>/)
+})
+
+await test('缺货返回修改后按新数量再次核对，不替顾客同意等待', async () => {
+  const { page, calls, wx } = newPage({ createOrder: [
+    { data: { needConfirm: true, shortages: [{ productId: 5, productName: '桶装水', requested: 2, stock: 1 }] } },
+    { data: { orderId: 4322, needConfirm: false } }
+  ] })
+  await page.onSubmit()
+  assert.strictEqual(page.data.unifiedConfirmType, 'shortage')
+  page.onUnifiedConfirmCancel()
+  page.data.products[0].quantity = 1
+  await page.refreshQuote()
+  await page.onSubmit()
+  assert.strictEqual(page.data.showUnifiedConfirm, false)
+  assert.strictEqual(page.data.shortageItems.length, 0)
+  assert.strictEqual(calls.createOrder.length, 2)
+  assert.strictEqual(calls.createOrder[1].items[0].quantity, 1)
+  assert.strictEqual(calls.createOrder[1].confirmShortage, false)
+  assert.notStrictEqual(calls.createOrder[1].idempotencyKey, calls.createOrder[0].idempotencyKey)
+  assert.ok(wx.__calls.nav.some(n => (n.url || '').includes('id=4322')))
+})
+
 // 契约 §4「同键重复点击」：提交中再点不能发第二次请求
 await test('提交中重复点击：只发一次请求', async () => {
   const { page, calls } = newPage({ createOrder: [{ data: { orderId: 11, needConfirm: false } }] })

@@ -1,0 +1,303 @@
+.retail-promotion-label {
+  display:inline-block; align-self:center; margin-right:5px; padding:1px 5px;
+  border-radius:3px; background:var(--spring-warn-bg); color:var(--spring-warn);
+  font-size:12px; line-height:1.5; font-weight:500; white-space:nowrap;
+}
+.retail-tier-note { display:block; margin:4px 0; font-size:13px; line-height:1.5; color:var(--spring-warn); overflow-wrap:anywhere; }
+.product-ticket-link.af-action { width:auto; margin:0; justify-content:flex-start; }
+.product-ticket-link .af-action__face { padding-left:0; font-size:13px; }
+.customer-layout {
+  --customer-sheet:var(--spring-card,#FFFEFB);
+  --customer-canvas:var(--spring-canvas,#f3f3e9);
+  --customer-heading:var(--spring-ink,#202C35);
+  --customer-muted:var(--spring-muted,#515E65);
+  --customer-line:var(--spring-line,#D4D5CF);
+  --customer-body:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+  --customer-digits:'Helvetica Neue','Segoe UI',Arial,var(--customer-body);
+  --customer-display:'Songti SC','Noto Serif CJK SC',SimSun,serif;
+}
+.customer-layout.spring-night {
+  --customer-sheet:var(--spring-card);
+  --customer-canvas:var(--spring-canvas);
+  --customer-heading:var(--spring-ink);
+  --customer-muted:var(--spring-muted);
+  --customer-line:var(--spring-line);
+}
+view.customer-layout { background-color:var(--customer-canvas); }
+.customer-layout .customer-title {
+  display:block;
+  color:var(--customer-heading);
+  font-family:var(--customer-display);
+  font-size:24px;
+  font-weight:500;
+  line-height:1.28;
+  word-break:normal;
+  overflow-wrap:anywhere;
+}
+.customer-layout .customer-section,
+.customer-layout .section-title,
+.customer-layout .modal-title,
+.spring-checkout .section-title {
+  color:var(--customer-heading,var(--spring-ink));
+  font-size:16px;
+  font-weight:500;
+  line-height:1.4;
+  word-break:normal;
+  overflow-wrap:anywhere;
+}
+.customer-layout .customer-panel {
+  background:var(--customer-sheet);
+  border:1px solid var(--customer-line);
+  border-radius:14px;
+}
+.customer-layout .customer-metric {
+  min-width:0;
+  font-variant-numeric:tabular-nums;
+  word-break:normal;
+  overflow-wrap:anywhere;
+}
+
+/* 泉城图志。正文和表单沿用系统字体；宋体用于题名，数字始终留出完整宽度。 */
+.spring-ui.customer-layout {
+  color:var(--customer-heading);
+  background-color:var(--customer-canvas);
+  --customer-jade:var(--spring-jade,#244D69);
+  --customer-wash:var(--spring-soft,#E7EEF1);
+  --customer-dark:var(--spring-deep);
+  --customer-on-dark:var(--spring-on-deep);
+}
+.customer-layout .customer-title,.customer-layout .doc-title,
+.customer-brand .af-brand-name,.customer-reading .notice-title.customer-title {
+  font-family:var(--customer-display);
+  font-weight:400;
+  letter-spacing:.012em;
+}
+.customer-layout .customer-title { font-size:25px; }
+.customer-layout .customer-section,.customer-layout .section-title,.customer-form .group-title,
+.customer-reading .doc-heading,.customer-wallet .group-title {
+  color:var(--customer-heading);
+  font-family:var(--customer-body);
+  font-size:17px;
+  font-weight:500;
+  line-height:1.45;
+}
+.customer-layout .page-intro,.customer-orders .orders-heading,.customer-ledger .records-heading,
+.customer-service .case-head,.customer-service .header,.customer-reading .doc-head {
+  margin-bottom:12px;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--customer-line);
+}
+.customer-layout .customer-panel,.customer-form .form-section,.customer-form .company-card,
+.customer-form .addr-card,.customer-form .claim-card,.customer-service .service-section,
+.customer-wallet .purchase-form,.customer-wallet .bucket-item,.customer-orders .template-item,
+.customer-orders .info-section,.customer-service .case-card,.customer-form .card,
+.customer-service .exception-card,.customer-ledger .notice-item,.customer-reading .info-section {
+  background-color:var(--customer-sheet);
+  border:1px solid var(--customer-line);
+  border-radius:10px;
+  box-shadow:none;
+}
+.customer-form .form-item + .form-item,.customer-form .field-row + .field-row,
+.customer-reading .info-item + .info-item,.customer-reading .doc-section + .doc-section,
+.customer-orders .info-row + .info-row {
+  border-top:1px solid var(--customer-line);
+}
+.customer-form .group-title,.customer-form .company-name,.customer-form .claim-title,
+.customer-service .case-label,.customer-wallet .section-title,.customer-reading .doc-heading {
+  letter-spacing:.012em;
+}
+.customer-form .form-input,.customer-form .field-input,.customer-form .region-input,
+.customer-form .claim-input,.customer-form .input,.customer-service .content-input,.customer-service .contact-input {
+  color:var(--customer-heading);
+  border-color:var(--customer-line);
+  background-color:var(--customer-canvas);
+  border-radius:6px;
+}
+.customer-form .form-input:focus,.customer-form .field-input:focus,.customer-form .claim-input:focus,
+.customer-service .content-input:focus { border-color:var(--customer-jade); }
+.customer-ledger .record-date {
+  display:flex; align-items:center; gap:10px;
+  margin:20px 0 7px;
+  color:var(--customer-muted);
+  font-variant-numeric:tabular-nums;
+  font-weight:600;
+}
+.customer-ledger .record-date::after { content:''; flex:1; height:1px; background:var(--customer-line); }
+.customer-ledger .record-item {
+  background:var(--customer-sheet); border-radius:0;
+  border:0; border-bottom:1px solid var(--customer-line);
+  padding:13px 12px; margin:0;
+}
+.customer-ledger .record-amount { font-size:19px; letter-spacing:-.02em; }
+.customer-ledger .notice-type,.customer-ledger .default-tag {
+  background:var(--customer-wash); color:var(--customer-jade); border-radius:4px;
+}
+.customer-ledger .address-item { border-left:3px solid var(--customer-jade); }
+.customer-reading .notice-detail,.customer-reading .doc-section {
+  color:var(--customer-heading); background:var(--customer-sheet); box-shadow:none;
+  border-color:var(--customer-line); border-radius:4px;
+}
+.customer-reading .notice-content,.customer-reading .doc-body { line-height:1.9; color:var(--customer-heading); }
+.customer-reading .doc-updated,.customer-reading .notice-time { color:var(--customer-muted); font-variant-numeric:tabular-nums; }
+.customer-service .case-subject,.customer-service .refund-purpose,.customer-form .claim-entry-form {
+  border-top:3px solid var(--customer-jade);
+}
+.customer-service .case-ref,.customer-service .case-time,.customer-service .history-time { font-variant-numeric:tabular-nums; color:var(--customer-muted); }
+.customer-brand .login-bg { height:5px; background:var(--customer-jade); }
+.customer-brand .login-content { padding:18px 16px calc(28px + env(safe-area-inset-bottom)); }
+.customer-brand .logo-section {
+  position:relative; box-sizing:border-box; align-items:flex-start; justify-content:flex-end;
+  min-height:165px; margin:0 0 16px; padding:20px;
+  background:var(--customer-wash); border:1px solid var(--customer-line); border-radius:13px; overflow:hidden;
+}
+.customer-brand .login-art { position:absolute; inset:0; width:100%; height:100%; }
+.customer-brand .logo-section::after {
+  position:absolute; inset:0; content:'';
+  background:linear-gradient(90deg,#f7f4e9 3%,rgba(247,244,233,.94) 28%,rgba(247,244,233,.56) 47%,transparent 75%);
+}
+.customer-brand .logo-wrap,.customer-brand .af-brand-wordmark,.customer-brand .af-brand-function { position:relative; z-index:1; }
+.customer-brand .logo-wrap { width:44px; height:36px; margin:0 0 5px; }
+.customer-brand .logo { width:44px; height:36px; }
+.customer-brand .af-brand-function { color:#202C35; margin-top:1px; }
+.customer-brand .login-section { border:1px solid var(--customer-line); background:var(--customer-sheet); border-radius:12px; }
+.customer-brand .agreement-text { color:var(--customer-muted); }
+.customer-brand .agreement-link { color:var(--customer-jade); }
+.customer-reading .about-section .logo-section { padding:22px 16px; border-bottom:1px solid var(--customer-line); background:var(--customer-wash); }
+
+/* 订水，从水站与地址进入选购。商品行同列比较品名、规格和单价。 */
+.customer-catalog .home-nav-row { gap:8px; }
+.customer-catalog .hero { display:block; padding:0; margin:0; min-height:0; }
+.customer-catalog .home-nav-title { font-family:var(--customer-display); font-size:24px; font-weight:400; }
+.customer-catalog .home-flow-mark { display:flex; align-items:flex-end; gap:2px; width:19px; height:21px; }
+.customer-catalog .home-flow-mark view {
+  width:5px; height:13px; background:var(--customer-jade); border-radius:5px 5px 2px 2px; transform:skewY(-24deg);
+}
+.customer-catalog .home-flow-mark view:nth-child(2) { height:19px; }
+.customer-catalog .home-flow-mark view:nth-child(3) { height:15px; }
+.customer-catalog .station-band {
+  display:flex; align-items:center; flex-wrap:wrap; gap:0 12px;
+  margin-top:8px; padding:6px 0; border-bottom:1px solid var(--customer-line);
+}
+.customer-catalog .home-station-heading { display:flex; flex:1 1 185px; align-items:center; gap:7px; min-width:0; }
+.customer-catalog .home-section-label { flex:none; margin:0; font-size:12px; color:var(--customer-muted); }
+.customer-catalog .station-chip { flex:1; min-width:0; padding:0; background:transparent; border:0; min-height:44px; }
+.customer-catalog .station-chip-name { font-size:16px; line-height:1.35; color:var(--customer-heading); }
+.customer-catalog .station-chip-arrow { flex:none; padding:0; margin-left:4px; color:var(--customer-jade); font-size:12px; }
+.customer-catalog .station-status-row { padding:0; }
+.customer-catalog .sec-head,.customer-catalog .catalog-note { border-bottom:1px solid var(--customer-line); }
+.customer-catalog .sec-head { gap:6px; padding:0; margin:0; }
+.customer-catalog .sec-title,.customer-catalog .section-title { font-size:21px; }
+.customer-catalog .sec-more { color:var(--customer-jade); font-size:13px; }
+.customer-catalog .product-grid,.customer-catalog .shop-sec { background:transparent; box-shadow:none; }
+.customer-catalog .prod,.customer-catalog .prod + .prod,.customer-catalog .product-card {
+  margin:0; padding:12px 0; border:0; border-bottom:1px solid var(--customer-line);
+  border-radius:0; background:transparent; box-shadow:none;
+}
+.customer-catalog .prod-img,.customer-catalog .product-img {
+  box-sizing:border-box; padding:5px; border:1px solid var(--customer-line);
+  border-radius:6px; background:var(--customer-sheet);
+}
+.customer-catalog .prod-price,.customer-catalog .product-price,.customer-catalog .sum-total {
+  color:var(--customer-heading); font-weight:500; font-variant-numeric:tabular-nums; letter-spacing:-.035em;
+}
+.customer-catalog .prod-price-row { min-height:0; }
+.customer-catalog .ship { border-left:0; background:var(--customer-wash); }
+.customer-catalog .ship-title,.customer-catalog .prod-name,.customer-catalog .product-name,.customer-catalog .addr-text { color:var(--customer-heading); }
+.customer-catalog .ship-sub,.customer-catalog .again-sub,.customer-catalog .again-preview,.customer-catalog .sum-detail { color:var(--customer-muted); }
+.customer-catalog .station-bar,.customer-catalog .search-input-wrap,.customer-catalog .section {
+  border-color:var(--customer-line); background:var(--customer-sheet);
+}
+.customer-catalog .search-input-wrap { border-radius:8px; }
+.customer-catalog .checkout,.customer-orders .bottom-bar { border-top:1px solid var(--customer-line); }
+
+/* 账户的水票使用撕票线、桶和押金使用账簿分栏；形状区分资产，不只靠颜色。 */
+.customer-wallet .user-card { margin:0; padding:14px 2px; border:0; border-bottom:1px solid var(--customer-line); border-radius:0; }
+.customer-wallet .nickname { font-size:24px; color:var(--customer-heading); }
+.customer-wallet .assets-card { background:transparent; border:0; padding:0; }
+.customer-wallet .assets-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.customer-wallet .assets-grid .asset-cell {
+  grid-column:auto; padding:12px; min-height:88px;
+  border:1px solid var(--customer-line); border-radius:8px; background:var(--customer-sheet);
+}
+.customer-wallet .assets-grid .asset-order {
+  grid-column:1/-1; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.8fr); align-items:center;
+  min-height:82px; border-color:var(--customer-line); color:var(--customer-heading); background:var(--customer-wash);
+}
+.customer-wallet .assets-grid .asset-order .asset-heading { margin:0; padding-right:10px; border-right:1px solid var(--customer-line); min-height:44px; }
+.customer-wallet .assets-grid .asset-order .asset-main { padding-left:8px; }
+.customer-wallet .asset-order .asset-value,.customer-wallet .asset-order .asset-label,
+.customer-wallet .asset-order .asset-entry,.customer-wallet .asset-order .asset-unit { color:var(--customer-heading); }
+.customer-wallet .asset-order .asset-value { font-size:29px; }
+.customer-wallet .asset-cell .asset-icon { background:var(--customer-wash); }
+.customer-wallet .ticket-balance-card {
+  display:flex; flex-wrap:wrap; gap:12px; padding:16px; border:0; border-radius:8px;
+  background:var(--customer-wash); color:var(--customer-heading); box-shadow:none;
+}
+.customer-wallet .ticket-balance-card .balance-left { flex:1 1 95px; min-width:0; }
+.customer-wallet .ticket-balance-card .balance-label,.customer-wallet .ticket-balance-card .balance-count,
+.customer-wallet .ticket-balance-card .balance-unit,.customer-wallet .ticket-balance-card .balance-total { color:var(--customer-heading); }
+.customer-wallet .ticket-balance-card .balance-count { font-size:34px; font-variant-numeric:tabular-nums; }
+.customer-wallet .ticket-balance-card .af-action { padding:7px 12px; color:var(--spring-on-deep); background:var(--spring-action); border:0; }
+.customer-wallet .ticket-balance-card .af-action[disabled] { color:var(--spring-muted); background:var(--spring-disabled); }
+.customer-wallet .asset-physical .asset-value,.customer-wallet .asset-money-tone .asset-value,.customer-wallet .quick-label,.customer-wallet .menu-name { color:var(--customer-heading); }
+.customer-wallet .asset-physical .asset-entry,.customer-wallet .asset-money-tone .asset-entry { color:var(--customer-jade); }
+.customer-wallet .group-title { margin:20px 0 6px; }
+.customer-wallet .quick-actions,.customer-wallet .menu-card { border-radius:8px; border-color:var(--customer-line); background:var(--customer-sheet); }
+.customer-wallet .quick-icon { background:var(--customer-wash); border-radius:7px; width:32px; height:32px; }
+.customer-wallet .scene-entry-copy {
+  width:auto; max-width:50%; padding:6px 9px;
+  background:#fffdf3; border-left:3px solid #244D69; border-radius:2px;
+}
+.customer-wallet .scene-entry-title { color:#202C35; }
+.customer-wallet .scene-entry-link { color:#244D69; margin-top:0; }
+.customer-wallet .stats-card { border:1px solid var(--customer-line); border-radius:9px; background:var(--customer-sheet); box-shadow:none; }
+.customer-wallet .stats-card .stat-money { background:var(--customer-wash); }
+.customer-wallet .quote-card { border:1px dashed var(--customer-jade); background:var(--customer-wash); }
+.customer-wallet .assets-grid--stacked { grid-template-columns:minmax(0,1fr); }
+.customer-wallet .assets-grid--stacked .asset-order { display:flex; align-items:stretch; }
+.customer-wallet .assets-grid--stacked .asset-order .asset-heading { min-height:0; border-right:none; }
+.customer-wallet .assets-grid--stacked .asset-order .asset-main { padding:0; }
+
+/* 订单用票据式分隔。状态、交付和收款仍各自保留原有事实。 */
+.customer-orders .order-filters { border-radius:0; background:transparent; }
+.customer-orders .order-filters .af-choice--selected .af-choice__face { border:0; border-radius:0; background:transparent; color:var(--customer-jade); box-shadow:inset 0 -2px 0 currentColor; }
+.customer-orders .order-filters .tab-item.active::after { display:none; }
+.customer-orders .order-list { padding:8px 12px; }
+.customer-orders .spring-timeline { border-top:1px solid var(--customer-line); border-radius:0 0 8px 8px; }
+.customer-orders .section,.customer-orders .payment-method-section { border-color:var(--customer-line); border-radius:9px; }
+.customer-orders .address-card { border-radius:9px; border-left:4px solid var(--customer-jade); }
+.customer-orders .fee-total,.customer-orders .detail-total-row,.customer-orders .unified-section-header { border-top:1px dashed var(--customer-line); }
+.customer-orders .success-hero,.customer-orders .result-loading { background:var(--customer-sheet); border:1px solid var(--customer-line); border-radius:10px; }
+.customer-orders .success-hero { border-bottom:2px dashed var(--customer-line); }
+.customer-orders .success-hero .success-amount { font-weight:500; font-size:24px; color:var(--customer-heading); }
+.customer-orders .template-item { border-left:3px solid var(--customer-jade); }
+.customer-layout .customer-metric,.customer-ledger .record-amount,.customer-wallet .asset-value,
+.customer-wallet .balance-count,.customer-orders .fee-value,.customer-orders .detail-total-value {
+  font-family:var(--customer-digits); font-variant-numeric:tabular-nums; font-weight:500;
+}
+.customer-layout .nickname,.customer-orders .status-main {
+  font-family:var(--customer-body); font-weight:500;
+}
+.customer-service .case-subject,.customer-service .refund-purpose,.customer-form .claim-entry-form {
+  border-top-width:1px;
+}
+.customer-brand.spring-night .logo-section::after {
+  background:linear-gradient(90deg,#19342e 0%,rgba(25,52,46,.95) 27%,rgba(25,52,46,.4) 51%,transparent 78%);
+}
+.customer-brand .logo-section .af-brand-name,.customer-brand .logo-section .af-brand-english { color:#203c4e; }
+.customer-brand.spring-night .logo-section .af-brand-name,.customer-brand.spring-night .logo-section .af-brand-english,
+.customer-brand.spring-night .af-brand-function { color:var(--spring-ink); }
+.customer-brand.spring-night .af-brand-wordmark-image,.customer-brand.spring-night .logo { filter:brightness(0) invert(.96); }
+.customer-wallet.spring-night .avatar,.customer-wallet.spring-night .avatar-placeholder { background:var(--spring-soft); }
+.customer-wallet.spring-night .scene-entry-copy { background:var(--spring-card); border-color:var(--spring-jade); }
+.customer-wallet.spring-night .scene-entry-title { color:var(--spring-ink); }
+.customer-wallet.spring-night .scene-entry-link { color:var(--spring-link); }
+.customer-service .case-card,.customer-form .form-section,.customer-form .company-card,.customer-form .addr-card {
+  margin-bottom:16px;
+}
+.customer-orders .fee-value,.customer-ledger .record-amount { text-align:right; }
+.customer-orders .bottom-bar,.customer-catalog .checkout { border-top:1px solid var(--customer-line); }
+@media (max-width:340px) {
+  .customer-wallet .assets-grid .asset-cell { padding:10px; }
+  .customer-catalog .station-band { gap:0 6px; }
+}

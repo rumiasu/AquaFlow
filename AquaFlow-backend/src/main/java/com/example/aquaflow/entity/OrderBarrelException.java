@@ -94,9 +94,9 @@ public class OrderBarrelException {
             case "MANAGER_APPROVED": return "已审批";
             case "EXECUTING":        return "执行中";
             case "EXECUTED":         return "已完成";
-            case "IGNORED":          return "已忽略";
+            case "IGNORED":          return "NO_ACTION".equals(managerAction) ? "误报／无需处理" : "已忽略";
             case "RETURNED":         return "欠桶已归还";
-            case "VERIFIED":         return "核实结案（无需补偿）";
+            case "VERIFIED":         return "RESOLVED".equals(managerAction) ? "已解决" : "已核实";
             default:                 return status;
         }
     }

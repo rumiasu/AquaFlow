@@ -9,12 +9,12 @@ const texts=t=>renderElements(tree,t.page.data,{includeText:true}).filter(x=>x.t
 ;(async()=>{
  for(const saved of [0,1]){
   const t=fixture(),item=row(saved)
-  t.page.setData({loading:false,list:[item],viewList:[item]})
+  t.page.setData({loading:false,list:[item],viewList:[item],cardMenuId:item.id})
   assert.equal(texts(t).includes('参考价'),saved===0)
   t.page.onOpenSetting(event(item));t.page.setData({pkgReady:true,viewList:[]})
   assert.equal(texts(t).includes('参考价'),saved===0)
   assert.equal(t.page.data.setting.pricingConfirmed,saved===1)
-  if(saved===1)assert.ok(texts(t).includes('本站已保存 ¥0.00'))
+  if(saved===1){assert.ok(texts(t).includes('本站已保存 ¥8.00'));assert.ok(texts(t).includes('当前押金 ¥0.00'))}
  }
  const t=fixture(),item=row(0)
  t.page.onOpenSetting(event(item));t.page.setData({pkgReady:true,'editForm.price':'','editForm.deposit':''})

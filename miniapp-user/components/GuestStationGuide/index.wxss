@@ -1,16 +1,21 @@
 .guest-guide { display: flex; flex-direction: column; gap: 16rpx; }
-.guest-guide-title { color: #172b4d; font-size: 36rpx; font-weight: 600; line-height: 1.4; }
-.guest-guide-hint { color: #52647a; font-size: 28rpx; line-height: 1.6; }
+.guest-guide-title { color: var(--spring-ink,#202c35); font-size: 36rpx; font-weight: 600; line-height: 1.4; }
+.guest-guide-hint { color: var(--spring-muted,#515e65); font-size: 28rpx; line-height: 1.6; }
 .guest-guide-browse, .guest-guide-login, .guest-guide-retry, .guest-guide-close { min-height: 44px; font-size: 30rpx; line-height: 44px; box-sizing: border-box; }
 .guest-guide-browse, .guest-guide-login { width: 100%; border-radius: 16rpx; }
-.guest-guide-browse { color: #fff; background: #1264d6; }
-.guest-guide-login { color: #1258b5; background: #eef5ff; }
-.guest-guide-login.guest-guide-login-ready { color: #fff; background: #1264d6; }
+.guest-guide-browse { color: #fff; background: var(--spring-action,#244D69); }
+.guest-guide-login { color: var(--spring-link,#244d69); background: var(--spring-soft,#e7eef1); }
+.guest-guide-login.guest-guide-login-ready { color: #fff; background: var(--spring-action,#244D69); }
 .guest-guide-head { display: flex; align-items: center; justify-content: space-between; font-size: 30rpx; font-weight: 600; }
-.guest-guide-close, .guest-guide-retry { margin: 0; padding: 0 16rpx; color: #1258b5; background: transparent; }
+.guest-guide-close, .guest-guide-retry { margin: 0; padding: 0 16rpx; color: var(--spring-link,#244d69); background: transparent; }
 .guest-guide-close::after, .guest-guide-retry::after { border: 0; }
 .guest-guide-list { max-height: 45vh; }
-.guest-guide-row { padding: 20rpx 0; border-bottom: 1rpx solid #dce4ee; }
+.guest-guide-row { padding: 20rpx 0; border-bottom: 1rpx solid var(--spring-line,#d4d5cf); }
 .guest-guide-name, .guest-guide-address, .guest-guide-state { display: block; overflow-wrap: anywhere; }
-.guest-guide-name { color: #172b4d; font-size: 30rpx; }
-.guest-guide-address, .guest-guide-state { color: #52647a; font-size: 28rpx; line-height: 1.6; }
+.guest-guide-name { color: var(--spring-ink,#202c35); font-size: 30rpx; }
+.guest-guide-address, .guest-guide-state { color: var(--spring-muted,#515e65); font-size: 28rpx; line-height: 1.6; }
+.guest-guide-night .guest-guide-title,.guest-guide-night .guest-guide-name,.guest-guide-night .guest-guide-head { color:#F0F6EF; }
+.guest-guide-night .guest-guide-hint,.guest-guide-night .guest-guide-address,.guest-guide-night .guest-guide-state { color:#C1D5C9; }
+.guest-guide-night .guest-guide-login:not(.guest-guide-login-ready) { background:var(--spring-soft,#e7eef1); color:var(--spring-link,#244d69); }
+.guest-guide-night .guest-guide-retry,.guest-guide-night .guest-guide-close { color:var(--spring-link,#244d69); }
+.guest-guide-night .guest-guide-row { border-color:#405E53; }

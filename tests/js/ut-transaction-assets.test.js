@@ -11,7 +11,8 @@ function fixture(pagePath, stubs = {}, extra = {}) {
   const token = { captureSession:()=>({...session}), isCurrentSession:s=>s.epoch===session.epoch && s.customerId===session.customerId,
     getCustomerId:()=>session.customerId, getAccessToken:()=> 'synthetic' }
   let active = true
-  const scope = { beginRead:()=>({stationId:1,session:{...session}}), current:(p,c)=>active && token.isCurrentSession(c.session),
+  const { canBrowseTicketPackages, ticketOfferUrl } = require('../../miniapp-user/utils/asset-view-station')
+  const scope = { canBrowseTicketPackages, ticketOfferUrl, beginRead:()=>({stationId:1,session:{...session}}), current:(p,c)=>active && token.isCurrentSession(c.session),
     init:()=>{}, activate:()=>{}, suspend:()=>{active=false}, select:()=>true, id:()=>1, url:(p,url)=>url+'?stationId=1' }
   const page = loadPage(pagePath,{wx,app,stubs:{'utils/token':token,'utils/asset-view-station':scope,
     // Supported-dialog fixture; the real F adapter/fallback is covered separately.

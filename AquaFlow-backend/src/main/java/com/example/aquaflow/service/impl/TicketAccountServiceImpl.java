@@ -1,5 +1,6 @@
 package com.example.aquaflow.service.impl;
 
+import com.example.aquaflow.util.BarrelScope;
 import com.example.aquaflow.entity.TicketAccount;
 import com.example.aquaflow.entity.TicketRecord;
 import com.example.aquaflow.exception.BusinessException;
@@ -547,8 +548,10 @@ public class TicketAccountServiceImpl implements TicketAccountService {
                 || (product.getOwnerStationId() != null && !stationId.equals(product.getOwnerStationId()))) {
             throw new BusinessException("该商品在本水站已下架或不可售，不能新购水票");
         }
-        if (barrelPolicy.isEnabled() && com.example.aquaflow.util.BarrelScope.isBarrel(product)
-                && barrelLedger.rightQty(customerId, stationId, productId) <= 0) {
+        if (!BarrelScope.isBarrel(product)) {
+            throw new BusinessException("一次性包装商品直接下单，仅循环桶可以新购水票");
+        }
+        if (barrelPolicy.isEnabled() && barrelLedger.rightQty(customerId, stationId, productId) <= 0) {
             throw new BusinessException("请先办理本站该商品的桶押金，再购买水票");
         }
         // 水票开关与票价以「站级库存」为准（与下单/试算走的 PriceUtil 同一口径）。
@@ -560,7 +563,7 @@ public class TicketAccountServiceImpl implements TicketAccountService {
         }
         boolean custom = ticketTierService.usesCustomTicket(product, inv);
         if (!custom && !(ticketTierService.unifiedConfigured(stationId)
-                && com.example.aquaflow.util.BarrelScope.isBarrel(product))) {
+                && BarrelScope.isBarrel(product))) {
             // 既没给这款水开定制票、本站也没配统一折扣（或它不是桶装水）→ 这款水不能卖票
             throw new BusinessException("该商品在本水站未开通水票，暂不支持购买");
         }

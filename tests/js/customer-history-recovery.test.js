@@ -172,7 +172,7 @@ async function main() {
     for (const handler of ['loadProducts', 'refreshQuote', 'loadPurchases', 'onWithdraw']) assert(wxml.includes('bindtap="' + handler + '"'))
     assert(wxml.includes('wx:elif="{{purchasesError}}"')); assert(wxml.includes('wx:elif="{{purchasesLoaded && purchases.length === 0}}"'))
     assert(wxml.indexOf('wx:elif="{{purchasesError}}"') < wxml.indexOf('purchasesLoaded && purchases.length === 0'))
-    assert(wxml.includes('已交款但水站尚未确认的，请先核实收款，勿直接撤回')); assert(wxml.includes('购买编号 {{item.id}}'))
+    assert(wxml.includes('已经交款的，请先与水站核对收款。')); assert(wxml.includes('撤回尚未交款的购买')); assert(wxml.includes('购买编号 {{item.id}}'))
     for (const ext of ['js', 'wxml', 'wxss']) {
       const bytes = fs.readFileSync(path.join(ROOT, 'miniapp-user/pages/barrel/purchase.' + ext))
       assert.notEqual(bytes.subarray(0, 3).toString('hex'), 'efbbbf')

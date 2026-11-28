@@ -65,6 +65,9 @@ public class OrderController {
     private OrderMapper orderMapper;
 
     @Autowired
+    private com.example.aquaflow.util.ProductImageResolver imageResolver;
+
+    @Autowired
     private CustomerStationConfigMapper customerStationConfigMapper;
 
     @Autowired
@@ -78,6 +81,9 @@ public class OrderController {
             dto.setCustomerId(customerId);
         }
         OrderCreateResult result = orderService.createOrder(dto);
+        if (result.getOrderId() != null && AuthContext.isManager()) {
+            result.setCanLocateDispatch(orderMapper.canLocateCreatedForDispatch(result.getOrderId(), AuthContext.requireStationId()));
+        }
         return Result.success(result);
     }
 
@@ -144,9 +150,16 @@ public class OrderController {
                 size, offset, staffScope);
         // Same customer-facing channel capability as detail; employee visibility is unchanged.
         if (!staffScope && rows != null) {
-            rows.forEach(order -> order.setSelfPayAllowed(paymentService.canSelfPay(order)));
-            rows = rows.stream().map(com.example.aquaflow.vo.CustomerOrderView::of)
-                    .map(order -> (Orders) order).toList();
+            Map<String, String> photos = new HashMap<>();
+            rows = rows.stream().<Orders>map(order -> {
+                order.setSelfPayAllowed(paymentService.canSelfPay(order));
+                var view = com.example.aquaflow.vo.CustomerOrderView.of(order);
+                String key = order.getListImageObjectName();
+                if (key != null && !key.isBlank()) {
+                    view.setFirstProductImageUrl(photos.computeIfAbsent(key, imageResolver::resolve));
+                }
+                return view;
+            }).toList();
         }
         return Result.success(rows);
     }

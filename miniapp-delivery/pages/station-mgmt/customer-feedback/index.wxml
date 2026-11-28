@@ -1,11 +1,11 @@
-<view class="container">
+<view class="approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-case">
   <view class="work-head"><text class="work-title">反馈与退款争议</text></view>
 
   <!-- 普通反馈与退款争议的处理范围不同，保留结案后果。 -->
   <view class="hint" wx:if="{{!denied}}">
     <!-- [2026-09-24] 去掉"后端暂无回复/处置功能"这类开发措辞：站长需要知道的是
          **"这里只能看，回不了"** —— 不然他会到处找回复按钮。 -->
-    <text>普通反馈可回复并结案，顾客可在我的反馈中查看。退款争议结案不会办理退款或改变金额，顾客可再次提出异议。</text>
+    <text>顾客可在「我的反馈」查看回复。退款争议结案后，金额保持原样，顾客仍可提出异议。</text>
   </view>
 
   <!-- 权限不足：不说"暂无数据"，否则配送员会以为本站真的没有反馈 -->
@@ -14,7 +14,10 @@
   </view>
 
   <block wx:else>
-    <view class="section-tabs"><button class="af-choice b3-on-set-section {{activeSection === 'disputes' ? 'af-choice--selected' : ''}}" data-section="disputes" bindtap="onSetSection" hover-class="af-action--pressed"><view class="af-choice__face">退款争议</view></button><button class="af-choice b3-on-set-section {{activeSection === 'feedback' ? 'af-choice--selected' : ''}}" data-section="feedback" bindtap="onSetSection" hover-class="af-action--pressed"><view class="af-choice__face">普通反馈</view></button></view>
+    <view class="section-tabs">
+      <button class="af-choice b3-on-set-section {{activeSection === 'disputes' ? 'af-choice--selected' : ''}}" data-section="disputes" bindtap="onSetSection" hover-class="af-action--pressed"><view class="af-choice__face"><icon name="bill" size="22px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /><text>退款争议</text></view></button>
+      <button class="af-choice b3-on-set-section {{activeSection === 'feedback' ? 'af-choice--selected' : ''}}" data-section="feedback" bindtap="onSetSection" hover-class="af-action--pressed"><view class="af-choice__face"><icon name="chat" size="22px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /><text>普通反馈</text></view></button>
+    </view>
     <view wx:if="{{activeSection === 'disputes'}}">
     <view class="fb-card">
       <text class="category">退款争议</text><text wx:if="{{disputesLoading}}">正在核对…</text>
@@ -22,9 +25,15 @@
       <text wx:if="{{!disputesLoading && !disputesError && !disputes.length}}">暂无退款争议记录</text>
       <button wx:if="{{disputesMore && !disputesLoading}}" bindtap="onMoreDisputes" class="af-action af-action--quiet b3-on-more-disputes" hover-class="af-action--pressed"><view class="af-action__face">继续加载争议记录</view></button>
       <view wx:for="{{disputes}}" wx:key="disputeKey" wx:if="{{!selectedDispute || (selectedDispute.refundType === item.refundType && selectedDispute.refundId === item.refundId)}}">
-        <view class="b3-dispute-state {{selectedDispute ? 'is-current' : ''}}"><text class="b3-dispute-status">{{item.statusText}}</text><text class="content">{{item.objectText}}</text></view><text class="content" wx:if="{{item.lastResult}}">上一轮结果：{{item.lastResult}}</text>
-        <button wx:if="{{!selectedDispute}}" data-type="{{item.refundType}}" data-id="{{item.refundId}}" bindtap="onOpenDispute" class="af-entry b3-on-open-dispute" hover-class="af-action--pressed"><view class="af-entry__body">查看争议与处理</view><text class="af-entry__arrow" aria-hidden="true">›</text></button>
-        <button wx:else bindtap="onReturnDispute" disabled="{{disputeSubmitting}}" class="af-action af-action--quiet b3-on-return-dispute" hover-class="af-action--pressed"><view class="af-action__face">返回争议列表</view></button>
+        <view class="approved-dispute-record">
+          <view class="b3-dispute-state {{selectedDispute ? 'is-current' : ''}}"><icon name="bill" size="19px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /><text class="b3-dispute-status">{{item.statusText}}</text></view>
+          <view class="approved-dispute-detail">
+            <text class="approved-section-title">{{item.objectText}}</text>
+            <text class="content" wx:if="{{item.lastResult}}">上一轮结果：{{item.lastResult}}</text>
+            <button wx:if="{{!selectedDispute}}" data-type="{{item.refundType}}" data-id="{{item.refundId}}" bindtap="onOpenDispute" class="af-action af-action--primary b3-on-open-dispute" hover-class="af-action--pressed">查看争议与处理 ›</button>
+            <button wx:else bindtap="onReturnDispute" disabled="{{disputeSubmitting}}" class="af-action af-action--quiet b3-on-return-dispute" hover-class="af-action--pressed"><view class="af-action__face">返回争议列表</view></button>
+          </view>
+        </view>
         <view wx:if="{{selectedDispute && selectedDispute.refundType === item.refundType && selectedDispute.refundId === item.refundId}}">
           <text class="content" wx:if="{{disputeError}}">{{disputeError}}</text>
           <block wx:if="{{disputeReady}}">
@@ -98,4 +107,4 @@
   </block>
 
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

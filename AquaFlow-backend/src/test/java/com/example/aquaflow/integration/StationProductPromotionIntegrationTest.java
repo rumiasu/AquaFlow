@@ -35,7 +35,7 @@ class StationProductPromotionIntegrationTest extends AbstractIntegrationTest {
         long address = createAddress(customer, "测试小区");
         String path = "/api/manager/catalog/" + product;
         saved(path, manager, """
-                {"salePrice":20,"promotionActive":true,"promotionPrice":15.25,
+                {"salePrice":20,"promotionTiers":[{"minQty":4,"unitPrice":13},{"minQty":2,"unitPrice":15.25}],
                  "stationProductName":"本站瓶装水","stationProductSpec":"550mL × 12瓶"}
                 """);
         var employee = get("/api/manager/catalog", manager).data().get(0);
@@ -45,8 +45,10 @@ class StationProductPromotionIntegrationTest extends AbstractIntegrationTest {
             assertEquals("本站瓶装水", row.path("name").asText());
             assertEquals("550mL × 12瓶", row.path("spec").asText());
             assertTrue(row.path("promotionActive").asBoolean());
-            price(row, "effectivePrice", "15.25");
-            price(row, "promotionPrice", "15.25");
+            price(row, "effectivePrice", "20");
+            assertFalse(row.hasNonNull("promotionPrice"));
+            assertEquals(2, row.path("promotionTiers").size());
+            price(row.path("promotionTiers").get(0), "unitPrice", "15.25");
             price(row, "regularPrice", "20");
         }
         assertEquals("模板水", employee.path("platformName").asText());
@@ -63,6 +65,8 @@ class StationProductPromotionIntegrationTest extends AbstractIntegrationTest {
                  "items":[{"productId":%d,"quantity":2}]}
                 """.formatted(station, address, product);
         price(post("/api/payments/quote", auth, order).data(), "waterAmount", "30.50");
+        price(post("/api/payments/quote", auth, order.replace("\"quantity\":2", "\"quantity\":1")).data(), "waterAmount", "20");
+        price(post("/api/payments/quote", auth, order.replace("\"quantity\":2", "\"quantity\":5")).data(), "waterAmount", "65");
         Api created = post("/api/orders/create", auth, order);
         assertTrue(created.isSuccess(), created.toString());
         long orderId = created.data().path("orderId").asLong();
@@ -75,9 +79,9 @@ class StationProductPromotionIntegrationTest extends AbstractIntegrationTest {
         assertEquals(1, get("/api/products/sale-by-station?stationId=" + other, auth).data().size());
         saved(path, manager, "{\"enabled\":1}");
         saved(path, manager, "{\"salePrice\":21}");
-        price(get(detail + station, auth).data(), "effectivePrice", "15.25");
-        saved(path, manager, "{\"promotionActive\":true,\"promotionPrice\":14}");
-        price(get(detail + station, auth).data(), "effectivePrice", "14");
+        price(get(detail + station, auth).data(), "effectivePrice", "21");
+        saved(path, manager, "{\"promotionTiers\":[{\"minQty\":2,\"unitPrice\":14}]}");
+        price(get(detail + station, auth).data().path("promotionTiers").get(0), "unitPrice", "14");
         saved(path, manager, "{\"promotionActive\":false,\"stationProductName\":\"\",\"stationProductSpec\":\"\"}");
         var ended = get(detail + station, auth).data();
         assertFalse(ended.path("promotionActive").asBoolean());
@@ -101,7 +105,7 @@ class StationProductPromotionIntegrationTest extends AbstractIntegrationTest {
         long customer = createCustomer("报价测试", "promo-stop-quote");
         String auth = customerToken(customer);
         long address = createAddress(customer, "测试街");
-        saved("/api/manager/catalog/" + product, manager(station), "{\"promotionActive\":true,\"promotionPrice\":12}");
+        saved("/api/manager/catalog/" + product, manager(station), "{\"promotionTiers\":[{\"minQty\":2,\"unitPrice\":12}]}");
         String cart = """
                 {"stationId":%d,"addressId":%d,"paymentMethod":1,"idempotencyKey":"withdrawn-promo",
                  "items":[{"productId":%d,"quantity":2}]}
@@ -128,7 +132,10 @@ class StationProductPromotionIntegrationTest extends AbstractIntegrationTest {
         String valid = "{\"promotionActive\":true,\"promotionPrice\":12}";
         assertFalse(put(path, delivery, valid).isSuccess());
         assertFalse(put(path, manager(other), valid).isSuccess());
-        saved(path, manager, valid);
+        assertFalse(put(path, manager, valid).isSuccess());
+        assertFalse(put(path, manager, "{\"promotionTiers\":[{\"minQty\":2,\"unitPrice\":12}]}").isSuccess());
+        jdbc.update("update inventory set promotion_price=12 where station_id=? and product_id=?", station, product);
+
         price(get(detail, auth).data(), "effectiveDeposit", "50");
         price(get(detail, auth).data(), "effectiveTicketPrice", "16");
         saved(path, manager, "{\"ticketEnabled\":1,\"ticketPrice\":17}");
@@ -145,11 +152,10 @@ class StationProductPromotionIntegrationTest extends AbstractIntegrationTest {
         }
         price(get(detail, auth).data(), "effectivePrice", "12");
         price(get(detail, auth).data(), "regularPrice", "20");
-        assertEquals(new BigDecimal("12.00"), decimalOf(
-                "select promotion_price from inventory where station_id=? and product_id=?", station, product),
-                "被拒绝的设置不得改写原促销价");
         saved(path, manager, "{\"promotionActive\":false,\"salePrice\":10}");
         price(get(detail, auth).data(), "effectivePrice", "10");
+        assertEquals(new BigDecimal("10.00"), decimalOf(
+                "select sale_price from inventory where station_id=? and product_id=?", station, product));
     }
 
     @Test void simultaneousPriceAndDetailsPatchesPreserveBothEdits() {
@@ -162,14 +168,105 @@ class StationProductPromotionIntegrationTest extends AbstractIntegrationTest {
         assertEquals(0, intOf("select pricing_confirmed from inventory where station_id=? and product_id=?", station, product));
         var details = CompletableFuture.runAsync(() -> saved(path, manager, "{\"stationProductSpec\":\"12瓶装\"}"));
         var priceEdit = CompletableFuture.runAsync(() -> saved(path, manager,
-                "{\"salePrice\":24,\"promotionActive\":true,\"promotionPrice\":18}"));
+                "{\"salePrice\":24,\"promotionTiers\":[{\"minQty\":2,\"unitPrice\":18}]}"));
         CompletableFuture.allOf(details, priceEdit).join();
         var row = get("/api/manager/catalog", manager).data().get(0);
-        price(row, "effectivePrice", "18");
+        price(row, "effectivePrice", "24");
+        price(row.path("promotionTiers").get(0), "unitPrice", "18");
         price(row, "regularPrice", "24");
         assertEquals("本站名称", row.path("name").asText());
         assertEquals("12瓶装", row.path("spec").asText());
         assertEquals(8, row.path("quantity").asInt());
+    }
+
+    @Test void tierValidationPreservesPreviousSettingsAndDifferentProductsDoNotPool() {
+        long station = createStation("阶梯站"), a = createProduct("瓶装甲", 2, "20","0",0,"0");
+        long b = createProduct("瓶装乙", 2, "30","0",0,"0"), customer = createCustomer("客户","tier-quantities");
+        createInventory(station,a,50); createInventory(station,b,50);
+        String manager = manager(station), auth = customerToken(customer);
+        String line = "{\"promotionTiers\":[{\"minQty\":10,\"unitPrice\":18},{\"minQty\":20,\"unitPrice\":16}]}";
+        jdbc.update("update product set max_per_order=21 where id=?", a);
+        for (long product : List.of(a,b)) saved("/api/manager/catalog/" + product, manager, line);
+        String path = "/api/manager/catalog/" + a;
+        for (String invalid : List.of(line.replace("20,\"unitPrice\":16", "10,\"unitPrice\":16"),
+                line.replace("10,", "1,"), line.replace("20,", "22,"), line.replace("10,","2.5,"), line.replace("18}", "20}"),
+                line.replace("16}","19}"), line.replace("18}","0}"), line.replace("18}","2.555}"),
+                "{\"salePrice\":17}", "{\"promotionTiers\":[null]}")) {
+            assertFalse(put(path,manager,invalid).isSuccess(), invalid);
+        }
+        String cart = """
+                {"stationId":%d,"paymentMethod":1,"items":[{"productId":%d,"quantity":9},{"productId":%d,"quantity":2}]}
+                """.formatted(station,a,b);
+        price(post("/api/payments/quote",auth,cart).data(),"waterAmount","240");
+        price(post("/api/payments/quote",auth,cart.replace("\"quantity\":9","\"quantity\":10")).data(),"waterAmount","240");
+        price(post("/api/payments/quote",auth,cart.replace("\"quantity\":9","\"quantity\":19")).data(),"waterAmount","402");
+        price(post("/api/payments/quote",auth,cart.replace("\"quantity\":9","\"quantity\":20")).data(),"waterAmount","380");
+        price(post("/api/payments/quote",auth,cart.replace("\"quantity\":9","\"quantity\":21")).data(),"waterAmount","396");
+        long address = createAddress(customer, "小区");
+        String order = cart.replace("\"quantity\":9", "\"quantity\":21")
+                .replace("\"paymentMethod\":1", "\"addressId\":" + address + ",\"paymentMethod\":1,\"idempotencyKey\":\"mixed-tier-order\"");
+        var created = post("/api/orders/create", auth, order);
+        assertTrue(created.isSuccess(), created.toString());
+        long id = created.data().path("orderId").asLong();
+        assertEquals(new BigDecimal("396.00"), decimalOf("select water_amount from orders where id=?", id));
+        assertEquals(new BigDecimal("16.00"), decimalOf("select price from order_item where order_id=? and product_id=?", id,a));
+        assertEquals(new BigDecimal("30.00"), decimalOf("select price from order_item where order_id=? and product_id=?", id,b));
+        saved(path, manager,"{\"promotionTiers\":[]}");
+        price(post("/api/payments/quote",auth,cart.replace("\"quantity\":9","\"quantity\":21")).data(),"waterAmount","480");
+    }
+
+    @Test void catalogTicketBadgeMatchesRealMultiTicketVisibility() {
+        long station = createStation("水票站"), other = createStation("另站");
+        long product = createProduct("桶水", 1, "20", "40", 0, "0");
+        createInventory(station,product,30); createInventory(other,product,30);
+        String manager = manager(station), auth = customerToken(createCustomer("客户","catalog-ticket-badge"));
+        String url = "/api/products/sale-by-station?stationId=" + station;
+        String path = "/api/manager/catalog/" + product;
+        assertFalse(get(url,auth).data().get(0).path("hasTicketPackages").asBoolean(true));
+        jdbc.update("insert into station_ticket_discount(station_id,qty,discount_per_mille,status) values(?,10,900,1)",station);
+        assertTrue(get(url,auth).data().get(0).path("hasTicketPackages").asBoolean());
+        assertFalse(get("/api/products/" + product + "?stationId=" + other,auth).data().path("hasTicketPackages").asBoolean(true));
+        saved(path,manager,"{\"ticketEnabled\":1,\"ticketPrice\":18}");
+        assertFalse(get(url,auth).data().get(0).path("hasTicketPackages").asBoolean(true));
+        var tier = post("/api/ticket-packages",manager,"{\"productId\":" + product + ",\"qty\":5,\"price\":80,\"status\":1}");
+        assertTrue(tier.isSuccess(),tier.toString());
+        assertTrue(get(url,auth).data().get(0).path("hasTicketPackages").asBoolean());
+        saved(path,manager,"{\"enabled\":0}");
+        assertFalse(get("/api/products/" + product + "?stationId=" + station,auth).data().path("hasTicketPackages").asBoolean(true));
+    }
+
+    @Test void disposableSalesCannotCreateTicketOffersButExistingLotsCanBeUsed() {
+        long station = createStation("新旧票站");
+        long product = createProduct("一次性提手水",2,"20","0",0,"0");
+        long customer = createCustomer("旧票客户","existing-disposable-tickets");
+        long address = createAddress(customer,"小区");
+        String manager = manager(station), auth = customerToken(customer);
+        createInventory(station,product,20);
+        createTicketAccount(customer,station,product,4);
+        assertFalse(put("/api/manager/catalog/" + product, manager, "{\"ticketEnabled\":1,\"ticketPrice\":12}").isSuccess());
+        assertFalse(post("/api/ticket-packages", manager,
+                "{\"productId\":" + product + ",\"qty\":10,\"price\":120,\"status\":1}").isSuccess());
+        assertTrue(get("/api/ticket-packages?includeRetail=true&stationId=" + station + "&productId=" + product,auth).data().isEmpty());
+        var purchase = post("/api/tickets/purchase",auth,
+                "{\"stationId\":" + station + ",\"productId\":" + product + ",\"quantity\":1,\"paymentMethod\":1,\"idempotencyKey\":\"new-disposable-ticket\"}");
+        assertFalse(purchase.isSuccess()); assertTrue(purchase.message().contains("仅循环桶"),purchase.toString());
+        String order = """
+                {"stationId":%d,"addressId":%d,"paymentMethod":3,"idempotencyKey":"use-disposable-ticket",
+                 "items":[{"productId":%d,"quantity":2}]}
+                """.formatted(station,address,product);
+        var quote = post("/api/payments/quote",auth,order);
+        assertTrue(quote.isSuccess(),quote.toString());
+        var insufficient = post("/api/payments/quote", auth, order.replace("\"quantity\":2", "\"quantity\":5")).data().path("ticketPay");
+        assertEquals("UNUSABLE", insufficient.path("reason").asText());
+        assertTrue(insufficient.path("hint").asText().contains("还剩 4 张"));
+        var created = post("/api/orders/create",auth,order);
+        assertTrue(created.isSuccess(),created.toString());
+        long orderId = created.data().path("orderId").asLong();
+        var redeemed = post("/api/payments",auth,"{\"orderId\":" + orderId + ",\"paymentMethod\":3}");
+        assertTrue(redeemed.isSuccess(),redeemed.toString());
+        assertEquals(2, intOf("select sum(remain_qty) from ticket_lot where customer_id=? and station_id=? and product_id=?",
+                customer,station,product));
+
     }
 
     @Test void historicalRowsAtAnotherStationDoNotExposeOrSellPrivateCatalogData() {
@@ -185,7 +282,7 @@ class StationProductPromotionIntegrationTest extends AbstractIntegrationTest {
         long address = createAddress(customer, "测试街");
         createTicketAccount(customer, other, product, 2);
         String path = "/api/manager/catalog/" + product;
-        saved(path, ownerManager, "{\"promotionActive\":true,\"promotionPrice\":30}");
+        saved(path, ownerManager, "{\"promotionTiers\":[{\"minQty\":2,\"unitPrice\":30}]}");
         assertFalse(put(path, otherManager, "{\"promotionActive\":true,\"promotionPrice\":15}").isSuccess());
         assertFalse(get("/api/products/" + product + "?stationId=" + other, auth).isSuccess());
         assertTrue(get("/api/products/sale-by-station?stationId=" + other, auth).data().isEmpty());

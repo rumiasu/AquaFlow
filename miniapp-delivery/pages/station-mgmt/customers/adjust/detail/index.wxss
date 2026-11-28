@@ -1,3 +1,5 @@
+@import "../../../../../styles/commercial-review.wxss";
+@import "../../../station-atlas.wxss";
 /* 资产调整单详情。单位一律 rpx；.container / .card 沿用 app.wxss 既有类，不重复定义 */
 .head {
   display: flex;
@@ -9,8 +11,8 @@
   border-bottom: 1rpx solid var(--border-light);
 }
 .head-left { display: flex; flex-direction: column; gap: 8rpx; min-width: 0; }
-.adjust-no { font-size: 30rpx; font-weight: 700; color: var(--text-primary); word-break: break-all; }
-.adjust-type { font-size: 26rpx; color: var(--primary-color); }
+.adjust-no { font-size: 30rpx; font-weight: 500; color: var(--text-primary); word-break: break-all; }
+.adjust-type { font-size: 26rpx; color: var(--spring-link); }
 
 /* 状态色：文案用后端下发的 statusText，这里只管配色 */
 .status { font-size: 24rpx; padding: 6rpx 16rpx; border-radius: 8rpx; flex-shrink: 0; }
@@ -38,8 +40,8 @@
 }
 .row .label { color: var(--text-secondary); flex-shrink: 0; }
 .row .value { color: var(--text-primary); text-align: right; word-break: break-all; }
-.row .value.strong { font-weight: 600; color: var(--primary-color); font-size: 30rpx; }
-.row .value.link { color: var(--primary-color); text-decoration: underline; }
+.row .value.strong { font-weight: 600; color: var(--spring-link); font-size: 30rpx; }
+.row .value.link { color: var(--spring-link); text-decoration: underline; }
 
 .reason { font-size: 26rpx; color: var(--text-primary); line-height: 1.7; word-break: break-all; }
 
@@ -51,7 +53,7 @@
 .snap-row { border-bottom: 1rpx solid var(--border-light); }
 .col { flex: 1; text-align: center; color: var(--text-primary); }
 .col-name { flex: 1.2; text-align: left; color: var(--text-regular); }
-.col.after { font-weight: 600; color: var(--primary-color); }
+.col.after { font-weight: 600; color: var(--spring-link); }
 
 .raw-block { margin-bottom: 16rpx; }
 .raw-label { display: block; font-size: 24rpx; color: var(--text-secondary); margin-bottom: 8rpx; }
@@ -77,7 +79,7 @@
   font-weight: 600;
 }
 .btn-main { background: var(--primary-gradient); color: #fff; }
-.btn-danger { background: #fff; color: var(--error-color); border: 2rpx solid var(--error-color); }
+.btn-danger { background: var(--spring-card); color: var(--error-color); border: 2rpx solid var(--error-color); }
 .footer-tip {
   margin: 8rpx 24rpx 60rpx;
   font-size: 24rpx;
@@ -104,7 +106,7 @@
 .row .value.strong { font-size:36rpx; }
 .snap-head,.snap-row { font-size:28rpx; gap:12rpx; }
 .col { min-width:0; overflow-wrap:anywhere; }
-.raw-toggle { min-height:88rpx; display:flex; justify-content:space-between; align-items:center; font-size:28rpx; color:var(--primary-color); gap:20rpx; }
+.raw-toggle { min-height:88rpx; display:flex; justify-content:space-between; align-items:center; font-size:28rpx; color:var(--spring-link); gap:20rpx; }
 .raw-text { font-size:25rpx; line-height:1.7; overflow-wrap:anywhere; }
 .btn-main,.btn-danger { min-height:104rpx; box-sizing:border-box; border-radius:10rpx; display:flex; justify-content:center; align-items:center; padding:20rpx; font-size: 14px; line-height:1.5; }
 .footer-tip { font-size:28rpx; line-height:1.6; }
@@ -142,9 +144,14 @@ button.af-entry::after { border:0; }
 
 /* K3.1: page-specific reading hierarchy; business bindings stay unchanged. */
 .head { padding-bottom:24rpx; border-bottom:1rpx dashed var(--border-color); align-items:flex-start; }
-.adjust-type { font-size:36rpx; line-height:1.5; font-weight:700; }
+.adjust-type { font-size:36rpx; line-height:1.5; font-weight:500; }
 .row .value { white-space:normal; overflow-wrap:anywhere; line-height:1.6; }
 .reason { white-space:pre-wrap; overflow-wrap:anywhere; font-size:28rpx; line-height:1.7; }
 .snap-head,.snap-row { gap:16rpx; }
 .snap-row .col { min-width:0; overflow-wrap:anywhere; }
 .verification-copy { padding:24rpx; background:var(--warning-bg); color:var(--warning-color); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .card { border: 1px solid var(--spring-line); border-radius: 8px; box-shadow: none; }
+.approved-ui .head { background: var(--spring-soft); border-radius: 6px; padding: 8px; }
+.approved-ui .snap-head { background: var(--spring-soft); padding: 8px; border-radius: 6px; }

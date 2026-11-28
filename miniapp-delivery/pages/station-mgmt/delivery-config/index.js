@@ -14,6 +14,8 @@ function staffSession() {
 
 const DELIVERY_CONFIG_PATH = '/api/manager/delivery-config'
 const SETUP_GUIDE_PATH = '/api/manager/setup-guide'
+const STATION_STATUS_PATH = '/api/manager/station-status'
+const QUICK_FEE_FIELDS = ['deliveryRadiusM', 'overRadiusMode', 'remoteFee', 'baseDeliveryFee']
 
 const getDeliveryConfig = () => get(DELIVERY_CONFIG_PATH)
 const saveDeliveryConfig = (data) => put(DELIVERY_CONFIG_PATH, data)
@@ -57,11 +59,18 @@ const SECTION_GUIDES = {
 }
 const INTEGER_FIELDS = ['minOrderBuckets', 'deliveryRadiusM', 'freeDeliveryBuckets', 'floorFreeLevel']
 const DRAFT_PREFIX = 'delivery-fee-draft-v1:'
+const OVER_RADIUS_FIELDS = ['overRadiusMode', 'remoteFee']
+
+function deliveryRangeActive(form, enabled) {
+  const radius = Number(form.deliveryRadiusM)
+  return !!enabled.deliveryRadiusM && Number.isSafeInteger(radius) && radius > 0 && radius <= 2147483647
+}
 
 function fieldProblem(field, value, form, enabled) {
   if (THRESHOLD_FIELDS.includes(field) && !enabled[field]) return ''
   if ((field === 'minOrderFee' && form.minOrderMode !== 'FEE')
-      || (field === 'remoteFee' && form.overRadiusMode !== 'FEE') || field.endsWith('Mode')) return ''
+      || (field === 'remoteFee' && (form.overRadiusMode !== 'FEE' || !deliveryRangeActive(form, enabled)))
+      || field.endsWith('Mode')) return ''
   const required = (THRESHOLD_FIELDS.includes(field) && enabled[field])
     || field === 'minOrderFee' || field === 'remoteFee'
   if (value === '' || value == null) return required ? '请填写数值，或明确选择不限 / 不设门槛' : ''
@@ -83,9 +92,30 @@ function thresholdDefaults(form) {
   }
 }
 
+function firstDeliveryPreview(form, enabled) {
+  const fields = QUICK_FEE_FIELDS.filter(key => fieldProblem(key, form[key], form, enabled))
+  if (fields.length) return '请核对半径和费用后再保存。'
+  const radius = enabled.deliveryRadiusM ? Number(form.deliveryRadiusM) : 0
+  const fee = Number(form.baseDeliveryFee || 0)
+  const unit = radius >= 1000 ? (radius / 1000) + ' 公里' : radius + ' 米'
+  const range = !radius ? '不限配送距离'
+    : (form.overRadiusMode === 'REJECT' ? unit + '内可配送，超出不接单'
+      : form.overRadiusMode === 'FEE' ? unit + '外加收 ¥' + Number(form.remoteFee)
+      : unit + '外仅提示，仍可接单')
+  return range + '；' + (fee ? '基础配送费每单 ¥' + fee : '不收基础配送费') + '。'
+}
+
+function advancedFeeChanged(form, enabled, savedForm, savedEnabled) {
+  if (!savedForm || !savedEnabled) return false
+  return Object.keys(form).some(key => !QUICK_FEE_FIELDS.includes(key) && form[key] !== savedForm[key])
+    || THRESHOLD_FIELDS.some(key => !QUICK_FEE_FIELDS.includes(key) && enabled[key] !== savedEnabled[key])
+}
+
 function buildRuleState(form, enabled, configured, savedForm, savedEnabled) {
   const same = (a, b) => String(a == null ? '' : a) === String(b == null ? '' : b)
-  const changed = Object.keys(form || {}).some(k => !savedForm || !same(form[k], savedForm[k]))
+  const rangeActive = deliveryRangeActive(form, enabled)
+  const changedField = key => (rangeActive || !OVER_RADIUS_FIELDS.includes(key)) && (!savedForm || !same(form[key], savedForm[key]))
+  const changed = Object.keys(form || {}).some(changedField)
     || THRESHOLD_FIELDS.some(k => !savedEnabled || !!enabled[k] !== !!savedEnabled[k])
   const modeName = value => value === 'REJECT' ? '超限不接单' : value === 'FEE' ? '超限加收' : '超限仅提示'
   const numberText = (value, unit) => value === '' || value == null ? '待填写' : `${value}${unit}`
@@ -119,18 +149,19 @@ function buildRuleState(form, enabled, configured, savedForm, savedEnabled) {
     : '每层费用为空或 0，不收楼层费'
   const descriptions = {
     minOrder: `桶数或金额任一达标即可；${minParts.join('；')}；${minHandling}`,
-    range: `半径 ${radius}；${rangeHandling}`,
+    range: `半径 ${radius}；${rangeActive ? rangeHandling : '不应用超距规则'}`,
     delivery: deliveryText,
     floor: `无电梯：${floorFree}，超出后${floorFee}。未确认楼层或电梯信息时不收。`
   }
   const labels = { minOrder: '起送条件', range: '配送范围', delivery: '配送费', floor: '楼层费' }
   const summaries = Object.keys(RULE_FIELDS).map(key => {
-    const sectionChanged = RULE_FIELDS[key].some(field => !savedForm || !same(form[field], savedForm[field]))
+    const sectionChanged = RULE_FIELDS[key].some(changedField)
       || THRESHOLD_FIELDS.filter(field => RULE_FIELDS[key].includes(field)).some(field => !savedEnabled || !!enabled[field] !== !!savedEnabled[field])
     return { key, label: labels[key], text: descriptions[key], guide: SECTION_GUIDES[key],
       stateText: configured ? (sectionChanged ? '未保存草稿' : '已保存') : (sectionChanged ? '未保存草稿' : '默认值待确认') }
   })
-  return { hasUnsavedChanges: changed, ruleSummaries: summaries }
+  return { hasUnsavedChanges: changed, ruleSummaries: summaries,
+    deliveryRangeActive: rangeActive, firstDeliveryPreview: firstDeliveryPreview(form, enabled) }
 }
 
 function deliveryConfigReadbackMatches(form, payload, enabled) {
@@ -164,6 +195,8 @@ const FEE_FIELD_SECTIONS = {
   floorFreeLevel: 'floor', floorFeePerLevel: 'floor', floorFeeMode: 'floor'
 }
 
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   data: {
     ...initialModuleData(),
@@ -175,7 +208,7 @@ Page({
       { key: 'delivery', label: '配送费' }, { key: 'floor', label: '楼层费' }],
     fieldError: '', fieldErrorText: '', saveError: '', feeKeyboardOffset: 0, feeBodyStyle: '',
     modeDescriptions: { minOrderMode: LIMIT_MODES[0].desc, overRadiusMode: LIMIT_MODES[0].desc, floorFeeMode: FLOOR_MODES[0].desc },
-    configured: false,
+    configured: false, firstDeliveryEligible: false, showFullFeeRules: false, firstDeliveryPreview: '', deliveryRangeActive: false,
     thresholdEnabled: { minOrderBuckets: false, minOrderAmount: false, deliveryRadiusM: false,
       freeDeliveryBuckets: false, freeDeliveryAmount: false },
     savedForm: null, savedThresholdEnabled: null, hasUnsavedChanges: false, ruleSummaries: [],
@@ -227,6 +260,7 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     this.captureFeeWindow()
     this._feeKeyboardHeight = 0
     this._feeFocusedField = ''
@@ -258,6 +292,7 @@ Page({
   },
 
   onUnload() {
+    appearance.hide(this)
     this.persistFeeDraft()
     this._unloaded = true
     if (this._feeSpyTimer) clearTimeout(this._feeSpyTimer)
@@ -385,10 +420,21 @@ Page({
       // 0 与 null 在这三项的现行规则中均不限；不为免运费门槛猜值（其 0 会免所有适用订单）。
       for (const field of ['minOrderBuckets', 'minOrderAmount', 'deliveryRadiusM']) if (form[field] === '') form[field] = '0'
       const configured = d.configured === true
+      let firstDeliveryEligible = false
+      if (!configured && d.configured === false) {
+        // A station with no saved rule is not necessarily new. Check the server's
+        // lifecycle as well; failed or unknown status leaves the existing full editor.
+        try {
+          const station = await get(STATION_STATUS_PATH)
+          const current = station && station.code === 0 && station.data
+          firstDeliveryEligible = !!current && current.operatingStatus === 3 && current.hardStatus === 1
+        } catch (_) { /* Keep the full editor. */ }
+      }
+      if (!this.isLoadCurrent('_configVersion', context)) return
       this._feeOwner = context.key
       this.setData({
         configReady: true, configSnapshot: d.snapshot, configConflict: false, saveError: '',
-        configured, form, savedForm: { ...form },
+        configured, firstDeliveryEligible, form, savedForm: { ...form },
         thresholdEnabled, savedThresholdEnabled: { ...thresholdEnabled },
         ...buildRuleState(form, thresholdEnabled, configured, form, thresholdEnabled),
         guide,
@@ -467,6 +513,7 @@ Page({
   onReady() { this.captureFeeWindow(); this.measureFeeSaveBar() },
   onResize() { this.onFeeKeyboardHeightChange({ detail: { height: this._feeKeyboardHeight || 0 } }); this.measureFeeSections() },
   onHide() {
+    appearance.hide(this)
     this.persistFeeDraft()
     this._feeKeyboardHeight = 0
     this._feeFocusedField = ''
@@ -485,7 +532,7 @@ Page({
         wx.setStorageSync(key, { owner: this._feeOwner, form: this.data.form, enabled: this.data.thresholdEnabled,
           snapshot: this.data.configSnapshot,
           savedForm: this.data.savedForm, savedEnabled: this.data.savedThresholdEnabled,
-          completed: this.data.completedSections, expanded: this.data.expandedSection })
+          completed: this.data.completedSections, expanded: this.data.expandedSection, showFullFeeRules: this.data.showFullFeeRules })
       } else wx.removeStorageSync(key)
     } catch (_) { this.setData({ draftStorageError: '本机暂存失败，请留在本页完成保存。' }) }
   },
@@ -505,6 +552,7 @@ Page({
         configSnapshot: d.snapshot || '', configConflict: !unchanged,
         saveError: unchanged ? '' : '已保存规则有变化，请先记录本页修改，再重新读取后核对。',
         expandedSection: SECTION_ORDER.includes(d.expanded) ? d.expanded : 'minOrder',
+        showFullFeeRules: d.showFullFeeRules === true || advancedFeeChanged(d.form, d.enabled, this.data.savedForm, this.data.savedThresholdEnabled),
         ...buildRuleState(d.form, d.enabled, this.data.configured, this.data.savedForm, this.data.savedThresholdEnabled),
         draftNotice: unchanged ? '已恢复上次未保存的输入，请核对后在底部保存。'
           : '已恢复未保存输入；已保存规则有变化，请逐项核对后再保存。' })
@@ -552,11 +600,17 @@ Page({
         : allReviewed ? '四项已核对，保存后生效。' : '本项已核对，其余项目仍待核对。' },
     () => { this.persistFeeDraft(); this.syncFeeExitGuard(); if (next) this.scrollToFeeTarget('#fee-' + next) })
   },
+  onShowFullFeeRules() {
+    if (this.data.saving) return
+    this.setData({ showFullFeeRules: true, activeSection: 'minOrder', expandedSection: 'minOrder' },
+      () => { this.persistFeeDraft(); this.measureFeeSections(); this.scrollToFeeTarget('#fee-minOrder') })
+  },
   onFeeFieldConfirm(e) {
     const field = e.currentTarget.dataset.field
     if (!Object.prototype.hasOwnProperty.call(this.data.form, field)) return
     // confirm 可能先于最后一次 input；以当前输入事件为准，不逐位跳转。
     if (e.detail && typeof e.detail.value === 'string' && this.data.form[field] !== e.detail.value) this.onInput(e)
+    if (this.data.firstDeliveryEligible && !this.data.showFullFeeRules) return
     this.onCompleteSection({ currentTarget: { dataset: { section: FEE_FIELD_SECTIONS[field] } } })
   },
 
@@ -591,7 +645,7 @@ Page({
     if (active !== this.data.activeSection) this.setData({activeSection: active})
   },
   measureFeeSections() {
-    if (typeof wx.createSelectorQuery !== 'function') return
+    if (this.data.firstDeliveryEligible && !this.data.showFullFeeRules || typeof wx.createSelectorQuery !== 'function') return
     const seq = this._feeSpyVersion = (this._feeSpyVersion || 0) + 1
     try {
       const q = wx.createSelectorQuery().in(this)
@@ -634,7 +688,8 @@ Page({
 
   feeFieldFailure(field, message) {
     const section = FEE_FIELD_SECTIONS[field] || this.data.activeSection
-    this.setData({ fieldError: field, fieldErrorText: message, activeSection: section, expandedSection: section },
+    this.setData({ fieldError: field, fieldErrorText: message, activeSection: section, expandedSection: section,
+      ...(!QUICK_FEE_FIELDS.includes(field) ? { showFullFeeRules: true } : {}) },
       () => this.scrollToFeeTarget('#fee-field-' + field))
     wx.showToast({ title: message, icon: 'none' })
   },
@@ -748,6 +803,10 @@ Page({
       }
     }
 
+    // When the rule does not apply, keep the verified dormant backend values rather than
+    // publishing a hidden draft amount or clearing a previously saved one.
+    const rangeActive = deliveryRangeActive(f, enabled)
+    const overRadiusSource = rangeActive ? f : (this.data.savedForm || {})
     // 2026-11-04：未配置页会保留默认值；保存必须携带最初读取的快照，不能覆盖另一会话新建的规则。
     const payload = {
       expectedSnapshot: this.data.configSnapshot,
@@ -756,8 +815,8 @@ Page({
       minOrderMode: f.minOrderMode,
       minOrderFee: num(f.minOrderFee),
       deliveryRadiusM: enabled.deliveryRadiusM ? num(f.deliveryRadiusM) : null,
-      overRadiusMode: f.overRadiusMode,
-      remoteFee: num(f.remoteFee),
+      overRadiusMode: overRadiusSource.overRadiusMode || 'WARN',
+      remoteFee: num(overRadiusSource.remoteFee),
       baseDeliveryFee: num(f.baseDeliveryFee),
       freeDeliveryBuckets: enabled.freeDeliveryBuckets ? num(f.freeDeliveryBuckets) : null,
       freeDeliveryAmount: enabled.freeDeliveryAmount ? num(f.freeDeliveryAmount) : null,
@@ -772,7 +831,7 @@ Page({
       this.feeFieldFailure('minOrderFee', '选「加收费用」请填写加收金额')
       return
     }
-    if (payload.overRadiusMode === 'FEE' && !payload.remoteFee) {
+    if (rangeActive && payload.overRadiusMode === 'FEE' && !payload.remoteFee) {
       this.feeFieldFailure('remoteFee', '选「加收费用」请填写远程费金额')
       return
     }
@@ -792,9 +851,12 @@ Page({
       if (this.data.configReady && this.data.configured && deliveryConfigReadbackMatches(this.data.form, payload, this.data.thresholdEnabled)) {
         const confirmed = { ...this.data.form }
         for (const field of THRESHOLD_FIELDS) if (!submittedEnabled[field]) confirmed[field] = submittedForm[field]
-        this.setData({ form: confirmed, savedForm: { ...confirmed }, thresholdEnabled: submittedEnabled,
-          savedThresholdEnabled: { ...submittedEnabled }, completedSections: {}, hasUnsavedChanges: false,
-          ...buildRuleState(confirmed, submittedEnabled, true, confirmed, submittedEnabled), draftNotice: '', saveError: '' })
+        const displayForm = { ...confirmed }
+        if (!rangeActive) for (const field of OVER_RADIUS_FIELDS) displayForm[field] = submittedForm[field]
+        this.setData({ form: displayForm, savedForm: confirmed, thresholdEnabled: submittedEnabled,
+          savedThresholdEnabled: { ...submittedEnabled }, completedSections: {},
+          ...buildRuleState(displayForm, submittedEnabled, true, confirmed, submittedEnabled), draftNotice: '', saveError: '' },
+          () => this.syncModeDescriptions())
         this.persistFeeDraft(); this.syncFeeExitGuard()
         wx.showToast({ title: '已保存并核对', icon: 'success' })
       } else {

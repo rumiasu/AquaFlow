@@ -42,9 +42,23 @@ function fixture(name, overrides = {}) {
     module: storageModule, require: name => { if (name === './token') return token; throw Error('Unexpected storage dependency ' + name) },
     wx: Object.assign({}, wx, { setStorageSync: (key, value) => { wx.setStorageSync(key, value); calls.write.push({ key, value }) } }), console
   }, { filename: 'miniapp-user/utils/storage.js' })
+  const firstCheckoutAddress = { exports: {} }
+  if (name === 'edit') {
+    const file = 'miniapp-user/utils/first-checkout-address.js'
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), {
+      module: firstCheckoutAddress, wx,
+      require: dep => {
+        if (dep === './token') return token
+        if (dep === './storage') return storageModule.exports
+        throw Error('Unexpected first checkout dependency ' + dep)
+      }
+    }, { filename: file })
+  }
   const deps = {
+    'utils/spring-appearance': { show() {}, hide() {} },
     'api/address': api, 'api/notice': api, 'api/company': api, 'utils/request': api,
     'utils/storage': storageModule.exports,
+    'utils/first-checkout-address': firstCheckoutAddress.exports,
     'utils/address': { formatAddress: a => [a.district, a.detail].filter(Boolean).join(''), parseRegion: s => ({ province: '', city: '', district: '', detail: s }) },
     'utils/validator': { validateForm: () => ({ valid: true }), rules: {} },
     'utils/token': token,
@@ -162,7 +176,7 @@ function element(node, data, looped) {
   return '<' + tag + attrs + '>' + children(node.children, data) + (tag === 'input' ? '' : '</' + tag + '>')
 }
 function render(name, data) {
-  return children(parse(fs.readFileSync(path.join(ROOT, scope[name] + '.wxml'), 'utf8')).children, data)
+  return children(parse(fs.readFileSync(path.join(ROOT, scope[name] + '.wxml'), 'utf8')).children, { appearance: 'light', ...data })
 }
 function visible(name, data) { return render(name, data).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ') }
 module.exports = { ROOT, scope, fixture, deferred, event, tap, parse, render, visible }

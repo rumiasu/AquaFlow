@@ -33,9 +33,22 @@ function posterData(product, stationName, demo = false) {
   const unit = product.unit || (/组合装/.test(name) ? '组' : group === '箱装' || /[×x*]\s*\d+|箱装/i.test(spec) ? '箱'
     : group === '一次性桶' || group === '循环桶' || Number(product.category) === 1 ? '桶'
     : group === '单瓶' || Number(product.category) === 2 ? '瓶' : Number(product.category) === 3 ? '台' : '件')
+  const tickets = Number(product.category) === 1 && Array.isArray(product.ticketOffers) ? product.ticketOffers : []
+  const mixed = !!product.promotionGroupId
+  const mixedTicket = mixed && Number(product.category) === 1
+  const groupUnit = mixedTicket ? '张' : product.promotionGroupUnit === '桶' ? '桶' : '件'
+  const tiers = (Number(product.category) === 2 || mixedTicket) && Array.isArray(product.promotionTiers) ? product.promotionTiers : []
+  const offers = !mixed && tickets.length ? tickets.map(t => ({ qty: Number(t.qty), price: priceText(t.price), ticket: true, deliveryFeeOnce: t.deliveryFeeOnce === true }))
+    : tiers.map(t => ({ qty: Number(t.minQty), price: priceText(t.unitPrice), ticket: false }))
+  const validOffers = offers.filter(t => Number.isSafeInteger(t.qty) && t.qty >= 2 && t.price)
+  const offer = validOffers[Number(product.posterTierIndex) || 0] || validOffers[0]
+  const legacy = !mixed && product.promotionActive === true && !offers.length
+  const offerLabels = validOffers.map(t => mixed ? '混款满 ' + t.qty + ' ' + groupUnit + ' · 每' + (mixedTicket ? '张' : unit) + ' ¥' + t.price
+    : t.ticket ? t.qty + ' 张水票 · ¥' + t.price : '满 ' + t.qty + ' ' + unit + ' · 每' + unit + ' ¥' + t.price)
   return { brand, name: name.startsWith(brand) ? name.slice(brand.length).trim() || name : name,
     spec, image, unit: clean(unit), station: clean(stationName), demo, ink, tint, pattern,
-    price: priceText(product.effectivePrice), active: product.promotionActive === true }
+    mixed, mixedTicket, groupUnit, groupName: clean(product.promotionGroupName), peers: product.groupPeerNames || [],
+    price: offer ? offer.price : mixed ? '' : priceText(product.effectivePrice), active: !!offer || legacy, offer, offerLabels }
 }
 
 function font(ctx, weight, size, family = sans) {
@@ -116,7 +129,7 @@ function drawPoster(ctx, data, image) {
   font(ctx, '500', 23)
   ctx.fillText(ellipsis(ctx, data.station || '本站商品', 420), 92, 67)
   ctx.textAlign = 'right'; font(ctx, '500', 20)
-  ctx.fillText(data.demo ? '设计样张' : data.active ? '本站促销' : '本站零售', 672, 66)
+  ctx.fillText(data.demo ? '设计样张' : data.mixed ? (data.mixedTicket ? '水票混购' : '混款促销') : data.offer && data.offer.ticket ? '水票套餐' : data.active ? '本站促销' : '本站零售', 672, 66)
   ctx.textAlign = 'left'; ctx.strokeStyle = '#D5DFDF'; ctx.lineWidth = 1
   line(ctx, 46, 96, 674, 96)
   if (image && image.width > 0 && image.height > 0) {
@@ -143,20 +156,30 @@ function drawPoster(ctx, data, image) {
   ctx.fillStyle = data.ink; ctx.fillRect(0, 603, WIDTH, 203)
   waterLines(ctx, data)
   ctx.fillStyle = '#FFFFFF'; font(ctx, '500', 23)
-  ctx.fillText(data.demo ? '促销示例价' : data.active ? '本站促销价' : '本站零售价', 47, 655)
+  const headline = data.mixed && data.offer ? '活动款合计满 ' + data.offer.qty + ' ' + data.groupUnit + (data.mixedTicket ? ' · 本款每张票' : ' · 本款每' + data.unit + '单价')
+    : data.offer ? (data.offer.ticket ? data.offer.qty + ' 张水票 · 套餐总价' : '同款满 ' + data.offer.qty + ' ' + data.unit + ' · 每' + data.unit + '单价')
+    : data.demo ? '促销示例价' : data.active ? '本站促销价' : '本站零售价'
+  ctx.fillText(headline, 47, 655)
   if (data.price) {
     font(ctx, '500', 42); ctx.fillText('¥', 45, 760)
     fit(ctx, data.price, 355, 107, 39, '600', 'Arial,sans-serif')
     ctx.fillText(data.price, 78, 763)
     const priceEnd = 78 + ctx.measureText(data.price).width
     font(ctx, '500', 26)
-    ctx.fillText('/ ' + ellipsis(ctx, data.unit, 62), priceEnd + 14, 759)
+    ctx.fillText(data.mixedTicket ? '/ 张' : data.offer && data.offer.ticket ? '/ 份' : '/ ' + ellipsis(ctx, data.unit, 62), priceEnd + 14, 759)
   } else {
     font(ctx, '500', 48); ctx.fillText('售价待填写', 45, 755)
   }
   ctx.fillStyle = '#F4F5F0'; ctx.fillRect(0, 806, WIDTH, 94)
   ctx.fillStyle = '#364746'; font(ctx, '400', 22)
-  ctx.fillText(data.demo ? '示例金额仅用于预览排版' : '商品单价，配送等费用以订单为准', 46, 863)
+  const note = data.offer && data.offer.ticket
+    ? (data.offer.deliveryFeeOnce ? '水票抵水费，赠一次配送费抵扣；楼层费另计' : '水票抵本款水费，押金和配送等费用另计')
+    : '商品单价，配送等费用以订单为准'
+  if (data.mixed) {
+    ctx.fillText(ellipsis(ctx, (data.groupName || '混款活动') + (data.peers.length ? ' · 可搭配 ' + data.peers.join('、') : ''), 626), 46, 842)
+    font(ctx, '400', 19)
+    ctx.fillText(data.mixedTicket ? '各款水票只抵对应水费，押金和配送等费用另计' : '活动款可合计，各款按自己的活动单价结算', 46, 878)
+  } else ctx.fillText(data.demo ? '示例金额仅用于预览排版' : note, 46, 863)
   ctx.restore()
 }
 const posterArt = { WIDTH, HEIGHT, posterData, drawPoster, priceText }

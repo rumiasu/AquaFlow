@@ -1,1 +1,1 @@
-{ "component": true, "usingComponents": { "station-discovery-scope": "../StationDiscoveryScope/index" } }
+{ "component": true, "usingComponents": { "privacy-popup": "../PrivacyPopup/index" } }

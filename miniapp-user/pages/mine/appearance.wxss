@@ -1,0 +1,5 @@
+@import "../../styles/commercial-review.wxss";
+.appearance-page { box-sizing:border-box; min-height:100vh; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); background:var(--spring-canvas); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui { min-height: 100vh; background: var(--spring-canvas); }

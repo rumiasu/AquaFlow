@@ -20,6 +20,7 @@ import com.example.aquaflow.util.MaskUtil;
 import com.example.aquaflow.util.PasswordUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
@@ -569,6 +570,61 @@ public class AuthTokenService {
         try { identity = temporaryTestLogin.login(params.getAccount(), params.getPassword()); }
         catch (BusinessException rejected) { recordFailure(lockKey); throw rejected; }
         clearFailures(lockKey);
+        return issueTestSession(identity);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String,Object> registerTestAccount(AuthRequestDTO.TestRegistration params) {
+        String name = params.getAccount(), type = params.getUserType();
+        if (params.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
+            throw new BusinessException("密码过长，请缩短后重试");
+        boolean selfSignup = params.getInviteCode() == null || params.getInviteCode().isBlank();
+        if (params.getPassword().isBlank()) throw new BusinessException("请输入测试密码");
+        String inviteHash = temporaryTestLogin.requireInvite(name, type, params.getInviteCode());
+        String passwordHash = PasswordUtil.encode(params.getPassword());
+        LocalDateTime now = LocalDateTime.now();
+        long userId, stationId = 0;
+        if ("customer".equals(type)) {
+            Customer customer = new Customer();
+            customer.setName(name);
+            customer.setCustomerType(1);
+            customer.setCreateTime(now);
+            customer.setUpdateTime(now);
+            customerMapper.insert(customer);
+            userId = customer.getId();
+        } else {
+            Station station = new Station();
+            // 正式上线前记得删除：自助注册仅新建专用测试库的独立水站，忽略来客指定的资料。
+            station.setName(selfSignup ? name + " 的水站" : params.getStationName());
+            station.setPhone(selfSignup ? "00000000000" : params.getStationPhone());
+            StationServiceImpl.requireContactFields(station);
+            station.setName("测试 · " + station.getName());
+            station.setStatus(1);
+            station.setCreateTime(now);
+            station.setUpdateTime(now);
+            stationMapper.insert(station);
+            stationId = station.getId();
+            Staff member = new Staff();
+            member.setName(name);
+            member.setPhone(station.getPhone());
+            member.setRole("STATION_MANAGER");
+            member.setStationId(stationId);
+            member.setStatus(1);
+            member.setCreateTime(now);
+            member.setUpdateTime(now);
+            staffMapper.insert(member);
+            userId = member.getId();
+        }
+        var account = new TemporaryTestLogin.Account(name, passwordHash, type, userId, stationId);
+        try {
+            temporaryTestLogin.saveRegistration(account, inviteHash);
+        } catch (DuplicateKeyException conflict) {
+            throw new BusinessException(selfSignup ? "测试账号已存在，请登录" : "该邀请码已使用或账号已注册，已有账号可直接登录");
+        }
+        return issueTestSession(temporaryTestLogin.identity(account));
+    }
+
+    private Map<String,Object> issueTestSession(TemporaryTestLogin.Identity identity) {
         TemporaryTestLogin.Account account = identity.account();
         String binding = temporaryTestLogin.binding(account);
         String access = jwtUtil.withTestAuthentication(jwtUtil.generateAccessToken(account.userId(),account.userType(),

@@ -1,8 +1,8 @@
 /* Visual v2: opt-in presentation; af-action semantics remain in actions.wxss. */
 page, :host {
-  --af2-page:#F5F6F7; --af2-top:#EAF3FF; --af2-surface:#FFFFFF;
-  --af2-ink:#182230; --af2-muted:#4B596A; --af2-strong:#182230;
-  --af2-primary:#1264D6; --af2-primary-pressed:#0D4FA8; --af2-icon-fill:#EAF3FF; --af2-line:#E8ECF1;
+  --af2-page:var(--spring-canvas,#fbf9f4); --af2-top:var(--spring-soft,#e7eef1); --af2-surface:var(--spring-card,#fffefb);
+  --af2-ink:var(--spring-ink,#202c35); --af2-muted:var(--spring-muted,#515e65); --af2-strong:var(--spring-ink,#202c35);
+  --af2-primary:var(--spring-action,#244D69); --af2-primary-pressed:var(--spring-pressed,#1b3d55); --af2-icon-fill:var(--spring-soft,#e7eef1); --af2-line:var(--spring-line,#d4d5cf);
   --af2-shadow:0 3px 14px rgba(29,67,101,.05);
 }
 .af2-page { box-sizing:border-box; min-height:100vh; background:var(--af2-page); color:var(--af2-ink); }
@@ -13,18 +13,18 @@ page, :host {
 .af2-empty { display:flex; align-items:center; flex-direction:column; gap:8px; padding:24px 16px; color:var(--af2-muted); font-size:14px; line-height:22px; text-align:center; }
 .af2-empty__image { display:block; width:176px; max-width:100%; height:117px; }
 .af2-empty__title { color:var(--af2-ink); font-size:16px; line-height:24px; font-weight:600; }
-.af2-icon-tile { display:flex; align-items:center; justify-content:center; flex:none; width:44px; height:44px; background:#EAF3FF; border-radius:12px; }
+.af2-icon-tile { display:flex; align-items:center; justify-content:center; flex:none; width:44px; height:44px; background:var(--spring-soft,#e7eef1); border-radius:12px; }
 
 /* Astra 25: semantic surfaces; labels/icons/units remain mandatory. */
 page, :host {
-  --af2-surface-order:#EAF3FF; --af2-ink-order:#182230;
-  --af2-surface-physical:#FFFFFF; --af2-ink-physical:#182230;
-  --af2-surface-money:#FFFFFF; --af2-ink-money:#182230;
-  --af2-surface-current:#EAF3FF; --af2-ink-current:#182230;
-  --af2-surface-neutral:#F5F6F7; --af2-ink-neutral:#182230;
-  --af2-surface-success:#EAF6EE; --af2-ink-success:#24734F;
-  --af2-surface-danger:#FFF0EE; --af2-ink-danger:#BD3328;
-  --af2-disabled-bg:#F0F2F5; --af2-disabled-ink:#4B596A;
+  --af2-surface-order:var(--spring-soft,#e7eef1); --af2-ink-order:var(--spring-ink,#202c35);
+  --af2-surface-physical:var(--spring-card,#fffefb); --af2-ink-physical:var(--spring-ink,#202c35);
+  --af2-surface-money:var(--spring-card,#fffefb); --af2-ink-money:var(--spring-ink,#202c35);
+  --af2-surface-current:var(--spring-soft,#e7eef1); --af2-ink-current:var(--spring-ink,#202c35);
+  --af2-surface-neutral:var(--spring-canvas,#fbf9f4); --af2-ink-neutral:var(--spring-ink,#202c35);
+  --af2-surface-success:var(--spring-soft,#e7eef1); --af2-ink-success:var(--spring-jade,#244d69);
+  --af2-surface-danger:var(--spring-danger-bg,#fcece9); --af2-ink-danger:var(--spring-danger,#983d3a);
+  --af2-disabled-bg:var(--spring-disabled,#e3e5e4); --af2-disabled-ink:var(--spring-muted,#515e65);
 }
 .af2-tone-order { --af2-tone-bg:var(--af2-surface-order); --af2-tone-ink:var(--af2-ink-order); }
 .af2-tone-physical { --af2-tone-bg:var(--af2-surface-physical); --af2-tone-ink:var(--af2-ink-physical); }

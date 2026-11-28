@@ -17,6 +17,8 @@ function saveIntent(actor, payload) {
 function clearIntent(actor, payload) {
   try { const existing = readIntent(actor); if (existing.state !== 'saved' || JSON.stringify(existing.payload) !== JSON.stringify(payload)) return false; wx.removeStorageSync(intentKey(actor)); return readIntent(actor).state === 'empty' } catch (_) { return false }
 }
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   onLoad(query) { if (query && query.view === 'records') { this.setData({ recordsOnly: true }); if (wx.setNavigationBarTitle) wx.setNavigationBarTitle({ title: '申请记录' }) } },
   onHistoryLogin() { wx.navigateTo({ url: '/pages/login/index' }) },
@@ -36,6 +38,7 @@ Page({
     tab: 'apply', isClosure: false, detailsExpanded:false, checkError:'', options: null, loading: false, error: '', items: [], nextBeforeId: null, selectedIndex: -1,
     selectedLabel: '请选择申请类型', note: '', submitting: false, pending: false, intentBlocked: false, draftAvailable: false, draftNotice: '', submitNotice: '', detail: null, check: null },
   onShow() {
+    appearance.show(this)
     if (this.data.recordsOnly) return this.loadRecordsOnly()
     if (this._unloaded) return
     if (this._session && !isCurrentSession(this._session)) {
@@ -53,8 +56,8 @@ Page({
     this.setData({ pending: !!this._submission, submitting: !!this._submissionFlight,
       note: this._submission ? this._submission.note : this.data.note, submitNotice: this.data.intentBlocked ? this.data.submitNotice : (this._submission ? '上次申请结果待确认，可重试原申请。' : '') }); this.load()
   },
-  onHide() { this._hidden = true; this._epoch = (this._epoch || 0) + 1 },
-  onUnload() { this._unloaded = true; this._epoch = (this._epoch || 0) + 1 },
+  onHide() { appearance.hide(this); this._hidden = true; this._epoch = (this._epoch || 0) + 1 },
+  onUnload() { appearance.hide(this); this._unloaded = true; this._epoch = (this._epoch || 0) + 1 },
   current(epoch) { return !this._unloaded && !this._hidden && epoch === this._epoch && isCurrentSession(this._session) },
   async load() {
     if (this.data.recordsOnly) return this.loadRecordsOnly()

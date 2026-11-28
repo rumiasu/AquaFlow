@@ -35,17 +35,28 @@ function environment(relPage, staff, dispatch) {
   return { page, wx, app, calls, elements }
 }
 
-function customers() {
+function customers(applications = []) {
   const pending = []
   const t = environment('miniapp-delivery/pages/station-mgmt/customers/index.js', true, call => {
     if (/\/enterprise\/manager\/config(?:\?|$)/.test(call.url) && call.method === 'PUT') success(call, {})
     else if (/\/enterprise\/manager\/config(?:\?|$)/.test(call.url)) pending.push(call)
-    else if (/\/enterprise\/manager\/applications(?:\?|$)/.test(call.url)) success(call, [])
+    else if (/\/enterprise\/manager\/applications(?:\?|$)/.test(call.url)) success(call, applications)
     else if (/\/customers(?:\?|$)/.test(call.url)) success(call, [{ id: 7, name: 'Synthetic customer', customerType: 1 }])
     else throw new Error('unexpected request: ' + call.url)
   })
   return { ...t, pending, text: () => t.elements().map(e => e.text).join('\n') }
 }
+
+test('enterprise', '工作台深链直接打开既有审核视图并显示实际申请', async () => {
+  const t = customers([{ id: 41, companyName: '合成公司' }])
+  t.page.onLoad({ tab: 'enterprise-review' })
+  const task = t.page.onShow(); await flush()
+  success(t.pending[0], { enabled: true, barrelThreshold: 30, usingDefault: true }); await task
+  assert.strictEqual(t.page.data.entVisible, true)
+  assert.strictEqual(t.page.data.entView, 'review')
+  assert(t.text().includes('合成公司'))
+  assert(t.elements().some(e => e.attrs.bindtap === 'onEntApprove' && e.id === 41))
+})
 
 test('enterprise', '首次配置超时保留未知入口，主客户查询独立完成', async () => {
   const t = customers(), task = t.page.onShow(); await flush()

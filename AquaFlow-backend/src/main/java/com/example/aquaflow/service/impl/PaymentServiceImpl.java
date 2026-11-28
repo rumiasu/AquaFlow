@@ -50,6 +50,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Autowired private com.example.aquaflow.service.TicketPaymentService ticketPayments;
     @Autowired private com.example.aquaflow.service.StationDeliveryTiming deliveryTiming;
     @Autowired private com.example.aquaflow.service.ConfirmedRefusalService confirmedRefusals;
+    @Autowired private com.example.aquaflow.mapper.TicketGroupItemMapper groupTicketItems;
     @Autowired private com.example.aquaflow.service.IndependentBarrelService independentBarrelService;
     @Autowired private com.example.aquaflow.service.OrderBarrelPurchaseService orderPurchases;
     @Autowired private com.example.aquaflow.service.BarrelBusinessPolicy barrelPolicy;
@@ -471,6 +472,18 @@ public class PaymentServiceImpl implements PaymentService {
             ticketAccountService.creditPurchasedTickets(record.getCustomerId(), record.getTicketWaterTypeId(),
                     record.getTicketQty(), record.getStationId(), record.getId(), record.getAmount());
             deliveryBenefits.activatePurchase(record);
+        } else if (record.getOrderId() == null && record.getTicketQty() != null && record.getTicketQty() > 0) {
+            var items = groupTicketItems.items(record.getId());
+            int quantity = items.stream().mapToInt(i -> i.quantity()).sum();
+            BigDecimal total = items.stream().map(i -> i.amount()).reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (quantity != record.getTicketQty() || total.compareTo(record.getAmount()) != 0
+                    || groupTicketItems.markCredited(record.getId()) != items.size()) {
+                throw new BusinessException("购票明细与原款不符，请核实后收款");
+            }
+            for (var item : items) {
+                ticketAccountService.creditPurchasedTickets(record.getCustomerId(), item.productId(), item.quantity(),
+                        record.getStationId(), record.getId(), item.amount());
+            }
         }
 
         if (record.getOrderId() != null) {
@@ -1336,11 +1349,13 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    @Transactional
     public Map<String, Object> quote(Long customerId, Long stationId, Integer paymentMethod,
                                      List<Map<String, Object>> items, Long addressId) {
         return quote(customerId,stationId,paymentMethod,items,addressId,null);
     }
     @Override
+    @Transactional
     public Map<String,Object> quote(Long customerId,Long stationId,Integer paymentMethod,List<Map<String,Object>> items,Long addressId,Integer ticketFeePaymentMethod) {
         Map<String, Object> result = new HashMap<>();
         boolean mockWechatPay = mockPolicy.allows(customerId);
@@ -1405,11 +1420,16 @@ public class PaymentServiceImpl implements PaymentService {
         BigDecimal ticketCoveredAmount = BigDecimal.ZERO;
         int ticketTotalQty = 0;
         boolean payByTicket = Integer.valueOf(PayMethod.TICKET).equals(paymentMethod);
+        java.util.Set<Long> quotedProducts = new java.util.HashSet<>();
+        Map<Long,Integer> quantities = new java.util.LinkedHashMap<>();
+        Map<Long,Product> products = new java.util.HashMap<>();
+        Map<Long,Inventory> inventory = new java.util.HashMap<>();
 
         for (Map<String, Object> item : items) {
             Long productId = item.get("productId") != null ? Long.valueOf(item.get("productId").toString()) : null;
             Integer quantity = item.get("quantity") != null ? Integer.valueOf(item.get("quantity").toString()) : 1;
             if (productId == null || quantity <= 0) continue;
+            if (!quotedProducts.add(productId)) throw new BusinessException("订单商品不能包含重复商品: " + productId);
 
             Product product = productMapper.getById(productId);
             if (product == null || !product.visibleToStation(stationId) || !Integer.valueOf(1).equals(product.getStatus())) continue;
@@ -1417,10 +1437,20 @@ public class PaymentServiceImpl implements PaymentService {
             Inventory inv = inventoryMapper.getByStationAndProduct(stationId, productId);
             if (inv == null || inv.getEnabled() == null || !Integer.valueOf(1).equals(inv.getEnabled())) continue;
 
+            quantities.put(productId, quantity);
+            products.put(productId, product);
+            inventory.put(productId, inv);
+        }
+        Map<Long,Long> pricingQuantities = PriceUtil.retailPricingQuantities(inventory, products, quantities);
+        for (var entry : quantities.entrySet()) {
+            Long productId = entry.getKey();
+            int quantity = entry.getValue();
+            Product product = products.get(productId);
+            Inventory inv = inventory.get(productId);
             // 单价统一走 PriceUtil：报价与下单共用同一算法
             // 旧实现用 paymentMethod==2 判断水票价，而 PayMethod 定义 2=现金、3=水票，是错位的
             // [AQ-031] 传入站级库存，水票价以 inventory.ticket_price 为准，与下单侧保持一致
-            BigDecimal unitPrice = PriceUtil.calcUnitPrice(product, inv, paymentMethod);
+            BigDecimal unitPrice = PriceUtil.calcUnitPrice(product, inv, paymentMethod, pricingQuantities.get(productId));
 
             totalWaterAmount = totalWaterAmount.add(unitPrice.multiply(BigDecimal.valueOf(quantity)));
 
@@ -1533,8 +1563,8 @@ public class PaymentServiceImpl implements PaymentService {
                 : null);
         if(payByTicket) {
             @SuppressWarnings("unchecked") Map<String,Object> preview=(Map<String,Object>)result.get("ticketPay");
-            Map<Long,Integer> quantities=new TreeMap<>();for(var item:items)quantities.merge(Long.valueOf(item.get("productId").toString()),Integer.valueOf(item.get("quantity").toString()),Integer::sum);
-            BigDecimal credit=Boolean.TRUE.equals(preview.get("fullyCovered"))?ticketPayments.previewCredit(customerId,stationId,quantities,fee.getDeliveryFee()):BigDecimal.ZERO;
+            Map<Long,Integer> ticketQuantities = new TreeMap<>(quantities);
+            BigDecimal credit=Boolean.TRUE.equals(preview.get("fullyCovered"))?ticketPayments.previewCredit(customerId,stationId,ticketQuantities,fee.getDeliveryFee()):BigDecimal.ZERO;
             BigDecimal cash=fee.getFeeTotal().subtract(credit).add(totalExtraDeposit);
             result.put("ticketDeliveryCredit",credit);result.put("ticketFeeAmount",cash);
             result.put("totalAmount",totalAmount.subtract(credit));
@@ -1598,7 +1628,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     /** 结算页水票抵扣预览的**单行**事实（每行一个订单项）。 */
-    private record TicketLine(String name, int qty, boolean usable, int balance, boolean covered) {}
+    private record TicketLine(String name, int qty, boolean usable, int balance, boolean covered, boolean legacyShortfall) {}
 
     /**
      * 算一行的水票抵扣事实。**判据与真实扣票逐条对齐**（这是本方法唯一的价值所在）：
@@ -1615,13 +1645,13 @@ public class PaymentServiceImpl implements PaymentService {
      */
     private TicketLine ticketLineOf(Long customerId, Long stationId, Product product, Inventory inv, int qty) {
         String name = inv.displayName(product);
-        // 与下单闸门同一判据：定制票开了 → 可用；否则本站有统一折扣且是桶装水 → 可用
-        boolean usable = ticketTierService.usesCustomTicket(product, inv)
-                || (BarrelScope.isBarrel(product)
-                    && ticketAccountService.unifiedDiscountConfigured(stationId));
-        int balance = usable ? ticketLotService.availableQuantity(customerId, stationId, product.getId()) : 0;
+        boolean barrel = BarrelScope.isBarrel(product);
+        int balance = ticketLotService.availableQuantity(customerId, stationId, product.getId());
+        boolean canBuy = barrel && (inv.getPromotionGroupId() != null || ticketTierService.usesCustomTicket(product, inv)
+                || ticketAccountService.unifiedDiscountConfigured(stationId));
+        boolean usable = canBuy || balance > 0;
         boolean covered = usable && balance >= qty;
-        return new TicketLine(name, qty, usable, balance, covered);
+        return new TicketLine(name, qty, usable, balance, covered, !canBuy && usable && !covered);
     }
 
     /** 单行的可读文案（不能用票 / 余额不足两种）。文案一律后端下发，前端不自造。 */
@@ -1644,11 +1674,14 @@ public class PaymentServiceImpl implements PaymentService {
                                                  int totalQty, BigDecimal coveredAmount, BigDecimal totalAmount) {
         int coveredQty = 0;
         String unavailableName = null;    // 第一项"根本不能用票"的商品（如未开水票的瓶装水）
+        TicketLine legacyShortfall = null;
         for (TicketLine l : lines) {
             if (l.covered()) {
                 coveredQty += l.qty();
             } else if (!l.usable() && unavailableName == null) {
                 unavailableName = l.name();
+            } else if (l.legacyShortfall() && legacyShortfall == null) {
+                legacyShortfall = l;
             }
         }
         int shortfallQty = totalQty - coveredQty;
@@ -1670,6 +1703,10 @@ public class PaymentServiceImpl implements PaymentService {
             title = "暂不能用票支付";
             hint = "「" + unavailableName + "」不能用票支付（本站没有为它开通水票，也没有可用的统一折扣），"
                     + "补票也解决不了 —— 请改选支付方式后再下单";
+        } else if (legacyShortfall != null) {
+            title = "这款商品的水票不足";
+            hint = "「" + legacyShortfall.name() + "」还剩 " + legacyShortfall.balance() + " 张原有水票。"
+                    + "可以减少数量后用票，或改选其他方式购买";
         } else {
             title = "水票不足";
             hint = "本单共需 " + totalQty + " 张对应商品水票，部分商品票数不足。暂不支持部分水票抵水费，"
@@ -1688,7 +1725,7 @@ public class PaymentServiceImpl implements PaymentService {
         //   INSUFFICIENT = 票能抵这项商品、只是余额不够 → 可以引导去补票（跳购票页）；
         //   UNUSABLE     = 这项商品根本不能用票 → 补票也没用，只能改选支付方式。
         // 前端**不得**靠比对 title 文案来区分这两种情况（文案是给人看的，不是判据）。
-        data.put("reason", fullyCovered ? "COVERED" : (unavailableName != null ? "UNUSABLE" : "INSUFFICIENT"));
+        data.put("reason", fullyCovered ? "COVERED" : (unavailableName != null || legacyShortfall != null ? "UNUSABLE" : "INSUFFICIENT"));
         data.put("title", title);
         data.put("hint", hint);
         return data;

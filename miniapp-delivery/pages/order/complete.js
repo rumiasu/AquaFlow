@@ -3,7 +3,10 @@ const imageDisplay = require('../../behaviors/imageDisplay')
 const { wrapUploadRecovery } = require('../../utils/upload-recovery-page')
 const { completeOrder, getOrderDetail } = require('../../api/delivery')
 const { get } = require('../../utils/request')
+const { orderContactName, stockHandoff, inventoryUrl, callStockStation } = require('../../utils/delivery-navigation')
 const { itemUnit } = require('../../utils/order-item-view')
+const { reportDeliveryProblem } = require('../../utils/delivery-problem')
+const writeRecovery = require('../../utils/order-write-recovery')
 
 const REASON_OPTIONS = [
   { key: 'customer_kept', label: '客户留存' },
@@ -12,6 +15,12 @@ const REASON_OPTIONS = [
   { key: 'wrong', label: '送错' },
   { key: 'other', label: '其他' }
 ]
+
+function returnExpectation(raw) {
+  if (typeof raw !== 'number' && !(typeof raw === 'string' && /^\d+$/.test(raw))) return null
+  const count = Number(raw)
+  return Number.isSafeInteger(count) && count >= 0 ? count : null
+}
 
 /**
  * [2026-09-27 走查 D02 修] 本单**到底送什么** —— 送货清单**唯一**的数据源。
@@ -74,7 +83,7 @@ function deliveryCompletionView(order, needCollect, collected, collectedChosen) 
     cashUncollectedDesc: requiresDepositCollection ? '未收齐，暂不能交桶' : '记为“已送达，待收款”',
     cashUncollectedHint: requiresDepositCollection
       ? '本单含新增桶押金，未收齐本单应收款时不能交桶或登记送达。'
-      : '仅收到部分款项时，选择“未收款”，并请站长核对实收金额。',
+      : '本单仍待收款。',
     collectionChoiceHint: requiresDepositCollection
       ? '本单须收齐应收款后才能交桶，请选择实际收款情况。'
       : '请选择实际收款情况',
@@ -86,6 +95,18 @@ function deliveryCompletionView(order, needCollect, collected, collectedChosen) 
     successButtonText: deliveredUnpaid ? '已送达' : '已完成'
   }
 }
+
+// 2026-11-20: /complete only acknowledges the write. 不能根据点击选项判断钱是否到账。
+const sameReceiptId = (a, b) => /^[1-9]\d*$/.test(String(a)) && String(a) === String(b)
+function ownReceiptOrder(order, id) {
+  const app = getApp(), g = app.globalData || {}, u = g.userInfo || {}
+  const station = order && (order.deliveryStationId == null ? order.stationId : order.deliveryStationId)
+  return !!(g.isLogin && app.canAccessStationBusiness() && order && sameReceiptId(order.id, id)
+    && ['STATION_MANAGER', 'manager', 'MANAGER', 'DELIVERY', 'delivery'].includes(u.role)
+    && sameReceiptId(order.deliveryStaffId, u.staffId) && sameReceiptId(station, u.stationId))
+}
+
+const appearance = require('../../utils/spring-appearance')
 
 Page({
   ...wrapUploadRecovery({
@@ -99,6 +120,11 @@ Page({
     from: 'detail',
     orderInfo: null,
     orderLoaded: false,
+    collectionReceipt: false,
+    collectionReading: false,
+    canViewCollectionReceipt: false,
+    collectionReceiptText: '',
+    returnPlanLoading: false,
     orderLoading: false,
     orderLoadError: '',
     /** 回桶核对行 —— **只含桶装水明细**（后端 barrelItem=true），瓶装水/饮水机不进这一块 */
@@ -175,10 +201,15 @@ Page({
     //（把没收到的钱记成已收）。所以两边都不默认，提交前强制表态（契约 C1）。
     collected: null,
     collectedChosen: false,
+    partialCashOpen: false, partialCashInput: '', partialCashSent: '', partialCashBusy: false, partialCashRetry: false,
+    lastPartialAmount: '', lastPartialStatus: '', partialReadState: '',
     // 备货情况（后端 stockPrep 投影，契约 C4）
     stockPrep: null,
     showStockPrepPrompt: false,
     stockPrepText: '',
+    stockAction: { stationId: null, products: [], manage: false, call: false },
+    stockPrepRefreshing: false,
+    stockPrepError: '',
     // 「更多（选填）」：备注 / 楼层与楼梯凭证（契约 C2：正常路径简短，异常与选填再展开）
     showMore: false,
     // 防连点：提交在途时不再发第二次（服务端有状态 CAS 兜底，但第二次会让已经成功的人看到报错）
@@ -199,24 +230,37 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     if (this._completionDestroyed) return
     this._completionHidden = false
     const app = getApp()
+    if (this.clearChangedOrderOwner()) return
     if (!app.canAccessStationBusiness()) {
       app.routeByRole(true)
       return
     }
+    this.setData({ stockAction: stockHandoff(this.data.orderInfo, app.globalData.userInfo) })
     this.syncCompletionReceipt()
+    if (this.data.collectionReceipt) return this.refreshCollectionReceipt()
+    this.restorePartialCash()
+    if (this.data.partialReadState === 'loading') this.loadPartialReceipt()
+    if (this._inventoryReturnContext) {
+      if (this.sameCompletionOwner(this._inventoryReturnContext)) return this.refreshStockPrep()
+      this._inventoryReturnContext = null
+    }
   },
 
-  onHide() { this.invalidateCompletion() },
-  onUnload() { this.invalidateCompletion(); this._completionDestroyed = true },
+  onHide() { appearance.hide(this); this.invalidateCompletion() },
+  onUnload() { appearance.hide(this); this.invalidateCompletion(); this._completionDestroyed = true },
   invalidateCompletion() {
     if (this._completionLoadingFlight) { wx.hideLoading(); this._completionLoadingFlight = null }
     this._completionHidden = true
     this._completionEpoch = (this._completionEpoch || 0) + 1
     this._completionAction = null
-    this.setData({ checkingCompletion: false })
+    this._collectionRead = null
+    this.setData({ checkingCompletion: false, stockPrepRefreshing: false, returnPlanLoading: false,
+      ...(this.data.collectionReceipt ? { collectionReading: false, canViewCollectionReceipt: false,
+        collectionReceiptText: '', successTitle: '已登记送达', successSubtitle: '收款状态待核实。' } : {}) })
   },
 
   completionContext() {
@@ -235,30 +279,131 @@ Page({
   },
   sameCompletionOwner(context) {
     const now = this.completionContext()
-    return context && context.app === now.app && context.generation === now.generation
-      && context.identity === now.identity && String(context.orderId) === String(now.orderId)
+    return this.sameCompletionIdentity(context, now) && String(context.orderId) === String(now.orderId)
+  },
+  sameCompletionIdentity(context, now = this.completionContext()) {
+    return context && context.app === now.app && context.generation === now.generation && context.identity === now.identity
+  },
+  clearChangedOrderOwner() {
+    if (!this._orderReadOwner || this.sameCompletionIdentity(this._orderReadOwner)) return false
+    this.invalidateCompletion()
+    this._orderLoadSeq = (this._orderLoadSeq || 0) + 1
+    this._orderReadOwner = null
+    this._inventoryReturnContext = null
+    this._collectionReceiptOwner = null
+    this.setData({ collectionReceipt: false, collectionReading: false, canViewCollectionReceipt: false,
+      collectionReceiptText: '', orderId: null, orderInfo: null, orderLoaded: false, orderLoading: false,
+      orderLoadError: '登录身份已变化，请返回订单列表。', contactPhone: '', addressText: '',
+      partialCashOpen: false, partialCashInput: '', partialCashSent: '', partialCashBusy: false, partialCashRetry: false,
+      lastPartialAmount: '', lastPartialStatus: '', partialReadState: '', needCollect: false, collected: null, collectedChosen: false,
+      deliveryItems: [], items: [], photos: [], stockPrep: null, showStockPrepPrompt: false,
+      stockPrepText: '', stockPrepError: '', stockAction: { stationId: null, products: [], manage: false, call: false }, resultState: 'idle', unknownHint: '' })
+    return true
   },
   /** A dispatched request survives leaving; reconcile its receipt only in the original order and identity. */
   syncCompletionReceipt() {
     const receipt = this._completionReceipt
     if (!receipt || this._completionHidden || this._completionDestroyed || !this.sameCompletionOwner(receipt.context)) return
     this._completionReceipt = null
-    if (receipt.state === 'success') this._orderLoadSeq = (this._orderLoadSeq || 0) + 1
-    this.setData({ resultState: receipt.state, unknownHint: receipt.hint || '',
-      ...(receipt.state === 'success' ? { showStockPrepPrompt: false, stockPrepText: '' } : {}) })
+    if (receipt.state === 'success') return this.applyCompletionSuccess(receipt, false)
+    this.setData({ resultState: receipt.state, unknownHint: receipt.hint || '' })
+  },
+
+  applyCompletionSuccess(receipt, foreground) {
+    this._orderLoadSeq = (this._orderLoadSeq || 0) + 1
+    const navigationContext = this.completionContext()
+    const collectionReceipt = Boolean(receipt.collectionReceipt)
+    this._collectionReceiptOwner = collectionReceipt && receipt.ownOrder ? navigationContext : null
+    this.setData({ resultState: 'success', showStockPrepPrompt: false, stockPrepText: '',
+      collectionReceipt, canViewCollectionReceipt: false, collectionReceiptText: '',
+      ...(collectionReceipt ? { successTitle: '已登记送达', successSubtitle: '收款状态待核实。' } : {}) })
+    if (collectionReceipt) {
+      this.refreshCollectionReceipt()
+      return // 未收齐时保留回执，不以倒计时把核实入口带走。
+    }
+    if (!foreground) return
+    wx.showToast({ title: '配送完成！', icon: 'success' })
+    setTimeout(() => {
+      if (!this.completionContextCurrent(navigationContext) || this.data.resultState !== 'success') return
+      if (this.data.from === 'home') wx.switchTab({ url: '/pages/home/index' })
+      else wx.navigateBack({ delta: 2 })
+    }, 1500)
+  },
+
+  onViewCollectionReceipt() {
+    if (!this.data.canViewCollectionReceipt) return
+    return this.refreshCollectionReceipt(true)
+  },
+
+  // 只读原单投影，不走收款命令，也不根据部分上报/整单应收计算未收余额。
+  async refreshCollectionReceipt(showStatus = false) {
+    const owner = this._collectionReceiptOwner
+    if (!this.data.collectionReceipt || this.data.resultState !== 'success' || this._collectionRead
+      || this._completionHidden || this._completionDestroyed || !this.sameCompletionOwner(owner)) return
+    const context = this.completionContext()
+    const read = this._collectionRead = {}
+    const current = () => this._collectionRead === read && this.completionContextCurrent(context)
+    this.setData({ collectionReading: true })
+    let fields = { canViewCollectionReceipt: false, collectionReceiptText: '',
+      successTitle: '已登记送达', successSubtitle: '收款状态待核实。' }
+    try {
+      const res = await getOrderDetail(context.orderId)
+      if (!current()) return
+      const order = res && [0, 200].includes(res.code) && res.data
+      if (ownReceiptOrder(order, context.orderId) && order.hasOrderBarrelPurchase === false) {
+        if (order.status === 3 && order.needCollect === true && order.payState === 'PENDING') {
+          fields = { canViewCollectionReceipt: !showStatus, collectionReceiptText: showStatus ? '收款状态：待收款' : '',
+            successTitle: '已送达，待收款', successSubtitle: '款项仍待收，实际收款后再确认收款。' }
+        } else if ((order.status === 3 || order.status === 4) && order.needCollect === false && order.payState === 'PAID') {
+          fields = { ...fields, successSubtitle: '收款已确认。' }
+        }
+      }
+    } catch (_) { /* 写入有回执；读不到收款情况仍只能写「待核实」。 */ }
+    finally {
+      if (current()) {
+        this.setData({ ...fields, collectionReading: false })
+        this._collectionRead = null
+      }
+    }
   },
 
   onRetryOrder() { if (this.data.orderId && !this.data.orderLoading) return this.loadOrder(this.data.orderId) },
+  async onRetryReturnPlan() {
+    if (!this.data.orderLoaded || this.data.returnPlanLoading || this.clearChangedOrderOwner()) return
+    const context = this.completionContext()
+    this.setData({ returnPlanLoading: true })
+    try {
+      const response = await getOrderDetail(context.orderId)
+      if (!this.completionContextCurrent(context)) return
+      const order = response.data
+      if (!order || String(order.id) !== String(context.orderId) || Number(order.status) !== 2 || !Array.isArray(order.items))
+        throw new Error('应回桶数暂未读到')
+      const plans = new Map(order.items.filter(row => row.barrelItem === true)
+        .map(row => [String(row.id), returnExpectation(row.suggestedReturnQty)]))
+      const items = this.data.items.map(row => {
+        const expected = plans.get(String(row.id))
+        return row.expected === null && Number.isSafeInteger(expected) ? { ...row, expected, actual: expected } : row
+      })
+      this.setData({ items, hasDepositOldBarrelHint: Number(order.depositAmount) > 0 && items.some(row => row.expected > 0) })
+      if (items.some(row => row.expected === null)) wx.showToast({ title: '应回桶数仍未读到', icon: 'none' })
+    } catch (_) {
+      if (this.completionContextCurrent(context)) wx.showToast({ title: '应回桶数未更新', icon: 'none' })
+    } finally {
+      if (this.completionContextCurrent(context)) this.setData({ returnPlanLoading: false })
+    }
+  },
   onBackToOrders() { wx.switchTab({ url: '/pages/home/index' }) },
 
   async loadOrder(id) {
     const loadSeq = (this._orderLoadSeq || 0) + 1
     this._orderLoadSeq = loadSeq
+    this._orderReadOwner = this.completionContext()
     // 重载时先隐藏旧提示；迟到响应不能覆盖后一次读取到的订单状态。
-    this.setData({ orderLoaded: false, orderLoading: true, orderLoadError: '', checkingCompletion: false, showStockPrepPrompt: false, stockPrepText: '' })
+    this.setData({ orderLoaded: false, orderLoading: true, orderLoadError: '', checkingCompletion: false, showStockPrepPrompt: false,
+      stockPrepText: '', stockPrepError: '', stockPrepRefreshing: false, returnPlanLoading: false })
     try {
       const res = await getOrderDetail(id)
-      if (loadSeq !== this._orderLoadSeq) return
+      if (loadSeq !== this._orderLoadSeq || this._completionDestroyed || this.clearChangedOrderOwner()) return
       const order = res.data
       if (!order) throw new Error('订单资料暂未读取，请重新核对')
 
@@ -282,7 +427,7 @@ Page({
         // 但是非本次订单产生押金的桶则默认计入回收」）。首单全是新买的押金桶 ⇒ 默认 0；
         // 混合单只默认回客户原本就有的那几个。这个减法**只在后端算**
         // （BarrelService#returnPlanOfOrder），前端不自己推。
-        const suggested = item.suggestedReturnQty || 0
+        const suggested = returnExpectation(item.suggestedReturnQty)
         return {
           id: item.id,
           productName: item.productNameSnapshot || item.productName || '未知商品',
@@ -355,13 +500,15 @@ Page({
         collected: null,          // 交付事实由人确认，不预选
         collectedChosen: false,
         stockPrep: prep,
+        stockAction: stockHandoff(order, getApp().globalData.userInfo),
         showStockPrepPrompt,
-        stockPrepText: needsStockPrep ? this._prepText(prep) : '',
+        stockPrepText: needsStockPrep ? this._prepText(prep, orderItems) : '',
         // 客户卡上的两个可点动作（[2026-09-26]）：与订单详情页同一套口径 ——
         // 电话取 receiverPhone（订单快照）优先：跨站履约单的 customerPhone 是**刻意置空**的
         //（画像归归属站，见 util/CustomerProfileMask），快照里的收件人电话照常可用。
+        contactName: orderContactName(order),
         contactPhone: order.receiverPhone || order.customerPhone || '',
-        addressText: order.addressSnapshot || order.addressDetail || '',
+        addressText: order.addressSnapshot || '',
         // 楼层数**默认带出地址里的楼层**（客户填过就省得配送员再输一遍）；
         // 地址没填就留空 —— 有楼层才填，没有就不填（空 = 沿用地址，两边都没有就不补）。
         reportedFloor: floorKnown ? String(floorRaw) : '',
@@ -371,10 +518,15 @@ Page({
         // ⚠️ 楼层块在「更多」里面：只置 floorBlockOpen 而不同时展开「更多」= **等于没展开**
         //    （站长/配送员根本看不到那一块）。只有"电梯未知"这一种自动展开，所以这里只跟着它走；
         //    普通单仍然保持"更多"收起 —— 正常送达只有商品 + 回桶 + 收钱（契约 C2）。
-        showMore: elevatorUnknown
+        showMore: elevatorUnknown,
+        partialCashOpen: false, partialCashInput: '', partialCashSent: '', partialCashBusy: false, partialCashRetry: false,
+        lastPartialAmount: '', lastPartialStatus: '', partialReadState: ''
+      }, () => {
+        this.restorePartialCash()
+        if (needCollect && Number(order.status) === 2 && (order.barrelExceptionId || Number(order.exceptionCount) > 0)) this.loadPartialReceipt()
       })
     } catch (err) {
-      if (loadSeq !== this._orderLoadSeq) return
+      if (loadSeq !== this._orderLoadSeq || this._completionDestroyed || this.clearChangedOrderOwner()) return
       this.setData({ orderLoaded: false, orderLoading: false, orderLoadError: '订单未读取，暂不能确认送达。请重新读取，或返回订单列表。' })
       wx.showToast({ title: '加载订单失败', icon: 'none' })
     }
@@ -385,19 +537,46 @@ Page({
    * 口径是「实物 − 活跃预留」，**不是** inventory.quantity；这里只做展示，
    * 真正拦住"少扣一点先把单结了"的是后端出库前那次校验（提示可能过期）。
    */
-  _prepText(prep) {
+  _prepText(prep, orderItems = []) {
     if (!prep) return ''
     if (prep.ready === true) return '本单已备齐'
     const parts = []
     const items = prep.items || []
     items.forEach(it => {
-      parts.push(`${it.productName || '商品'} 还缺 ${it.shortage} 桶`)
+      const item = it.productId == null ? null : orderItems.find(row => String(row.productId) === String(it.productId))
+      parts.push(`${it.productName || '商品'} 还缺 ${it.shortage} ${itemUnit(item || it)}`)
     })
     if (prep.itemsWithoutCredential > 0) {
       parts.push('有商品还没登记备货')
     }
-    if (!parts.length) return ''
-    return '还差：' + parts.join('、') + '（完成配送时系统会再核对一次）'
+    return parts.length ? parts.join('、') : '备货情况待核对'
+  },
+
+  async refreshStockPrep() {
+    if (!this.data.orderLoaded || !this.data.orderId || this.data.stockPrepRefreshing || this.data.resultState === 'success') return
+    const context = this.completionContext()
+    this.setData({ stockPrepRefreshing: true, stockPrepError: '' })
+    try {
+      const res = await getOrderDetail(context.orderId)
+      if (!this.completionContextCurrent(context) || this.data.resultState === 'success') return
+      const order = res && res.data
+      if (!order || String(order.id) !== String(context.orderId) || ![1, 2, 3, 4, 5].includes(order.status)) throw new Error('订单未核实')
+      const active = order.status === 1 || order.status === 2
+      const prep = order.stockPrep
+      if (active && (!prep || typeof prep.ready !== 'boolean')) throw new Error('备货情况未核实')
+      this._inventoryReturnContext = null
+      if (!active) {
+        this.setData({ orderLoaded: false, orderLoadError: '订单状态已变化，请查看原订单。', showStockPrepPrompt: false, stockPrepText: '' })
+        return
+      }
+      this.setData({ orderInfo: { ...this.data.orderInfo, ...order }, stockPrep: prep,
+        stockAction: stockHandoff(order, getApp().globalData.userInfo),
+        showStockPrepPrompt: !prep.ready, stockPrepText: this._prepText(prep, order.items || []) })
+    } catch (_) {
+      if (this.completionContextCurrent(context)) this.setData({ stockPrepError: '备货情况未更新' })
+    } finally {
+      if (this.completionContextCurrent(context)) this.setData({ stockPrepRefreshing: false })
+    }
   },
 
   /**
@@ -444,6 +623,7 @@ Page({
    *    这里给一句 toast（wxml 上这两行本来也是 wx:if 有值才渲染，正常不会走到）。
    */
   onCallPhone() {
+    if (this.clearChangedOrderOwner()) return
     const phone = this.data.contactPhone
     if (!phone) {
       wx.showToast({ title: '这单没有可拨的电话', icon: 'none' })
@@ -453,6 +633,7 @@ Page({
   },
 
   onCopyAddress() {
+    if (this.clearChangedOrderOwner()) return
     const address = this.data.addressText
     if (!address) {
       wx.showToast({ title: '这单没有地址', icon: 'none' })
@@ -470,7 +651,12 @@ Page({
    * （入库/盘点在那页，权限本来就只开给站长）。普通配送员看不到这个按钮 ——
    * 他既没有入库权限，也不该被引导去做站长的事。</p>
    */
-  onGoInventory() {
+  onCallStockStation() {
+    const context = this.completionContext()
+    return callStockStation(this.data.orderInfo, getApp().globalData.userInfo, get, () => this.completionContextCurrent(context))
+  },
+
+  onGoInventory(e) {
     const app = getApp()
     const globalData = app && app.globalData || {}
     const role = globalData.isLogin && globalData.userInfo ? globalData.userInfo.role : null
@@ -478,7 +664,13 @@ Page({
       wx.showToast({ title: '请让站长补货后再送', icon: 'none' })
       return
     }
-    wx.navigateTo({ url: '/pages/station-mgmt/products/index' })
+    const context = this.completionContext()
+    const url = inventoryUrl(this.data.orderInfo, globalData.userInfo, e && e.currentTarget.dataset.id)
+    if (!url || !this.completionContextCurrent(context)) return
+    this._inventoryReturnContext = context
+    wx.navigateTo({ url, fail: () => {
+      if (this._inventoryReturnContext === context) this._inventoryReturnContext = null
+    } })
   },
 
   onActualChange(e) {
@@ -492,19 +684,25 @@ Page({
   onActualDecrease(e) {
     const idx = parseInt(e.currentTarget.dataset.idx)
     const item = this.data.items[idx]
-    this._updateItemActual(idx, Math.max(0, item.actual - 1))
+    this._updateItemActual(idx, Math.max(0, (Number(item.actual) || 0) - 1))
   },
 
   onActualIncrease(e) {
     const idx = parseInt(e.currentTarget.dataset.idx)
     const item = this.data.items[idx]
-    this._updateItemActual(idx, item.actual + 1)
+    this._updateItemActual(idx, (Number(item.actual) || 0) + 1)
   },
 
   _updateItemActual(idx, val) {
     const items = [...this.data.items]
-    items[idx].actual = val
-    items[idx].discrepancy = items[idx].expected - val
+    const item = { ...items[idx], actual: val }
+    const valid = Number.isSafeInteger(val) && val >= 0 && Number.isSafeInteger(item.expected)
+    item.discrepancy = valid ? item.expected - val : null
+    if (valid && item.discrepancy <= 0) {
+      item.reasons = []
+      item.reasonQtySum = 0
+    }
+    items[idx] = item
     this.setData({ items })
   },
 
@@ -588,9 +786,85 @@ Page({
   },
 
   onSelectCollected(e) {
+    if (this.data.partialCashBusy || this.data.partialCashRetry) return
     const val = e.currentTarget.dataset.value === 'true'
-    this.setData({ collected: val, collectedChosen: true,
+    this.setData({ partialCashOpen: false, collected: val, collectedChosen: true,
       ...deliveryCompletionView(this.data.orderInfo, this.data.needCollect, val, true) })
+  },
+
+  restorePartialCash() {
+    const { orderId, orderLoaded, needCollect } = this.data
+    if (!orderId || !orderLoaded || !needCollect || this._completionHidden) return
+    const record = writeRecovery.read(orderId)
+    const report = writeRecovery.reportPayload(record)
+    if (report && report.reasonKey === 'partial_cash') {
+      this.setData({ partialCashOpen: true, partialCashRetry: true, partialCashInput: report.note,
+        partialCashSent: '', collected: false, collectedChosen: false })
+    } else if (!record && this.data.partialCashRetry) {
+      this.setData({ partialCashRetry: false })
+    }
+  },
+
+  onOpenPartialCash() {
+    if (this.data.resultState === 'success' || !this.data.orderLoaded || !this.data.needCollect || this.data.partialCashBusy) return
+    this.setData({ partialCashOpen: true, collected: false, collectedChosen: !!this.data.partialCashSent,
+      ...deliveryCompletionView(this.data.orderInfo, true, false, !!this.data.partialCashSent) })
+  },
+  async loadPartialReceipt() {
+    if (!this.data.needCollect || !this.data.orderLoaded || this._completionHidden) return
+    const ctx = this.completionContext(), seq = this._cashReadSeq = (this._cashReadSeq || 0) + 1
+    const current = () => seq === this._cashReadSeq && this.completionContextCurrent(ctx)
+    this.setData({ partialReadState: 'loading' })
+    try {
+      const response = await get('/api/delivery/my-problem-receipts', { partialCashOrderId: ctx.orderId })
+      if (!current()) return
+      if (!response || ![0, 200].includes(response.code) || !Array.isArray(response.data)) throw Error()
+      const row = response.data[0]
+      const amount = row && String(row.orderId) === String(ctx.orderId)
+        && /^部分收款待核实：本单累计实收 ¥(\d+\.\d{2})，应收 ¥\d+(?:\.\d+)?$/.exec(row.staffNote)
+      if (row && !amount) throw Error()
+      this.setData({ lastPartialAmount: amount ? amount[1] : '', lastPartialStatus: row && row.statusText || '', partialReadState: 'ready' })
+    } catch (_) {
+      if (current()) this.setData({ partialReadState: 'error' })
+    }
+  },
+  onUsePreviousPartial() {
+    if (!this.data.lastPartialAmount || this.data.partialReadState !== 'ready' || this.data.partialCashRetry ||
+        this.data.partialCashBusy || this.clearChangedOrderOwner()) return
+    this.setData({ partialCashOpen: true, partialCashSent: this.data.lastPartialAmount, collected: false,
+      collectedChosen: true, ...deliveryCompletionView(this.data.orderInfo, true, false, true) })
+  },
+  onPartialCashInput(e) {
+    if (!this.data.partialCashBusy && !this.data.partialCashRetry && !this.data.partialCashSent) this.setData({ partialCashInput: e.detail.value })
+  },
+  async onReportPartialCash() {
+    const { orderInfo, partialCashInput, partialCashOpen, partialCashBusy, partialCashSent } = this.data
+    if (this.data.resultState === 'success' || !partialCashOpen || partialCashBusy || partialCashSent || !orderInfo || !this.data.needCollect
+        || !this.data.orderLoaded || Number(orderInfo.status) !== 2 || this.clearChangedOrderOwner()) return
+    const due = Number(orderInfo.collectAmount != null ? orderInfo.collectAmount : (Number(orderInfo.paymentMethod) === 2 ? orderInfo.totalAmount : null))
+    const raw = String(partialCashInput).trim()
+    const amount = Number(raw)
+    if (!/^(?:0|[1-9]\d{0,7})(?:\.\d{1,2})?$/.test(raw) || amount <= 0 || !Number.isFinite(due) || amount >= due) {
+      wx.showToast({ title: '请填小于应收的实收金额', icon: 'none' }); return
+    }
+    const context = this.completionContext()
+    const current = () => this.completionContextCurrent(context)
+    const formatted = amount.toFixed(2)
+    if (!this.data.partialCashRetry) {
+      if (this.data.partialReadState === 'loading' || this.data.partialReadState === 'error') return
+      if (formatted === this.data.lastPartialAmount) { this.onUsePreviousPartial(); return }
+    }
+    this.setData({ partialCashBusy: true })
+    try {
+      const receipt = await reportDeliveryProblem(context.orderId, { order: orderInfo, partialAmount: formatted, isCurrent: current })
+      if (!current()) return
+      if (receipt) this.setData({ partialCashInput: formatted, partialCashSent: formatted, lastPartialAmount: formatted, lastPartialStatus: '',
+        partialReadState: 'ready', partialCashRetry: false,
+        collected: false, collectedChosen: true, ...deliveryCompletionView(orderInfo, true, false, true) })
+      else this.restorePartialCash()
+    } finally {
+      if (this.sameCompletionOwner(context) && !this._completionDestroyed) this.setData({ partialCashBusy: false })
+    }
   },
 
   onNoteInput(e) {
@@ -712,6 +986,9 @@ Page({
   },
 
   _validate() {
+    if (this.data.needCollect && this.data.partialCashOpen && !this.data.partialCashSent) {
+      wx.showToast({ title: '请先把实收金额交给站长', icon: 'none' }); return false
+    }
     // 钱的事实必须先被确认（契约 C1）：本单还要收款时，"收了没"不许有默认值。
     if (this.data.needCollect && !this.data.collectedChosen) {
       wx.showToast({ title: '请选择实际收款情况', icon: 'none' })
@@ -720,6 +997,10 @@ Page({
     if (!this._canCompleteWithCollection()) return false
     for (let i = 0; i < this.data.items.length; i++) {
       const item = this.data.items[i]
+      if (item.expected === null) {
+        wx.showToast({ title: '请重新读取应回桶数', icon: 'none' })
+        return false
+      }
       const missing = item.expected - item.actual
       if (!Number.isInteger(item.actual) || item.actual < 0) {
         wx.showToast({ title: '实回桶数请填非负整数', icon: 'none' })
@@ -744,8 +1025,15 @@ Page({
     return true
   },
 
+  onJumpToCollection() {
+    if (!this.data.needCollect || this.data.collectedChosen || this.data.submittingComplete || this.data.checkingCompletion) return
+    wx.showToast({ title: '请选择实际收款情况', icon: 'none' })
+    if (typeof wx.pageScrollTo === 'function') wx.pageScrollTo({ selector: '#delivery-collection', duration: 200, fail() {} })
+  },
+
   async onConfirmComplete() {
-    if (this._completionHidden || this.data.checkingCompletion || this.data.submittingComplete || this.completionActionCurrent(this._completionAction)) return
+    if (this.clearChangedOrderOwner() || this._completionHidden || this.data.checkingCompletion
+      || this.data.submittingComplete || this.completionActionCurrent(this._completionAction)) return
     const action = { context: this.completionContext(), used: false, verifiedRetry: false, stage: 'checking' }
     this._completionAction = action
     if (this.data.resultState === 'unknown' && !await this.verifyCompletionRetry(action)) {
@@ -783,7 +1071,8 @@ Page({
       // 现金未收时**不许**写成"订单已结清"（契约 C2）：账户上这单还是待收款。
       const collectAmount = orderInfo && (orderInfo.paymentMethod === 3 ? orderInfo.collectAmount : orderInfo.totalAmount)
       const amountText = collectAmount != null ? ` ¥${collectAmount}` : ''
-      s += collected ? `✓ 已收款${amountText}` : `⚠ 已送达，待收款${amountText}`
+      s += collected ? `✓ 已收款${amountText}` : (this.data.partialCashOpen && this.data.partialCashSent
+        ? `实收已报 ¥${this.data.partialCashSent}，本单待核实` : `⚠ 已送达，待收款${amountText}`)
       s += '\n'
       if (orderInfo && orderInfo.depositAmount > 0) s += `含押金 ¥${orderInfo.depositAmount}\n`
     } else if (orderInfo && orderInfo.payStateText) {
@@ -836,7 +1125,7 @@ Page({
   },
 
   async _doSubmit(action) {
-    if (this._completionHidden || action && !this.completionActionCurrent(action)) return
+    if (this.clearChangedOrderOwner() || this._completionHidden || action && !this.completionActionCurrent(action)) return
     // 已打开的旧确认框也不能绕过未知结果核实。
     if (this.data.resultState === 'success' || this.data.resultState === 'unknown' && !(action && action.verifiedRetry)) return
     // 模板禁用与确认摘要之外再守一次，旧弹窗回调或直接触发也不能提交未收齐的新押金单。
@@ -848,8 +1137,10 @@ Page({
       return
     }
     if (action) { action.used = true; this._completionAction = null }
-    const { orderId, items, noteText, collected, needCollect, reportedFloor } = this.data
-    const flight = { context: this.completionContext() }
+    const { orderId, items, noteText, collected, needCollect, reportedFloor, orderInfo } = this.data
+    const flight = { context: this.completionContext(),
+      collectionReceipt: needCollect === true && collected === false && orderInfo && orderInfo.hasOrderBarrelPurchase !== true,
+      ownOrder: ownReceiptOrder(orderInfo, orderId) }
     this._completionWriteFlight = flight
     this.setData({ submittingComplete: true, resultState: 'submitting', unknownHint: '' })
 
@@ -876,25 +1167,12 @@ Page({
       })
       if (this._completionLoadingFlight === flight) { wx.hideLoading(); this._completionLoadingFlight = null }
       // 2026-10-26：晚回执曾在其他页面弹成功并返回两层；请求保留，提示与导航只归原生命周期。
+      const receipt = { ...flight, state: 'success' }
       if (!this.completionContextCurrent(flight.context)) {
-        this._completionReceipt = { context: flight.context, state: 'success' }
+        this._completionReceipt = receipt
         return
       }
-      // [2026-09-27 走查 D03 修] 成功态**只在这里**置位：页头的大绿勾与「完成配送」由它驱动。
-      // 原来这两个视觉元素是一进页面就画的，"还没提交就已经成功"。
-      // 成功回执后不再需要备货；保留原投影，并作废早于回执的在途读取。
-      this._orderLoadSeq = (this._orderLoadSeq || 0) + 1
-      const navigationContext = this.completionContext()
-      this.setData({ resultState: 'success', showStockPrepPrompt: false, stockPrepText: '' })
-      wx.showToast({ title: '配送完成！', icon: 'success' })
-      setTimeout(() => {
-        if (!this.completionContextCurrent(navigationContext) || this.data.resultState !== 'success') return
-        if (this.data.from === 'home') {
-          wx.switchTab({ url: '/pages/home/index' })
-        } else {
-          wx.navigateBack({ delta: 2 })
-        }
-      }, 1500)
+      this.applyCompletionSuccess(receipt, true)
     } catch (err) {
       // 停在原页、保留现场填写的内容，让人按提示改（契约 C3：给能做的下一步，不吞异常）。
       // 服务端文案已按 C3 改成"一句事实 + 订单号"，内部术语只留在后端日志里。

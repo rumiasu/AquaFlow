@@ -65,6 +65,7 @@ function fixture(overrides = {}) {
     if (cb) cb()
   }
   page.setData({ stationId: 1, isManager: true })
+  page.onTogglePayrollHistory()
   return { page, wx, app, data, writes, routes }
 }
 const tree = parseWxml(fs.readFileSync(path.join(ROOT, PAGE + '.wxml'), 'utf8'))
@@ -79,6 +80,44 @@ async function run() {
   async function test(name, body) {
     try { await body(); console.log('PASS ' + name); passed++ } catch (e) { console.error('FAIL ' + name + '\n' + e.stack); failed++ }
   }
+  await test('wage summary expands its settlement form and history from separate controls', async () => {
+    const { page } = fixture()
+    page.onTogglePayrollHistory()
+    await page.loadAll()
+    assert.equal(visible(page, 'onSettle').length, 0)
+    assert.equal(visible(page, 'onTogglePayrollEditor').length, 1)
+    assert.equal(visible(page, 'onTogglePayrollHistory').length, 1)
+    page.onTogglePayrollEditor()
+    page.onTogglePayrollHistory()
+    assert.equal(visible(page, 'onSettle').length, 1)
+    assert(visible(page, 'onOpenPayroll').length > 0)
+  })
+  await test('draft shortcut stays scoped through paging and can return to the full payroll workspace', async () => {
+    const latestPaid = { id: 4, staffId: 7, status: 3, statusText: '已发放' }
+    const latestConfirmed = { id: 3, staffId: 7, status: 2, statusText: '已确认' }
+    const olderDraft = { id: 2, staffId: 7, status: 1, statusText: '草稿' }
+    const f = fixture({ get: url => {
+      if (url === '/api/manager/payroll?limit=2&beforeId=3&draftsOnly=true') return { data: [olderDraft] }
+      // Simulate the already deployed server ignoring the new filter on the first page.
+      if (url === '/api/manager/payroll?limit=2&draftsOnly=true') return { data: [latestPaid, latestConfirmed] }
+      if (url === '/api/manager/payroll?limit=2') return { data: [latestPaid, latestConfirmed] }
+    } })
+    f.page.setData({ payrollLimit: 2 })
+    f.page.onLoad({ drafts: '1' })
+    await f.page.loadAll()
+    assert.equal(f.page.data.tab, 'settle')
+    assert.deepStrictEqual(f.page.data.filteredPayrolls, [])
+    assert.equal(f.page.data.payrollHasMore, true)
+    assert.equal(visible(f.page, 'onSettle').length, 0)
+    assert.equal(visible(f.page, 'onToggleAdjust').length, 0)
+    await f.page.onExpandPayrollHistory()
+    assert.deepStrictEqual(f.page.data.filteredPayrolls.map(row => row.id), [2])
+    assert.equal(visible(f.page, 'onSettlePayroll').length, 1)
+    await f.page.onShowAllPayrolls()
+    assert.deepStrictEqual(f.page.data.filteredPayrolls.map(row => row.id), [4, 3])
+    assert.equal(visible(f.page, 'onSettle').length, 1)
+  })
+
   await test('all products retain long names/specs and use actual category units, with a genuine zero override', async () => {
     const { page, data } = fixture(); await page.loadAll()
     assert.deepEqual(page.data.rateProducts.map(p => p.quantityUnit), ['桶', '瓶', '台', '件'])

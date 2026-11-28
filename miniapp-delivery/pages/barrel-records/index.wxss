@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 .container { background: var(--bg-color); min-height: 100vh; padding: 24rpx; }
 
 .summary-card { background: var(--primary-gradient); border-radius: 12rpx; padding: 32rpx 24rpx; display: flex; margin-bottom: 24rpx;
@@ -5,7 +6,7 @@
   border: 1rpx solid var(--border-color);
 }
 .summary-item { flex: 1; text-align: center; }
-.summary-num { display: block; font-size: 44rpx; font-weight: 700; color: #fff; }
+.summary-num { display: block; font-size: 44rpx; font-weight: 600; color: #fff; }
 .summary-num.warn { color: var(--af-soft); }
 .summary-label { display: block; font-size: 24rpx; color: rgba(255,255,255,.75); margin-top: 6rpx; }
 
@@ -31,7 +32,7 @@
 .record-bottom { margin-top: 12rpx; display: flex; flex-direction: column; gap: 6rpx; }
 .discrepancy-tag { font-size: 24rpx; padding: 4rpx 14rpx; border-radius: 8rpx; display: inline-block; align-self: flex-start; }
 .discrepancy-tag.owe { background: var(--af-soft); color: var(--af-text-secondary); }
-.discrepancy-tag.extra { background: var(--primary-bg); color: var(--primary-color); }
+.discrepancy-tag.extra { background: var(--primary-bg); color:var(--spring-link); }
 .discrepancy-note { font-size: 28rpx; color: var(--text-secondary);
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -100,7 +101,7 @@ button:not(.af-action):not(.af-choice) { min-height:44px; height:auto; line-heig
 .lv2-barrels .empty { display:flex; flex-direction:column; align-items:center; gap:12px; padding:40px 16px; font-size:15px; }
 .lv2-barrels .summary-num, .lv2-barrels .record-customer, .lv2-barrels .record-address { min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; word-break:break-all; }
 
-.record-detail-link { display:block; margin-top:8px; text-align:right; color:var(--primary-color); font-size:13px; line-height:20px; }
+.record-detail-link { display:block; margin-top:8px; text-align:right; color:var(--spring-link); font-size:13px; line-height:20px; }
 
 /* 2026-11-02：长页末项与操作保留底部安全区；只调整本页容器，不改变业务分支。 */
 .container { box-sizing:border-box; padding-bottom:calc(32px + env(safe-area-inset-bottom)); }
@@ -116,3 +117,22 @@ button:not(.af-action):not(.af-choice) { min-height:44px; height:auto; line-heig
 .lv2-barrels .discrepancy-note { white-space:normal; overflow-wrap:anywhere; }
 .lv2-barrels .page-state { padding:24rpx; margin-bottom:24rpx; border-left:4rpx solid var(--primary-color); background:var(--bg-gray); }
 .lv2-barrels .record-detail-link { min-height:44px; min-height:max(44px,88rpx); display:flex; align-items:center; justify-content:flex-end; }
+
+.lv2-barrels .lv2-title-row { padding-bottom:12px; border-bottom:1px solid var(--spring-line); }
+.lv2-barrels .summary-card { gap:1px; padding:1px; border-radius:4px; overflow:hidden; background:var(--spring-line); }
+.lv2-barrels .summary-item { padding:11px 12px; color:var(--spring-ink); background:var(--spring-soft); }
+.lv2-barrels .summary-num { color:var(--spring-ink); font-size:29px; line-height:1.3; font-weight:500; font-variant-numeric:tabular-nums; }
+.lv2-barrels .summary-num.warn { color:var(--spring-warn); }
+.lv2-barrels .summary-label { color:var(--spring-muted); font-size:13px; }
+.lv2-barrels .record-list { background:var(--spring-card); border:1px solid var(--spring-line); border-radius:4px; }
+.lv2-barrels .record-customer { color:var(--spring-ink); font-weight:500; }
+.lv2-barrels .record-meta { color:var(--spring-muted); font-variant-numeric:tabular-nums; }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .lv2-title-row { display: none; }
+.approved-ui .summary-card { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; border: 1px solid var(--spring-line); background: var(--spring-card); border-radius: 8px; }
+.approved-ui .summary-item { min-width: 0; padding: 8px; background: var(--spring-soft); border: 0; border-radius: 8px; }
+.approved-ui .summary-num { font-weight: 750; color: var(--spring-link); }
+.approved-ui .approved-return-compare { padding: 10px 12px; margin: 10px 0; background: var(--spring-card); border: 1px solid var(--spring-line); border-radius: 8px; }
+.approved-ui .return-compare-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.approved-ui .return-barrel-art { display: block; width: 64px; height: 40px; flex: 0 0 auto; }

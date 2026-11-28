@@ -1,6 +1,8 @@
-<view class="container b2-page b2-d09 af2-page lv2-page lv2-detail">
+<import src="../../templates/colleague-picker.wxml" />
+<view class="approved-ui container b2-page b2-d09 af2-page lv2-page lv2-detail spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
+  <template is="colleaguePicker" data="{{colleaguePickerOpen: colleaguePickerOpen, colleagueNames: colleagueNames, colleaguePickerTitle: colleaguePickerTitle}}" />
   <!-- 隐私授权弹窗：本页用 wx.chooseLocation 导航、wx.chooseImage 传图，必须渲染（原因见 components/PrivacyPopup/index.js 文件头） -->
-  <privacy-popup />
+  <privacy-popup appearance="{{appearance}}" />
   <view class="info-card" wx:if="{{loading}}"><text>{{order.id ? '正在更新订单，请稍候…' : '正在读取订单，请稍候…'}}</text></view>
   <view class="info-card" wx:if="{{writePending}}">
     <text>操作仍在处理中，请稍候</text>
@@ -25,10 +27,13 @@
   <view class="info-card" wx:if="{{order.ticketPaymentHint}}"><text>{{order.ticketPaymentHint}}</text></view>
   <view class="fact-card">
     <view class="fact-top">
-      <text class="fact-name">{{order.receiverName || order.customerName}}</text>
-      <text class="fact-no">订单 {{order.orderNo || order.id}}</text>
+      <view class="fact-identity">
+        <text class="fact-name">{{order.contactName}}</text>
+        <text wx:if="{{order.orderNo || order.id}}" class="fact-no">订单 {{order.orderNo || order.id}}</text>
+      </view>
+      <image wx:if="{{order.id}}" class="fact-truck-art" src="/assets/ui/commercial/delivery-truck.webp" mode="aspectFit" aria-hidden="true" />
     </view>
-    <view class="fact-status-row"><icon name="truck" size="24px" color="#244F82" variant="duotone" fill-color="#DCEAFF" /> 
+    <view class="fact-status-row">
       <text class="status-badge status-{{order.statusClass}}">{{order.statusText}}</text>
       <text class="aux-tag aux-{{l.type}}" wx:for="{{order.labels}}" wx:for-item="l" wx:key="type">{{l.text}}</text>
     </view>
@@ -53,11 +58,11 @@
 
     <view class="info-row" bindtap="onCopyAddress">
       <text class="info-text address">{{order.addressSnapshot || '本单地址未提供，请核实'}}</text>
-      <icon name="location" size="24px" color="#244F82" variant="duotone" fill-color="#DCEAFF" /><text class="info-action">复制</text>
+      <icon name="location" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text class="info-action">复制</text>
     </view>
-    <view class="info-row" bindtap="onCallPhone">
+    <view class="info-row" wx:if="{{order.receiverPhone || order.customerPhone}}" bindtap="onCallPhone">
       <text class="info-text">{{order.receiverPhone || order.customerPhone}}</text>
-      <icon name="phone" size="24px" color="#244F82" variant="duotone" fill-color="#DCEAFF" /><text class="info-action">拨打</text>
+      <icon name="phone" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text class="info-action">拨打</text>
     </view>
     <!-- 楼层 / 电梯：配送员据此知道要不要上楼。文案已在 js 里按三态算好，
          不确定时整行不显示（不放假数据）。 -->
@@ -68,6 +73,11 @@
          口径由后端给（需求快照 − 已预留），不是库存实物量；最终仍以后端出库校验为准。 -->
     <view class="info-row" wx:if="{{order.stockPrepText}}">
       <text class="info-text">{{order.stockPrepText}}</text>
+    </view>
+    <view wx:if="{{order.stockAction && order.stockAction.manage}}"><button wx:for="{{order.stockAction.products}}" wx:key="id" class="af-action af-action--secondary" data-id="{{item.id}}" bindtap="onGoInventory">补货 · {{item.label}}</button>
+      <button wx:if="{{!order.stockAction.products.length}}" class="af-action af-action--secondary" bindtap="onGoInventory">查看库存</button>
+    </view>
+    <view wx:elif="{{order.stockAction && order.stockAction.call}}"><button class="af-action af-action--secondary" bindtap="onCallStockStation">联系水站</button>
     </view>
     <button bindtap="onNavigate" wx:if="{{order.id && !loading && !detailError && !order.transferTarget}}" class="af-action af-action--secondary"><text>导航</text></button>
   </view>
@@ -132,7 +142,7 @@
   <!-- 订单内容 -->
   <view class="section">
     <text class="section-title">订单内容</text>
-    <view class="order-content lv2-product-row" wx:for="{{order.items}}" wx:for-item="it" wx:key="id"><view class="lv2-sku-thumb"><image wx:if="{{it.imageUrl && !displayImageErrors[it.imageUrl]}}" src="{{it.imageUrl}}" mode="aspectFit" binderror="onDisplayImageError" data-src="{{it.imageUrl}}" /><view wx:else class="lv2-sku-fallback"><icon name="products" size="24px" color="#244F82" variant="duotone" fill-color="#DCEAFF" /></view></view><view class="lv2-product-copy">
+    <view class="order-content lv2-product-row" wx:for="{{order.items}}" wx:for-item="it" wx:key="id"><view class="lv2-sku-thumb"><image wx:if="{{it.imageUrl && !displayImageErrors[it.imageUrl]}}" src="{{it.imageUrl}}" mode="aspectFit" binderror="onDisplayImageError" data-src="{{it.imageUrl}}" /><view wx:else class="lv2-sku-fallback"><icon name="products" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view></view><view class="lv2-product-copy">
       <text class="content-name">{{it.productNameSnapshot}}</text>
       <text class="content-spec" wx:if="{{it.specSnapshot}}">{{it.specSnapshot}}</text>
       </view><text class="content-qty">× {{it.quantity}} {{it.quantityUnit}}</text>
@@ -154,7 +164,7 @@
     <help-tip title="订单备注" text="客户留言与处理记录分开展示。" />
     <view class="notes-list">
       <view class="note-item" wx:for="{{order.notes}}" wx:key="index">
-        <text class="note-icon">⚠</text>
+        <icon name="bill" size="16px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" aria-hidden="true" />
         <text class="note-text">{{item}}</text>
       </view>
     </view>
@@ -163,7 +173,7 @@
   <!-- 回桶：标签与数值都由 js 算好（见 detail.js#buildReturnPlan）。
        首单是「押金桶 · 无需回桶」、送达后是「已回桶 N 个」，不下发桶的单整行不渲染 -->
   <view class="section" wx:if="{{order.returnValue}}">
-    <view class="info-row-between lv2-fact-physical"><icon name="barrel" size="24px" color="#235F5A" variant="duotone" fill-color="#D8EFED" />
+    <view class="info-row-between lv2-fact-physical"><icon name="barrel" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" />
       <text class="info-label">{{order.returnLabel}}</text>
       <text class="info-value">{{order.returnValue}}</text>
     </view>
@@ -239,6 +249,7 @@
   <view class="action-bar" wx:if="{{order.id && !loading && !detailError && !order.transferTarget}}">
 
     <button bindtap="onConfirmCollection" wx:if="{{order.canCollect}}" disabled="{{actionBusy}}" class="af-action {{order.canComplete ? 'af-action--secondary af-action--form' : 'af-action--primary af-action--final af-action--grow'}}"><text>确认收款</text></button>
+    <button wx:if="{{refusalExceptionId && isManager && order.status === 3 && order.needCollect}}" bindtap="onRefusalWriteOff" disabled="{{actionBusy}}" class="af-action af-action--secondary">继续核实拒付</button>
     <button bindtap="onComplete" disabled="{{actionBusy}}" wx:if="{{order.canComplete}}" class="af-action af-action--primary af-action--final af-action--grow">
       
       <text>完成配送</text>
@@ -329,7 +340,7 @@
   </view>
 </view>
 
-<view wx:if="{{uploadRecoveryCases.length || uploadRecoveryReadFailed}}" class="upload-recovery-panel">
+<view wx:if="{{uploadRecoveryCases.length || uploadRecoveryReadFailed}}" class="approved-ui upload-recovery-panel spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
   <button bindtap="onToggleUploadRecovery" class="af-action af-action--quiet"><view class="af-action__face">{{uploadRecoveryReadFailed ? '图片异常记录读取失败' : '图片上传异常（' + uploadRecoveryCases.length + '）'}} · {{uploadRecoveryExpanded ? '收起' : '查看'}}</view></button>
   <block wx:if="{{uploadRecoveryExpanded}}">
   <view wx:if="{{uploadRecoverySelection}}">
@@ -344,4 +355,4 @@
   </view>
   </block>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

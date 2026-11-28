@@ -1,4 +1,7 @@
 {
   "navigationBarTitleText": "反馈与退款争议",
-  "enablePullDownRefresh": true
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "icon": "../../../components/Icon/index"
+  }
 }

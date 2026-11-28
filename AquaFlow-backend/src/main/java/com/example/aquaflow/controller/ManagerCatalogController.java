@@ -6,6 +6,7 @@ import com.example.aquaflow.dto.ProductWithInventoryVO;
 import com.example.aquaflow.dto.StationCatalogSettingDTO;
 import com.example.aquaflow.dto.StationStockDTO;
 import com.example.aquaflow.service.CatalogService;
+import com.example.aquaflow.service.RetailPromotionGroupService;
 import com.example.aquaflow.util.AuthContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -35,6 +36,25 @@ public class ManagerCatalogController {
 
     @Autowired
     private CatalogService catalogService;
+
+    @Autowired
+    private RetailPromotionGroupService promotionGroups;
+
+    @GetMapping("/promotion-groups")
+    public Result<List<RetailPromotionGroupService.Group>> promotionGroups() {
+        return Result.success(promotionGroups.list(AuthContext.requireStationId()));
+    }
+
+    @PutMapping("/promotion-groups")
+    public Result<RetailPromotionGroupService.Group> saveGroup(@RequestBody RetailPromotionGroupService.Group group) {
+        return Result.success(promotionGroups.save(AuthContext.requireStationId(), group));
+    }
+
+    @PutMapping("/promotion-groups/{id}/end")
+    public Result<Void> endGroup(@PathVariable String id) {
+        promotionGroups.end(AuthContext.requireStationId(), id);
+        return Result.success();
+    }
 
     /** 选品列表：通用库 + 本站自定义，带本站状态（是否已选用、上架、库存、本站价、水票、优先展示）。 */
     @GetMapping

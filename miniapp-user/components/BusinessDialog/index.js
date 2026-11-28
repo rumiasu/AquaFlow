@@ -1,11 +1,20 @@
 const textOf = value => value == null ? '' : String(value)
 const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key)
 Component({
+  properties: { appearance: String },
   data: { visible: false, title: '', content: '', description: '', details: [], showCancel: true, editable: false, input: '', dark: false },
+  observers: {
+    appearance(value) {
+      this.setData({ dark: value ? value === 'dark' : !!this._systemDark })
+    }
+  },
   lifetimes: {
     attached() {
       this._queue = []; this._closed = false
-      this._theme = event => this.setData({ dark: event.theme === 'dark' })
+      this._theme = event => {
+        this._systemDark = event.theme === 'dark'
+        if (!this.data.appearance) this.setData({ dark: this._systemDark })
+      }
       try { const info = wx.getAppBaseInfo ? wx.getAppBaseInfo() : wx.getSystemInfoSync(); this._theme(info) } catch (_) {}
       if (wx.onThemeChange) wx.onThemeChange(this._theme)
     },

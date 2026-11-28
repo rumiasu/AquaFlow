@@ -1,3 +1,5 @@
+@import "../../../../styles/commercial-review.wxss";
+@import "../../station-atlas.wxss";
 .page { background: var(--bg-color); min-height: 100vh; padding: 24rpx 24rpx 40rpx; }
 
 /* ===== 头部画像卡 ===== */
@@ -20,16 +22,16 @@
   justify-content: center;
   color: #fff;
   font-size: 44rpx;
-  font-weight: 700;
+  font-weight: 500;
   flex-shrink: 0;
 }
 .header-info { flex: 1; display: flex; flex-direction: column; gap: 10rpx; min-width: 0; }
 .name-row { display: flex; align-items: center; gap: 12rpx; }
-.name { font-size: 36rpx; font-weight: 700; color: var(--text-primary); }
+.name { font-size: 36rpx; font-weight: 500; color: var(--text-primary); }
 .phone { font-size: 26rpx; color: var(--text-secondary); }
 .badge-row { display: flex; flex-wrap: wrap; gap: 10rpx; margin-top: 4rpx; }
 .badge { font-size: 24rpx; padding: 4rpx 14rpx; border-radius: 20rpx; color: #fff; }
-.badge.type { background: var(--primary-bg); color: var(--primary-color); }
+.badge.type { background: var(--primary-bg); color: var(--spring-link); }
 .badge.level { color: #fff; }
 .badge.act-ACTIVE { background: var(--success-bg); color: var(--success-color); }
 .badge.act-SILENT { background: var(--warning-bg); color: var(--warning-color); }
@@ -61,7 +63,7 @@
 .metric-grid.second { margin-top: 24rpx; padding-top: 24rpx; border-top: 1rpx solid var(--border-color); }
 .metric { flex: 1; display: flex; flex-direction: column; align-items: center; }
 /* 2026-10-22：普通读数曾与蓝色操作混在一起；仅收敛默认数字颜色，欠桶与配送中仍用各自语义色。 */
-.metric-value { font-size: 32rpx; font-weight: 700; color: var(--text-primary); }
+.metric-value { font-size: 32rpx; font-weight: 500; color: var(--text-primary); }
 .metric-value.small { font-size: 26rpx; }
 .metric-value.warn { color: var(--error-color); }
 .metric-label { font-size: 24rpx; color: var(--text-secondary); margin-top: 8rpx; }
@@ -83,7 +85,7 @@
 .tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10rpx; }
 .tag {
   font-size: 24rpx;
-  color: var(--primary-color);
+  color: var(--spring-link);
   background: var(--primary-bg);
   padding: 4rpx 14rpx;
   border-radius: 16rpx;
@@ -119,7 +121,7 @@
 }
 .link-btn {
   font-size: 14px;
-  color: var(--primary-color);
+  color: var(--spring-link);
   padding: 6rpx 18rpx;
   border: 1rpx solid var(--primary-color);
   border-radius: 999rpx;
@@ -129,7 +131,7 @@
 
 /* over 文案：欠桶(红) / 水站暂存(灰蓝)。over<0 是合法状态，颜色只做区分不做警告 */
 .asset-item-sub.over-owed { color: var(--error-color); }
-.asset-item-sub.over-storage { color: var(--primary-color); }
+.asset-item-sub.over-storage { color: var(--spring-link); }
 
 .asset-item {
   display: flex;
@@ -144,7 +146,7 @@
 .asset-item-name { font-size: 26rpx; color: var(--text-primary); }
 .asset-item-spec { font-size: 24rpx; color: var(--text-secondary); }
 .asset-item-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6rpx; flex-shrink: 0; }
-.asset-item-qty { font-size: 26rpx; font-weight: 600; color: var(--primary-color); }
+.asset-item-qty { font-size: 26rpx; font-weight: 600; color: var(--spring-link); }
 .asset-item-sub { font-size: 24rpx; color: var(--text-secondary); }
 
 .record-item {
@@ -180,7 +182,7 @@
   text-align: center;
   padding: 20rpx 0 4rpx;
   font-size: 24rpx;
-  color: var(--primary-color);
+  color: var(--spring-link);
 }
 
 .asset-loading { font-size: 24rpx; color: var(--text-secondary); padding: 16rpx 0; }
@@ -215,7 +217,7 @@
   display: flex;
   align-items: center;
   padding: 16rpx 0;
-  border-bottom: 1rpx solid #E8ECF1;
+  border-bottom: 1rpx solid var(--spring-line);
 }
 
 .priv-main {
@@ -239,7 +241,7 @@
 .priv-btn {
   padding: 10rpx 24rpx;
   border: 1rpx solid var(--primary-color);
-  color: var(--primary-color);
+  color: var(--spring-link);
   border-radius:12rpx;
   font-size: 14px;
   margin-left: 12rpx;
@@ -298,7 +300,7 @@
 .order-item:first-of-type { border-top: none; }
 .order-no { color: var(--text-secondary); width: 120rpx; }
 .order-status { flex: 1; color: var(--text-primary); text-align: center; }
-.order-amount { color: var(--primary-color); font-weight: 600; }
+.order-amount { color: var(--spring-link); font-weight: 600; }
 
 .loading, .empty {
   text-align: center;
@@ -369,12 +371,12 @@
 .avatar { width:80rpx; height:80rpx; border-radius:12rpx; font-size:34rpx; }
 .name-row,.section-title-row,.sub-title-row { flex-wrap:wrap; gap:12rpx; }
 .name { font-size:36rpx; overflow-wrap:break-word; }
-.phone { display:flex; align-items:center; min-height:44px; font-size:30rpx; color:var(--primary-color); }
+.phone { display:flex; align-items:center; min-height:44px; font-size:30rpx; color:var(--spring-link); }
 .section-title { border-left:0; padding-left:0; line-height:1.5; font-size:30rpx; }
 .link-btn,.priv-btn,.asset-retry,.record-toggle { min-height: 44px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; padding:16rpx; font-size: 14px; border-radius:8rpx; }
 .link-row .link-btn { display:flex; width:100%; background:var(--primary-color); color:#fff; font-weight:600; }
 .metric-grid,.asset-grid { display:flex; flex-wrap:wrap; }
-.metric { flex:none; width:50%; min-width:0; box-sizing:border-box; padding:20rpx 8rpx; align-items:flex-start; border-radius:0; background:#fff; border-bottom:1rpx solid var(--border-color); }
+.metric { flex:none; width:50%; min-width:0; box-sizing:border-box; padding:20rpx 8rpx; align-items:flex-start; border-radius:0; background:var(--spring-card,#fff); border-bottom:1rpx solid var(--border-color); }
 .metric-value,.metric-value.small { font-size:34rpx; overflow-wrap:anywhere; max-width:100%; }
 .metric-label,.section-note,.asset-item-sub,.hint,.record-meta { font-size:26rpx; color:var(--text-regular); line-height:1.6; }
 .asset-item,.record-item,.order-item { flex-wrap:wrap; gap:12rpx; }
@@ -388,7 +390,7 @@
 
 /* 资产明细的两个次动作独占一行，窄屏不把“资产调整”拆成单字。 */
 .sub-title-row .link-row { width: 100%; display: flex; flex-wrap: wrap; gap: 12rpx; }
-.sub-title-row .link-row .link-btn { flex: 1; width: auto; min-width: 180rpx; white-space: nowrap; color: var(--primary-color); background: #fff; border: 1rpx solid var(--primary-color); }
+.sub-title-row .link-row .link-btn { flex: 1; width: auto; min-width: 180rpx; white-space: nowrap; color: var(--spring-link); background:var(--spring-card,#fff); border: 1rpx solid var(--primary-color); }
 .consumption-toggle, .order-item { min-height: 44px; box-sizing: border-box; }
 .modal-close { min-width: 44px; min-height: 44px; }
 
@@ -442,3 +444,46 @@ button.af-entry::after { border:0; }
 .record-item { padding:24rpx 0; align-items:flex-start; gap:20rpx; }
 .record-left,.record-right { min-width:0; overflow-wrap:anywhere; }
 .error-banner,.asset-error { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); color:var(--text-regular); }
+.asset-group {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid var(--af-border);
+  border-radius: 12px;
+  background: var(--af-canvas);
+}
+
+.asset-group .sub-title { margin-top: 0; }
+.barrel-account-focus .section-title-row { align-items: baseline; justify-content: flex-start; }
+.barrel-account-focus .section-title { width: 100%; }
+.barrel-account-customer { color: var(--af-ink); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+
+.barrel-review-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--af-soft);
+}
+
+.barrel-review-balance,
+.barrel-review-summary { display: flex; flex-direction: column; gap: 4px; }
+.barrel-review-label, .barrel-review-summary { color: var(--af-text-secondary); font-size: 14px; line-height: 1.5; }
+.barrel-review-number { color: var(--af-ink); font-size: 24px; font-weight: 600; }
+.barrel-review-owed .barrel-review-number { color: var(--af-danger); }
+.barrel-account-focus .asset-item { display: block; }
+.barrel-account-focus .asset-item-right { align-items: flex-start; margin-top: 8px; }
+.barrel-account-focus .link-row .af-entry { padding: 0 10px; border-radius: 8px; background: var(--af-soft); }
+.barrel-account-focus .barrel-review-full { margin-top: 10px; color: var(--spring-link); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .profile-header { background: var(--spring-soft); border: 1px solid var(--spring-line); border-radius: 8px; box-shadow: none; }
+.approved-ui .metric-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+.approved-ui .metric-grid .metric { width:auto; min-width:0; }
+.approved-ui .section { border: 1px solid var(--spring-line); border-radius: 8px; box-shadow: none; }
+
+.spring-night .record-cat.cat-barrel { background:var(--spring-soft); color:var(--spring-link); }
+.spring-night .record-cat.cat-ticket { background:var(--spring-warn-bg); color:var(--spring-warn); }
+.spring-night .record-cat.cat-deposit { background:var(--spring-soft); color:var(--spring-jade); }

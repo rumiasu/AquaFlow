@@ -136,6 +136,16 @@ test('same-amount rows confirm the selected order number and its actual collecti
   await t.dialogs[0].success({ confirm: true })
   assert.deepEqual(t.writtenIds, [102])
 })
+test('a partial collection is visible on the same order before confirming the full amount', async () => {
+  const text = '实收 20 元，应收 36 元'
+  const t = fixture([row({ amount: 36, latestPartialReport: text })])
+  await t.page.onShow()
+  assert(view(t).some(n => n.text === text))
+  t.page.onConfirm(event(101))
+  assert(t.dialogs[0].content.includes(text))
+  assert(t.dialogs[0].content.includes('订单 #51 的 ¥36.00'))
+  assert.deepEqual(t.writtenIds, [])
+})
 test('an unverified amount neither looks like zero nor opens collection confirmation', async () => {
   for (const amount of [null, '', false, '7.001', -1]) {
     const t = fixture([row({ amount })]); await t.page.onShow()

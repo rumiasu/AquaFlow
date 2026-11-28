@@ -13,6 +13,11 @@
 | `schema.sql` | 数据库结构基线 | 当前库完整 DDL（表结构以 `schema.sql` 为准、无视图），2026-09-11 从实际库重新导出，2026-09-12 校正漂移，2026-09-15 清理废弃对象，2026-09-16 加入商品与库存重构的 3 列 + 2 个唯一键 + `product_submission`（v31），2026-09-27 加入 `inter_station_settlement`（v67），2026-09-28 增加 `orders.customer_note`（v68），2026-09-30 加入 `staff_bind_code`（v69），2026-10-01 吸收独立桶权益及业务凭据（v71），2026-10-03 吸收随单押金凭据与未付分配字段（v74），2026-11-04 吸收剩余票多次退出结构（v91）及随单实收/原退还申请关联（v92） |
 | `init.sql` | 一键初始化入口 | 创建数据库 + schema，**只建结构，不含种子数据** |
 | `seed_platform_pulisi_185.sql` | 可选公共商品初始化 | 只补缺失的三款普利思18.5L公共SKU；需显式确认参考金额，缺参拒绝；不更新存量、不选品上架、不写库存，见下节 |
+| `seed_product_image_library_candidates.sql` | 可选图库参考资料 | 登记未发布的候选图片与来源，订正已核实的候选图描述；没有新建商品或上架操作。 |
+| `activate_product_image_library_pulisi_168.sql` | 可选图库图片更新 | 双端同批图片资源均已发布后可更新三款普利思 16.8L 图库预设，并为符合条件的同款通用商品对齐图片。 |
+| `seed_archive_catalog_images_20261121.sql` | 可选图库参考资料 | 水站档案室 v11 的 42 张图片，只新增同键不存在的未发布图库记录。需 v95，不改商品表。 |
+| `activate_archive_catalog_cos_20261121.sql` | 可选图库更新 | 已核实 39 个 COS 私有对象内容与线上签名读取后执行；严格匹配旧键和哈希，待核资料仍未发布。 |
+| `verify_archive_catalog_cos_20261121.sql` | 只读核对 | 列出本批图库记录是未发布、已绑定 COS、缺失还是有冲突；不能代替对象实际读取。 |
 | `seed_dev_account.sql` | **过期开发样本，不可执行** | 仍引用已删除的 `customer.station_id` / `deposit_balance`、`water_type` 及旧资产结构；保留作历史参考，撤下当前开发初始化推荐 |
 | `seed_new_user_83.sql` | 测试用户 | 测试用户数据 |
 | `archive/` | **历史脚本归档区** | 8 个 V1 前的种子脚本，均已过期不可执行，详见 `archive/README.md` |
@@ -234,10 +239,14 @@ SOURCE seed_platform_pulisi_185.sql;
 | 77 | `migration_v92_barrel_delivery_allocation.sql` | 新增明确配送实收来源及原退还申请分配两表，无历史回填。核对目标、备份及现有结构后安装；隔离旧版本交接写流量，全部后端切换后再启用配套两端。详见本文 v92 说明；v91 与本迁移独立，互不依赖。 |
 | 78 | `migration_v93_staff_sessions.sql` | 给员工登录会话增加可空唯一标识，旧凭据保留。核对目标、备份后先安装结构，再整体切换认证实例，之后才启用网页。旧实例登录会全量撤销凭据，切换期间避免混用。 |
 | 79 | `migration_v94_01_station_delivery_hours.sql` + `migration_v94_02_order_delivery_deadline.sql` | 核对目标库和现有列、备份后，依次各执行一条 ALTER，再切换后端及两端。水站默认每天 08:00–20:00，营业中 60 分钟，打烊后从下次开门起 2 小时；历史订单的时限留空。新建库已含此结构。 |
-| 80 | `migration_v95_product_image_library.sql` | 平台商品图库。只返回 published=1 的记录，首次保留四个已有预设。此开发提交不附原始参考图、候选素材或激活脚本。 |
+| 80 | `migration_v95_product_image_library.sql` | 切换含 v95 的后端前建统一商品图库；初始选图清单兼容旧小程序。候选导入、两端资源与精确挂图见 [图库素材与数据交接](catalog-image-assets/README.md)。 |
 | 81 | `migration_v96_station_delivery_minutes.sql` | 核实目标库的 v94 结构与现有列后执行一次。新站默认 08:00–17:00。已有营业时间和订单时限原样保留，历史整小时承诺在读取时换算为分钟。先迁移，再更新后端和两个小程序。 |
 | 82 | `migration_v97_address_create_receipt.sql` | 给新增地址保留按客户隔离的请求回执。先建表再更新后端和顾客端。已有地址与旧客户端调用均兼容，无需回填。 |
 | 83 | `migration_v98_station_product_promotion.sql` | 库存行新增本站促销价、展示名称和规格。先加列，再更新后端与双端。旧行默认不促销、使用商品库资料，无需回填，可重复执行。 |
+| 84 | `migration_v99_station_retail_tiers.sql` | 增加本站按件数零售价档位。先升级结构，再更新后端和两端；存量直降仍按旧价，结束或换档后失效。 |
+| 85 | `migration_v100_station_mix_promotion.sql` | 本站自选商品合计数量档位。零售与循环桶购票以商品类别区分。可重复，先迁移再发布。 |
+| 86 | `migration_v101_ticket_group_items.sql` | 混款购票的逐款实付明细。每笔购票共用一条收款流水，按款出票并保留活动、档位、逐款实付和已退款。先建表，再切换全部收款、出票、退款和报表实例，最后开放活动。已产生混款原款时须保留可读取明细的后端。 |
+| 87 | `migration_v102_trial_registered_account.sql` | 创建邀请码注册凭据表，可重复执行。仅在 `aquaflow_trial` 开启测试注册，先建表，再启用后端功能。 |
 
 ## 历史迁移演进（脚本已删除，结论保留）
 

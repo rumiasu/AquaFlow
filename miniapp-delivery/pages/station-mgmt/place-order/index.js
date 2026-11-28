@@ -1,5 +1,7 @@
 const { showBusinessModal } = require('../../../utils/business-dialog')
 const navigation = require('../../../utils/navigation')
+const { retailOffer, promotionGroupCounts } = require('../../../utils/quantity-promotion')
+const { itemUnit } = require('../../../utils/order-item-view')
 // ⚠️ 直接用 utils/request，不引 api/station-mgmt.js 与 config/api.js：
 // 那两个文件正被另一个工作流（商品图片库）改动，共用会让两边未提交的改动纠缠在一起。
 // 路径常量写在本文件里，理由同上。
@@ -27,9 +29,10 @@ function validOriginal(body, station) {
     && [1, 2, 3].includes(body.paymentMethod) && typeof body.idempotencyKey === 'string' && body.idempotencyKey.length <= 64 && !!body.idempotencyKey.trim()
     && Array.isArray(body.items) && body.items.length > 0 && body.items.every(i => i && positive(i.productId) && positive(i.quantity))
 }
-// The station catalog already applies active promotions. A reference or regular price is not a substitute.
-function catalogPrice(product) {
-  const value = product && product.effectivePrice
+// Show this quantity's published price. A missing station price needs a fresh quote.
+function catalogPrice(product, quantity = 1, counts) {
+  if (!product || product.effectivePrice == null) return null
+  const value = retailOffer(product, quantity, counts).displayPrice
   if (typeof value !== 'number' && typeof value !== 'string') return null
   const text = String(value).trim()
   return /^\d+(?:\.\d{1,2})?$/.test(text) && Number.isFinite(Number(text)) ? text : null
@@ -45,6 +48,28 @@ function productOptionsOf(products) {
 function selectedProduct(products, id) {
   if (id === '' || id === null || id === undefined) return null
   return products.find(p => String(p.id) === String(id)) || null
+}
+function cartPreview(catalog, lines, selectedId) {
+  const quantities = new Map(lines.map(line => [String(line.productId), line.quantity]))
+  const counts = promotionGroupCounts(catalog, p => quantities.get(String(p.id)), true)
+  const products = catalog.map(p => {
+    const selectedQty = quantities.get(String(p.id)) || 0
+    const grouped = !!p.promotionGroupId && Number(p.category) === 2
+    const group = grouped && counts.get(String(p.promotionGroupId))
+    return { ...p, quantityUnit: itemUnit(p), selectedQty, groupQty: group ? group.quantity : 0, groupUnit: group ? group.unit : '',
+      groupProgress: retailOffer(p, selectedQty, counts).groupProgress }
+  })
+  const cartLines = lines.map(line => {
+    const p = selectedProduct(products, line.productId), price = catalogPrice(p, line.quantity, counts)
+    return { ...line, price, priceText: priceLabel(price), groupProgress: p ? p.groupProgress : '' }
+  })
+  return { products, cartLines, activeProduct: activeChoice(products, selectedId) }
+}
+function activeChoice(products, id) {
+  const p = selectedProduct(products, id)
+  if (!p || !p.promotionGroupId || Number(p.category) !== 2) return p
+  return { ...p, peers: products.filter(other => other.id !== p.id && other.promotionGroupId === p.promotionGroupId)
+    .map(row => ({ id: row.id, name: row.name, spec: row.spec || '' })) }
 }
 
 /**
@@ -63,6 +88,8 @@ function selectedProduct(products, id) {
  *   3. 缺货（needConfirm）必须让站长明确确认后才带 confirmShortage 重提；
  *      重提时**复用同一个幂等键**，避免"第一次其实建成功了、重试又建一单"。
  */
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   data: {
     stationId: null,
@@ -79,7 +106,7 @@ Page({
     customer: null,
     addresses: [],
     addressId: null,
-    addressText: '',
+    addressText: '', specialNote: '', repeatLoading: false, repeatMessage: '',
     products: [],
     productOptions: [], selectedProductId: '', activeProduct: null,
     cartLines: [],
@@ -107,6 +134,7 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     this._hidden = false
     const app = getApp()
     if (!app.canAccessStationBusiness()) {
@@ -122,19 +150,23 @@ Page({
     }
     if (this._pageOwner && requestActor() !== this._requestActor && this._originalOrderRequest) {
       this._quoteSeq = (this._quoteSeq || 0) + 1
-      this.setData({ stationError: '办理身份已变化，请返回原身份核对原下单请求。', unknownOrder: true })
+      this.setData({ stationError: '办理身份已变化，请返回原身份核对原下单请求。', unknownOrder: true,
+        customers: [], customer: null, addresses: [], addressId: null, addressText: '', specialNote: '', repeatLoading: false, repeatMessage: '', cartLines: [], quote: null,
+        orderRecoverySummary: '' })
       return
     }
     if (this._pageOwner && owner !== this._pageOwner) {
       this._quoteSeq = (this._quoteSeq || 0) + 1
-      this.setData({ step: 1, customer: null, addresses: [], addressId: null, addressText: '', products: [], productOptions: [], selectedProductId: '', activeProduct: null, cartLines: [], totalQty: 0, quote: null, methods: [], selectedMethod: null, presetApplied: true })
+      this.setData({ step: 1, customers: [], customer: null, addresses: [], addressId: null, addressText: '', specialNote: '', repeatLoading: false, repeatMessage: '', products: [], productOptions: [], selectedProductId: '', activeProduct: null, cartLines: [], totalQty: 0, quote: null, methods: [], selectedMethod: null, presetApplied: true })
     }
     this._pageOwner = owner
-    this.setData({ stationId, stationError: '', submitting: false })
+    this.setData({ stationId, stationError: '' })
+    if (this.data.submitting) return
     this.restoreOriginalOrder()
     if (this.data.unknownOrder) { this.setData({ loading: false, productsLoading: false }); return }
     this.loadCustomers()
     this.loadProducts()
+    if (this.data.step === 2 && this.data.customer && !this.data.addresses.length) this.onRetryAddresses()
   },
 
   onRetryCustomers() { return this.loadCustomers() },
@@ -144,20 +176,22 @@ Page({
 
   async loadCustomers() {
     const seq = this._customersSeq = (this._customersSeq || 0) + 1
+    const owner = ownerKey(), current = () => seq === this._customersSeq && owner === ownerKey()
     this.setData({ loading: true, customerError: '' })
     try {
-      const kw = this.data.keyword ? '?keyword=' + encodeURIComponent(this.data.keyword) : ''
+      const preset = !this.data.presetApplied && this.data.presetCustomerId
+      const kw = preset ? '?customerId=' + preset : (this.data.keyword ? '?keyword=' + encodeURIComponent(this.data.keyword) : '')
       const res = await get(ASSIST + '/customers' + kw)
-      if (seq !== this._customersSeq) return
+      if (!current()) return
       if (!Array.isArray(res.data)) throw new Error('客户资料尚未读取')
       this.setData({ customers: res.data })
       this.applyPresetCustomer()
     } catch (err) {
-      if (seq !== this._customersSeq) return
+      if (!current()) return
       this.setData({ customerError: '客户列表尚未读取，请重试' })
       wx.showToast({ title: err.message || '客户加载失败', icon: 'none' })
     } finally {
-      if (seq === this._customersSeq) this.setData({ loading: false })
+      if (current()) this.setData({ loading: false })
     }
   },
 
@@ -169,18 +203,16 @@ Page({
       const res = await get(PRODUCTS_PATH + '?stationId=' + this.data.stationId)
       if (!current()) return
       if (!Array.isArray(res.data)) throw new Error('商品资料尚未读取')
-      const products = res.data.map(p => ({ ...p, selectedQty: (this.data.cartLines.find(l => String(l.productId) === String(p.id)) || {}).quantity || 0 }))
+      const products = res.data
       const first = products.find(p => Number.isSafeInteger(Number(p.id)) && Number(p.id) > 0)
       const previous = selectedProduct(products, this.data.selectedProductId)
       const active = previous && Number.isSafeInteger(Number(previous.id)) && Number(previous.id) > 0 ? previous : (first || null)
-      const cartLines = this.data.cartLines.map(line => {
-        const price = catalogPrice(selectedProduct(products, line.productId))
-        return { ...line, price, priceText: priceLabel(price) }
-      })
+      const preview = cartPreview(products, this.data.cartLines, active && active.id)
+      const cartLines = preview.cartLines
       const priceChanged = cartLines.some((line, i) => line.price !== this.data.cartLines[i].price)
       if (priceChanged) this._quoteSeq = (this._quoteSeq || 0) + 1
-      this.setData({ products, cartLines, productOptions: productOptionsOf(products),
-        selectedProductId: active ? active.id : '', activeProduct: active,
+      this.setData({ ...preview, productOptions: productOptionsOf(products),
+        selectedProductId: active ? active.id : '',
         ...(priceChanged ? { quote: null, quoting: false } : {}) })
     } catch (err) {
       if (!current()) return
@@ -192,8 +224,8 @@ Page({
   onSelectProduct(e) {
     if (this.data.submitting || this.data.unknownOrder || this.data.stationError || this.data.productError || this.data.productsLoading
       || (this._pageOwner && this._pageOwner !== ownerKey())) return
-    const id = e.detail && e.detail.id
-    const product = selectedProduct(this.data.products, id)
+    const id = (e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || (e.detail && e.detail.id)
+    const product = activeChoice(this.data.products, id)
     if (!product || !Number.isSafeInteger(Number(product.id)) || Number(product.id) <= 0) return
     this.setData({ selectedProductId: product.id, activeProduct: product })
   },
@@ -214,8 +246,14 @@ Page({
     this.pickCustomer(customer)
   },
 
-  onHide() { this._hidden = true; this._quoteSeq = (this._quoteSeq || 0) + 1 },
-  onUnload() { this.onHide() },
+  onHide() {
+    appearance.hide(this)
+    this._hidden = true
+    if (this.data.repeatLoading) this.setData({ repeatLoading: false })
+    this._quoteSeq = (this._quoteSeq || 0) + 1
+    if (this._shortageConfirmation) this.finishShortageConfirmation(this._shortageConfirmation, false)
+  },
+  onUnload() { appearance.hide(this); this.onHide() },
   restoreOriginalOrder() {
     try {
       const saved = wx.getStorageSync(requestStorageKey())
@@ -244,7 +282,14 @@ Page({
     this.setData({ orderRecoverySummary: this.originalOrderSummary(body) })
   },
   clearOriginalOrderStorage() {
-    try { wx.removeStorageSync(requestStorageKey()) } catch (_) { /* 原请求仍可幂等核对，不能因此新建。 */ }
+    try {
+      const key = requestStorageKey()
+      wx.removeStorageSync(key)
+      const retained = wx.getStorageSync(key)
+      return retained == null || retained === ''
+    } catch (_) {
+      return false
+    }
   },
 
   /**
@@ -259,7 +304,7 @@ Page({
     const c = this.data.customers.find(x => x.id === this.data.presetCustomerId)
     this.setData({ presetApplied: true })
     if (!c) {
-      wx.showToast({ title: '该客户不属于本水站，不能代下单', icon: 'none' })
+      this.setData({ customerError: '本站暂时查不到这位客户，可以按姓名或电话查找。' })
       return
     }
     this.pickCustomer(c)
@@ -270,6 +315,7 @@ Page({
     this._quoteSeq = (this._quoteSeq || 0) + 1
     const changedCustomer = this.data.customer && String(this.data.customer.id) !== String(customer.id)
     const seq = this._addressesSeq = (this._addressesSeq || 0) + 1
+    const owner = ownerKey(), current = () => seq === this._addressesSeq && owner === ownerKey()
     // 换客户要清空下游选择：地址与报价都是"跟着客户走"的
     this.setData({
       customer, addressError: '', addressesLoading: true,
@@ -280,53 +326,98 @@ Page({
       quote: null,
       methods: [],
       selectedMethod: null, quoting: false,
-      ...(changedCustomer ? { cartLines: [], totalQty: 0, products: this.data.products.map(p => ({ ...p, selectedQty: 0 })), activeProduct: this.data.activeProduct ? { ...this.data.activeProduct, selectedQty: 0 } : null } : {})
+      repeatLoading: false, repeatMessage: '',
+      ...(changedCustomer ? { specialNote: '', totalQty: 0, ...cartPreview(this.data.products, [], this.data.selectedProductId) } : {})
     })
     try {
       const res = await get(ASSIST + '/customers/' + customer.id + '/addresses')
-      if (seq !== this._addressesSeq || !this.data.customer || this.data.customer.id !== customer.id) return
+      if (!current() || !this.data.customer || this.data.customer.id !== customer.id) return
       if (!Array.isArray(res.data)) throw new Error('收货地址尚未读取')
       const addresses = res.data
       this.setData({ addresses })
-      if (!addresses.length) {
-        wx.showToast({ title: '该客户还没有收货地址', icon: 'none' })
-      }
     } catch (err) {
-      if (seq !== this._addressesSeq) return
+      if (!current()) return
       this.setData({ addressError: '该客户的收货地址尚未读取，请重试' })
       wx.showToast({ title: err.message || '地址加载失败', icon: 'none' })
-    } finally { if (seq === this._addressesSeq) this.setData({ addressesLoading: false }) }
+    } finally { if (current()) this.setData({ addressesLoading: false }) }
   },
 
   onPickAddress(e) {
     if (this.data.submitting || this.data.unknownOrder) return
     const id = Number(e.currentTarget.dataset.id)
-    const addr = this.data.addresses.find(a => a.id === id)
+    const addr = this.data.addresses.find(a => Number(a.id) === id)
+    if (!addr) return
     // 摘要里要显示"送到哪"：wxml 里不做字符串拼接，统一在这里拼好
     const addressText = addr
       ? ((addr.name || '') + ' ' + (addr.phone || '') + ' ' + (addr.detail || '')).trim()
       : ''
     this._quoteSeq = (this._quoteSeq || 0) + 1
-    this.setData({ addressId: id, addressText, step: 3, quote: null, quoting: false })
+    this.setData({ addressId: id, addressText, step: 3, quote: null, quoting: false, repeatLoading: false })
   },
 
   onBackStep() {
     if (this.data.submitting || this.data.unknownOrder) return
     this._quoteSeq = (this._quoteSeq || 0) + 1
     const step = Math.max(1, this.data.step - 1)
-    this.setData({ step, quote: null, quoting: false })
+    this.setData({ step, quote: null, quoting: false, repeatLoading: false })
   },
 
   onChangeCustomer() {
     if (this.data.submitting || this.data.unknownOrder) return
     this._quoteSeq = (this._quoteSeq || 0) + 1
-    this.setData({ step: 1, quote: null, quoting: false })
+    this.setData({ step: 1, quote: null, quoting: false, repeatLoading: false, repeatMessage: '' })
+    this.loadCustomers()
   },
 
   onChangeAddress() {
     if (this.data.submitting || this.data.unknownOrder) return
     this._quoteSeq = (this._quoteSeq || 0) + 1
-    this.setData({ step: 2, quote: null, quoting: false })
+    this.setData({ step: 2, quote: null, quoting: false, repeatLoading: false })
+  },
+
+  onSpecialNote(e) {
+    if (!this.data.submitting && !this.data.unknownOrder) this.setData({ specialNote: e.detail.value })
+  },
+
+  async onRepeatLastOrder() {
+    const { customer, stationId, step, cartLines } = this.data
+    if (step !== 2 || !customer || this.data.repeatLoading || this.data.productsLoading || this.data.productError
+        || this.data.addressesLoading || this.data.addressError || cartLines.length || this.data.unknownOrder) return
+    const owner = ownerKey(), version = this._quoteSeq, addressesSeq = this._addressesSeq
+    const current = () => !this._hidden && owner === ownerKey() && version === this._quoteSeq
+      && addressesSeq === this._addressesSeq && this.data.step === 2 && this.data.customer === customer
+      && this.data.stationId === stationId && !this.data.cartLines.length && !this.data.unknownOrder
+    this.setData({ repeatLoading: true, repeatMessage: '' })
+    try {
+      const result = await get(ASSIST + '/customers/' + customer.id + '/last-order')
+      if (!current()) return
+      const rows = result.data
+      if (!Array.isArray(rows)) throw Error('上次订单暂未读到，请重试。')
+      if (!rows.length) { this.setData({ repeatMessage: '还没有在本站送达的订单。请选择地址和商品。' }); return }
+      const first = rows[0], quantities = new Map()
+      for (const row of rows) {
+        const productId = Number(row.productId), qty = Number(row.quantity)
+        if (row.orderId !== first.orderId || !Number.isSafeInteger(qty) || qty < 1 || !Number.isSafeInteger(productId) || productId < 1)
+          throw Error('上次订单的商品尚未核实，请手动选货。')
+        quantities.set(productId, (quantities.get(productId) || 0) + qty)
+      }
+      const missing = [], lines = []
+      for (const [id, quantity] of quantities) {
+        const p = selectedProduct(this.data.products, id)
+        if (!p) { missing.push(rows.find(r => Number(r.productId) === id).productName || ('商品 #' + id)); continue }
+        lines.push({ productId: id, name: p.name, quantity })
+      }
+      const addr = this.data.addresses.find(a => Number(a.id) === Number(first.addressId)
+        && first.addressSnapshot && a.detail === first.addressSnapshot)
+      this.setData({ ...cartPreview(this.data.products, lines, this.data.selectedProductId),
+        totalQty: lines.reduce((sum, line) => sum + line.quantity, 0), repeatLoading: false, quote: null,
+        repeatMessage: [missing.length ? '这次需重选：' + missing.join('、') : '', !addr ? '请核对这次送达的地址。' : ''].filter(Boolean).join(' ') })
+      if (addr) this.onPickAddress({ currentTarget: { dataset: { id: addr.id } } })
+    } catch (error) {
+      if (current()) this.setData({ repeatMessage: error.message || '上次订单暂未读到，请重试。' })
+    } finally {
+      if (current()) this.setData({ repeatLoading: false })
+    }
   },
 
   /** 购物车加减。数量 0 即从车里移除（不留 0 行，避免提交空明细）。 */
@@ -337,6 +428,24 @@ Page({
     const delta = Number(e.currentTarget.dataset.delta)
     if (!Number.isSafeInteger(id) || id <= 0 || ![-1, 1].includes(delta)) return
     this.mutateCart(id, delta)
+  },
+
+  onChooseTier(e) {
+    const { activeProduct: product, submitting, unknownOrder, productError, stationError, productsLoading } = this.data
+    if (!product || submitting || unknownOrder || productError || stationError || productsLoading
+      || (this._pageOwner && this._pageOwner !== ownerKey())) return
+    const { id, quantity } = e.currentTarget.dataset
+    const target = Number(quantity)
+    if (String(id) !== String(product.id) || !Number.isSafeInteger(target) || target < 2
+      || !(product.promotionTiers || []).some(t => Number(t.minQty) === target)) return
+    if (product.promotionGroupId && Number(product.category) !== 2) return
+    const delta = target - (product.promotionGroupId ? product.groupQty : product.selectedQty)
+    if (product.promotionGroupId && delta <= 0) return
+    if (product.maxPerOrder > 0 && product.selectedQty + delta > product.maxPerOrder) {
+      wx.showToast({ title: '超过本款限购，请选其他活动商品', icon: 'none' })
+      return
+    }
+    if (delta) this.mutateCart(Number(id), delta)
   },
 
   mutateCart(productId, delta) {
@@ -353,16 +462,13 @@ Page({
         productId,
         name: p.name,
         // 价格只用于**展示**参考，最终金额一律以服务端试算/建单为准
-        price: catalogPrice(p),
         quantity: next
       })
     }
-    cartLines = cartLines.map(line => ({ ...line, priceText: priceLabel(line.price) }))
     const totalQty = cartLines.reduce((s, l) => s + l.quantity, 0)
     // 数量一变，之前的报价就失效了 —— 宁可让站长重新试算，也不要展示过期金额
     this._quoteSeq = (this._quoteSeq || 0) + 1
-    const updated = products.map(item => ({ ...item, selectedQty: (cartLines.find(line => String(line.productId) === String(item.id)) || {}).quantity || 0 }))
-    this.setData({ cartLines, totalQty, quote: null, quoting: false, products: updated, activeProduct: selectedProduct(updated, this.data.selectedProductId) })
+    this.setData({ ...cartPreview(products, cartLines, this.data.selectedProductId), totalQty, quote: null, quoting: false })
   },
 
   /** 服务端试算：金额、配送费/楼层费、门槛提示、以及**由服务端下发的支付方式选项**。 */
@@ -383,6 +489,7 @@ Page({
     }
 
     const seq = this._quoteSeq = (this._quoteSeq || 0) + 1
+    const owner = ownerKey(), current = () => seq === this._quoteSeq && owner === ownerKey()
     this.setData({ quoting: true, quote: null, barrelPurchaseConfirmed: false })
     try {
       const body = {
@@ -395,7 +502,7 @@ Page({
         items: cartLines.map(l => ({ productId: l.productId, quantity: l.quantity }))
       }
       const res = await post(ASSIST + '/quote?customerId=' + customer.id, body)
-      if (seq !== this._quoteSeq) return
+      if (!current()) return
       const d = res.data || {}
       if (d.independentRights === true && (!Array.isArray(d.barrelPurchases)
         || d.barrelPurchases.some(l => !l || !Number.isInteger(l.productId) || !Number.isInteger(l.quantity) || l.quantity < 1
@@ -411,9 +518,9 @@ Page({
       const nextMethod = stillOk ? this.data.selectedMethod : (d.defaultMethod || (methods[0] && methods[0].id))
       this.setData({ quote: d, methods, selectedMethod: nextMethod, ticketFeePaymentMethod: d.ticketFeePaymentMethod })
     } catch (err) {
-      if (seq === this._quoteSeq) wx.showToast({ title: err.message || '试算失败', icon: 'none' })
+      if (current()) wx.showToast({ title: err.message || '试算失败', icon: 'none' })
     } finally {
-      if (seq === this._quoteSeq) this.setData({ quoting: false })
+      if (current()) this.setData({ quoting: false })
     }
   },
 
@@ -433,7 +540,7 @@ Page({
   },
 
   async onSubmit() {
-    if (this.data.submitting) return
+    if (this.data.submitting || this._hidden || this._shortageConfirmation) return
     const { customer, addressId, cartLines, selectedMethod, quote, stationId } = this.data
     if (!quote) {
       wx.showToast({ title: '请先试算', icon: 'none' })
@@ -461,7 +568,7 @@ Page({
   },
 
   async doCreate(confirmShortage) {
-    if (this.data.submitting) return
+    if (this.data.submitting || this._hidden || this._shortageConfirmation) return
     if (this._pageOwner && ownerKey() !== this._pageOwner) return
     const replayingUnknown = this.data.unknownOrder === true
     const retained = replayingUnknown && this._originalOrderRequest
@@ -489,6 +596,7 @@ Page({
           ticketFeeQuoteAmount: this.data.quote && this.data.quote.ticketFeeAmount,
           ticketDeliveryCreditQuote: this.data.quote && this.data.quote.ticketDeliveryCredit } : {}),
         source: SOURCE_PHONE,
+        ...(this.data.specialNote && this.data.specialNote.trim() ? { specialNote: this.data.specialNote.trim() } : {}),
         idempotencyKey: this.idempotencyKey,
         items: cartLines.map(l => ({ productId: l.productId, quantity: l.quantity })),
         barrelPurchases: ((this.data.quote && this.data.quote.barrelPurchases) || []).map(l => ({ productId: l.productId, quantity: l.quantity, unitPrice: Number(l.unitPrice) }))
@@ -500,7 +608,8 @@ Page({
       }
       const original = this._originalOrderRequest
       if (original.customerId !== fresh.customerId || original.addressId !== fresh.addressId || original.stationId !== fresh.stationId
-        || original.paymentMethod !== fresh.paymentMethod || original.ticketFeePaymentMethod !== fresh.ticketFeePaymentMethod || JSON.stringify(original.items) !== JSON.stringify(fresh.items))
+        || original.paymentMethod !== fresh.paymentMethod || original.ticketFeePaymentMethod !== fresh.ticketFeePaymentMethod
+        || original.specialNote !== fresh.specialNote || JSON.stringify(original.items) !== JSON.stringify(fresh.items))
         throw Error('原下单结果尚待核实，请恢复原客户、地址、商品和支付方式后重试原请求')
       const body = JSON.parse(JSON.stringify(original))
       if (confirmShortage) body.confirmShortage = true
@@ -512,19 +621,8 @@ Page({
       const d = res.data || {}
 
       if (d.needConfirm) {
-        this.clearOriginalOrderStorage()
-        const lines = (d.shortages || [])
-          .map(s => (s.productName || ('商品' + s.productId)) + ' 需 ' + s.requested + '，库存 ' + s.stock)
-          .join('\n')
-        const that = this
-        showBusinessModal({ confirmColor: '#1264D6', cancelColor: '#637083',
-          title: '库存不足',
-          content: (lines || '存在缺货商品') + '\n\n仍要下单吗？缺货部分后续补送。',
-          confirmText: '仍然下单',
-          success(r) {
-            if (r.confirm) that.doCreate(true)
-          }
-        })
+        if (this.clearOriginalOrderStorage()) this.showShortageConfirmation(d.shortages, requestOwner)
+        else this.setData({ unknownOrder: true, orderRecoveryError: '原下单记录暂未清除，请先核对原请求。' })
         return
       }
 
@@ -536,21 +634,21 @@ Page({
       const warnings = Array.isArray(d.warnings) ? d.warnings : []
       this.clearOriginalOrderStorage()
       this.setData({ unknownOrder: false, orderRecoveryError: '' })
-      showBusinessModal({ confirmColor: '#1264D6', cancelColor: '#637083', confirmText: '查看订单', cancelText: '配送任务',
+      const canDispatch = d.canLocateDispatch === true
+      showBusinessModal({ confirmColor: '#1264D6', cancelColor: '#637083', confirmText: '查看订单', cancelText: '去派单',
         title: '下单成功',
         content: '订单号 ' + d.orderId + '\n付款状态与配送安排可在订单详情查看。'
           + (warnings.length ? '\n\n' + warnings.join('\n') : ''),
-        showCancel: true,
+        showCancel: canDispatch,
         success: r => {
           if (r.reason === 'dismissed' || this._hidden || ownerKey() !== requestOwner || !getApp().canAccessStationBusiness()) return
           if (r.confirm) navigation.open('/pages/order/detail?id=' + d.orderId, { mode: 'replace', owner: this })
-          else if (r.cancel) {
+          else if (r.cancel && canDispatch) {
             const app = getApp(), g = app.globalData, u = g.userInfo || {}
-            // 与「我的」统计入口共用一次性页签意图；只决定展示，不替站长接单。
-            const intent = { tab: 'assigned', generation: app._loginGeneration || 0,
-              identity: JSON.stringify([!!g.isLogin, u.staffId, u.role, u.stationId, u.bindStatus]) }
-            g.mineDeliveryTabIntent = intent
-            if (!navigation.open('/pages/home/index', { owner: this }) && g.mineDeliveryTabIntent === intent) delete g.mineDeliveryTabIntent
+            const intent = { id: String(d.orderId), queue: 'pending', generation: app._loginGeneration || 0,
+              staffId: u.staffId, stationId: u.stationId, expiresAt: Date.now() + 12000 }
+            g.orderDispatchIntent = intent
+            if (!navigation.open('/pages/coordination/index', { owner: this }) && g.orderDispatchIntent === intent) delete g.orderDispatchIntent
           }
         }
       })
@@ -566,6 +664,39 @@ Page({
     } finally {
       this.setData({ submitting: false })
     }
+  },
+
+  showShortageConfirmation(shortages, owner) {
+    // needConfirm 已确认未建单。仅当前弹窗可沿用原请求，返回修改后可按新内容提交。
+    const confirmation = this._shortageConfirmation = {
+      owner, request: this._originalOrderRequest, quote: this.data.quote,
+      quoteSeq: this._quoteSeq, recovering: this.data.unknownOrder
+    }
+    const lines = (Array.isArray(shortages) ? shortages : [])
+      .map(s => (s.productName || ('商品' + s.productId)) + ' 需 ' + s.requested + '，可用 ' + s.stock)
+      .join('\n')
+    showBusinessModal({ confirmColor: '#1264D6', cancelColor: '#637083',
+      title: '库存不足',
+      content: (lines || '部分商品库存不足') + '\n\n水站备齐后再安排配送。',
+      confirmText: '仍然下单',
+      cancelText: '返回修改',
+      success: r => this.finishShortageConfirmation(confirmation, !!r.confirm),
+      fail: () => this.finishShortageConfirmation(confirmation, false)
+    })
+  },
+
+  finishShortageConfirmation(confirmation, confirmed) {
+    if (this._shortageConfirmation !== confirmation) return
+    this._shortageConfirmation = null
+    if (this._originalOrderRequest !== confirmation.request) return
+    const current = !this._hidden && ownerKey() === confirmation.owner
+    if (confirmed && current && this._quoteSeq === confirmation.quoteSeq && this.data.quote === confirmation.quote) {
+      return this.doCreate(true)
+    }
+    this._originalOrderRequest = null
+    this.idempotencyKey = null
+    this.setData({ unknownOrder: false, orderRecoveryError: '', orderRecoverySummary: '' })
+    if (current && confirmation.recovering && !this.data.customer) this.onShow()
   },
 
   onRetryOriginal() { return this.doCreate(false) }

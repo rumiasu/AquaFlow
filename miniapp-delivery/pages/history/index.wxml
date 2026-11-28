@@ -1,23 +1,26 @@
-<view class="container b2-page b2-d41 af2-page lv2-page lv2-history">
+<view class="approved-ui container b2-page b2-d41 af2-page lv2-page lv2-history spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
   <view class="page-state" wx:if="{{loading}}"><text class="page-state-text">{{loaded ? '正在刷新...' : '加载中...'}}</text></view>
   <view class="page-state" wx:if="{{error}}"><text class="page-state-text page-state-error">{{error}}</text><button bindtap="onRetry" class="af-action af-action--quiet"><view class="af-action__face">重试</view></button></view>
   <!-- 统计头部 -->
   <view class="stats-header" wx:if="{{loaded}}">
-    <view class="lv2-history-heading"><icon name="order" size="24px" color="#4A5B70" variant="duotone" fill-color="#EDF1F5" /><text class="stats-title">配送历史</text></view>
+    <view class="lv2-history-heading"><icon name="order" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text class="stats-title">配送历史</text></view>
     <text class="stats-count">已读取 {{orders.length}} 单</text>
   </view>
 
   <!-- 订单列表 -->
   <view class="order-list">
-    <view class="order-card" wx:for="{{orders}}" wx:key="id" bindtap="onOrderTap" data-id="{{item.id}}">
+    <block wx:for="{{orders}}" wx:key="id">
+    <view class="approved-history-day" wx:if="{{item.deliveryDayHeading}}"><icon name="bill" size="18px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /><text>{{item.deliveryDayHeading}}</text></view>
+    <view class="order-card" bindtap="onOrderTap" data-id="{{item.id}}">
       <!-- 订单头部 -->
       <view class="card-header">
-        <text class="order-date">{{item.createTime ? '下单时间 ' + item.createTime : '下单时间待核实'}}</text>
+        <text class="approved-history-state" wx:if="{{item.statusText}}">{{item.statusText}}</text>
+        <text class="order-date" wx:if="{{item.createTime}}">下单时间 {{item.createTime}}</text>
       </view>
 
       <!-- 客户信息：跨站履约单后端**刻意不下发** customerName（画像归归属站），回落到订单收件人 -->
       <view class="address-info">
-        <text class="address-text">{{item.addressDetail}}</text>
+        <text class="address-text">{{item.addressSnapshot || '本单地址待核对'}}</text>
       </view>
       <view class="customer-info">
         <text class="customer-name">{{item.customerName || item.receiverName}}</text>
@@ -27,7 +30,7 @@
       <view class="product-list" wx:if="{{item.productItems.length}}">
         <view class="product-info" wx:for="{{item.productItems}}" wx:for-item="product" wx:for-index="productIndex" wx:key="id">
           <image wx:if="{{product.imageUrl}}" class="product-image" src="{{product.imageUrl}}" mode="aspectFit" binderror="onProductImageError" data-order-id="{{item.id}}" data-item-index="{{productIndex}}" data-src="{{product.imageUrl}}" />
-          <view wx:else class="product-image product-placeholder"><icon name="products" size="24px" color="#4A5B70" variant="duotone" fill-color="#EDF1F5" /></view>
+          <view wx:else class="product-image product-placeholder"><icon name="products" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view>
           <view class="product-copy">
             <text class="product-name">{{product.name}}</text>
             <text class="product-spec" wx:if="{{product.spec}}">{{product.spec}}</text>
@@ -46,11 +49,12 @@
       <view class="customer-note-preview" wx:if="{{item.customerNotePreview}}">备注：{{item.customerNotePreview}}</view>
 
       <!-- 回桶信息 -->
-      <view class="barrel-info" wx:if="{{item.returnBucketQty !== null && item.returnBucketQty !== undefined}}">
-        <text class="barrel-label">回桶：</text>
-        <text class="barrel-count">{{item.returnBucketQty}} 个</text>
+      <view class="barrel-info" wx:if="{{item.returnBucketQty !== null && item.returnBucketQty !== undefined || item.deliveryBucketQty !== null && item.deliveryBucketQty !== undefined}}">
+        <text wx:if="{{item.deliveryBucketQty !== null && item.deliveryBucketQty !== undefined}}">送出 {{item.deliveryBucketQty}} 桶</text>
+        <text wx:if="{{item.returnBucketQty !== null && item.returnBucketQty !== undefined}}">回桶 {{item.returnBucketQty}} 个</text>
       </view>
     </view>
+    </block>
 
     <view class="history-more" wx:if="{{loaded && hasMore}}">
       <text class="page-state-error" wx:if="{{moreError}}">{{moreError}}</text>
@@ -59,10 +63,10 @@
 
     <!-- 空状态 -->
     <view class="empty-state" wx:if="{{loaded && !loading && !error && orders.length === 0}}">
-      <image class="af2-empty__image" wx:if="{{!emptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onEmptyImageError" /><view class="af2-icon-tile lv2-neutral-tile" wx:else><icon name="order" size="32px" color="#4A5B70" variant="duotone" fill-color="#EDF1F5" /></view><text class="empty-text">暂无配送历史</text>
+      <image class="af2-empty__image" wx:if="{{!emptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onEmptyImageError" /><view class="af2-icon-tile lv2-neutral-tile" wx:else><icon name="order" size="32px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view><text class="empty-text">暂无配送历史</text>
     </view>
   </view>
 
 
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

@@ -25,6 +25,26 @@ function fixture(options = {}) {
   return { page, wx, app, state }
 }
 const tests = [], test = (name, run) => tests.push({ name, run })
+test('待办首次请求按待处理状态筛选，结案后留痕仍可查且不作待处置', async () => {
+  const f = fixture()
+  f.page.onLoad({ pending: '1' })
+  await f.page.onShow()
+  const queries = () => f.state.reads.filter(read => !read.url.endsWith('/stats')).map(read => read.query)
+  assert.equal(queries()[0].status, 'STAFF_RECORDED')
+  f.page.onHide()
+  f.state.rows = []
+  f.state.alerts = [{ id: 71, level: 'WARN', title: '合成异常上报', relatedType: 'ORDER_BARREL_EXCEPTION', relatedId: 11 }]
+  await f.page.onShow()
+  assert.equal(queries().at(-1).status, 'STAFF_RECORDED')
+  assert.equal(f.page.data.total, 0)
+  f.page.onSwitchTab({ currentTarget: { dataset: { key: 'alerts' } } })
+  const nodes = renderElements(parseWxml(read(route + '.wxml')), f.page.data, { includeText: true })
+  assert(nodes.some(node => node.text === '合成异常上报'))
+  assert(!nodes.some(node => node.text.includes('待处置') || node.className === 'tab-badge'))
+  await f.page.onTogglePending()
+  assert.equal(queries().at(-1).status, undefined)
+})
+
 test('actual return entry requires explicit capability and preserves original quantities', async () => {
   const f = fixture(); await f.page.onShow()
   assert.equal(f.page.data.items[0].canReturnEmpty, true)
@@ -49,12 +69,15 @@ test('unproven or old-service short return offers neutral customer review withou
   f.state.rows = [pending({ canReturnEmpty: undefined, currentOwedQty: 0 }), pending({ id: 12, canReturnEmpty: false, handlingHint: '原归还证据不足，请先核对。' })]
   await f.page.onShow()
   const nodes = renderElements(parseWxml(read(route + '.wxml')), f.page.data, { includeText: true })
-  assert.equal(nodes.filter(n => n.text === '核对欠桶 / 还桶').length, 2)
+  assert.equal(nodes.filter(n => n.text === '核对客户桶账').length, 2)
   for (const row of f.page.data.items) {
     assert.equal(row.reviewOwedBarrels, true); assert.equal(row.canReturnEmpty, false); assert.equal(row.pending, true)
     f.page.onOpenExceptionCustomer(event(row.id))
   }
-  assert.deepEqual(f.wx.__calls.nav.map(n => n.url), ['/pages/station-mgmt/customers/detail/index?id=7', '/pages/station-mgmt/customers/detail/index?id=7'])
+  assert.deepEqual(f.wx.__calls.nav.map(n => n.url), [
+    '/pages/station-mgmt/customers/detail/index?id=7&action=barrel-account',
+    '/pages/station-mgmt/customers/detail/index?id=7&action=barrel-account'
+  ])
   assert.equal(f.state.writes.length, 0)
 })
 test('neutral review uses server category code rather than translated text or inferred balance', async () => {
@@ -63,9 +86,9 @@ test('neutral review uses server category code rather than translated text or in
     pending({ id: 13, pending: false }), pending({ id: 14, canVerifyReturn: true }), pending({ id: 15, canReturnEmpty: true }),
     pending({ id: 16, customerId: '7&quantity=9' }), pending({ id: 17, category: 'RETURN_OVER' })]
   await f.page.onShow()
-  assert(f.page.data.items.every(row => !row.reviewOwedBarrels))
+  assert.deepEqual(f.page.data.items.filter(row => row.reviewOwedBarrels).map(row => row.id), [17])
   const nodes = renderElements(parseWxml(read(route + '.wxml')), f.page.data, { includeText: true })
-  assert(!nodes.some(n => n.text === '核对欠桶 / 还桶'))
+  assert.equal(nodes.filter(n => n.text === '核对客户桶账').length, 1)
   assert.equal(nodes.filter(n => n.attrs.bindtap === 'onReturnExceptionEmpty').length, 1)
   assert(nodes.some(n => n.text === '办理还桶'))
 })
@@ -88,11 +111,12 @@ test('historical return verification and terminal receipts use server flags with
   assert(!nodes.some(n => n.attrs.bindtap === 'onReturnExceptionEmpty'))
 })
 test('other exception exposes processing and never offers a guessed empty-barrel operation', async () => {
-  const f = fixture(); f.state.rows = [pending({ category: 'OTHER', categoryText: '其他', staffNote: '桶身划痕', discrepancy: 0 })]
+  const f = fixture(); f.state.rows = [pending({ category: 'RETURN_DAMAGE', categoryText: '桶破损或划痕', staffNote: '桶身划痕', discrepancy: 0, entryActionText: '处理桶破损' })]
   await f.page.onShow(); f.page.onReturnExceptionEmpty(event(11)); f.page.onOpenResolution(event(11))
   assert.equal(f.wx.__calls.nav.length, 1); assert(f.wx.__calls.nav[0].url.includes('case-handling'))
   const nodes = renderElements(parseWxml(read(route + '.wxml')), f.page.data, { includeText: true })
-  assert(nodes.some(n => n.text === '处理异常')); assert(nodes.some(n => n.text === '桶身划痕'))
+  assert(nodes.some(n => n.text === '处理桶破损')); assert(nodes.some(n => n.text === '桶身划痕'))
+  assert(!nodes.some(n => n.text === '本单当时' || n.text === '相关桶型当前欠桶' || n.text === '核对客户桶账'))
 })
 test('returning from customer handling rereads list, statistics and history', async () => {
   const f = fixture(); await f.page.onShow(); f.page.onReturnExceptionEmpty(event(11)); f.page.onHide()
@@ -145,11 +169,15 @@ test('button markup is single-layer and retains contrast and phone touch sizes',
     assert(!walk(node).slice(1).some(n => /af-action__face/.test(n.attrs && n.attrs.class || '')))
   }
   const css = read('miniapp-delivery/styles/actions.wxss'), pageCss = read(route + '.wxss')
-  const token = name => css.match(new RegExp('--' + name + ':\\s*(#[0-9a-fA-F]{6})'))[1]
-  const lum = hex => { const rgb = hex.slice(1).match(/../g).map(n => parseInt(n, 16) / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4); return rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722 }
-  const contrast = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05)
-  assert(contrast(token('af-primary'), token('af-on-primary')) >= 4.5)
-  assert(contrast(token('af-primary'), token('af-surface')) >= 4.5)
+  const { sheet, properties, palettes, contrast } = require('./staff-theme-colors')
+  const appearance = sheet('styles/spring-appearance.wxss')
+  const primary = properties(css, '.af-action--primary')
+  const secondary = properties(css, '.af-action--secondary')
+  for (const [mode, tokens] of Object.entries(palettes)) {
+    const label = mode === 'dark' ? properties(appearance, '.spring-ui.spring-night .af-action--secondary').color : secondary.color
+    assert(contrast(primary.color, primary.background, tokens) >= 4.5, mode + ' 主操作')
+    assert(contrast(label, secondary.background, tokens) >= 4.5, mode + ' 次操作')
+  }
   assert(css.includes('min-height:44px')); assert(pageCss.includes('min-height:48px')); assert(css.includes('white-space:normal'))
 })
 function caseFixture(fields = {}) {

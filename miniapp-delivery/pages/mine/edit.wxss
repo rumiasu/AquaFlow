@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 .container {
   background: var(--bg-color);
   min-height: 100vh;
@@ -99,3 +100,13 @@ button:not(.af-action):not(.af-choice).submit-btn { color:#fff; font-size:var(--
 .lv2-edit .form-label { color:var(--text-primary); font-weight:600; }
 .lv2-edit .edit-error { display:block; padding:24rpx; border-left:4rpx solid var(--primary-color); background:var(--bg-gray); overflow-wrap:anywhere; }
 .lv2-edit { padding-bottom:calc(64rpx + env(safe-area-inset-bottom)); }
+
+.lv2-edit .lv2-title-row { padding-bottom:14px; border-bottom:1px solid var(--spring-line); }
+.lv2-edit .form-section { background:var(--spring-card); border:1px solid var(--spring-line); border-radius:4px; }
+.lv2-edit .form-label { color:var(--spring-muted); }
+.lv2-edit .form-input { color:var(--spring-ink); background:var(--spring-soft); border-color:var(--spring-line); border-radius:4px; }
+.lv2-edit .edit-draft-note { color:var(--spring-warn); background:var(--spring-warn-bg); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .lv2-title-row { background: var(--spring-soft); border-radius: 8px; box-shadow: none; }
+.approved-ui .form-section { background: var(--spring-card); border-radius: 8px; box-shadow: none; }

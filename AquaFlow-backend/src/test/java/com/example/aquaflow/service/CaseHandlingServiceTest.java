@@ -11,8 +11,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class CaseHandlingServiceTest {
- CaseHandlingMapper m; FeedbackMapper f; OrderBarrelExceptionMapper e; CaseHandlingService service;
- @BeforeEach void setup(){m=mock(CaseHandlingMapper.class);f=mock(FeedbackMapper.class);e=mock(OrderBarrelExceptionMapper.class);var recovery=mock(BarrelExceptionRecoveryService.class);when(recovery.evidence(any())).thenReturn(BarrelExceptionRecoveryService.Evidence.unknown());service=new CaseHandlingService(m,f,e,recovery);when(m.schemaReady()).thenReturn(1);manager(2);}
+ CaseHandlingMapper m; FeedbackMapper f; OrderBarrelExceptionMapper e; OrderMapper orders; CaseHandlingService service;
+ @BeforeEach void setup(){m=mock(CaseHandlingMapper.class);f=mock(FeedbackMapper.class);e=mock(OrderBarrelExceptionMapper.class);orders=mock(OrderMapper.class);var recovery=mock(BarrelExceptionRecoveryService.class);when(recovery.evidence(any())).thenReturn(BarrelExceptionRecoveryService.Evidence.unknown());service=new CaseHandlingService(m,f,e,recovery,orders,mock(ConfirmedRefusalMapper.class),mock(BarrelBusinessPolicy.class));when(m.schemaReady()).thenReturn(1);manager(2);}
  @AfterEach void clear(){AuthContext.clear();}
  void manager(long station){AuthContext.set(new AuthContext.AuthUser(7L,"staff","STATION_MANAGER",station));}
  ExceptionCloseoutDTO input(){var d=new ExceptionCloseoutDTO();d.setExpectedVersion(0L);d.setReason("已核实现场，无需补偿");d.setIdempotencyKey("synthetic-case-key");return d;}
@@ -35,6 +35,17 @@ class CaseHandlingServiceTest {
  @Test void closedFeedbackRejectsNewActionButAcceptsExactRetry(){feedback();when(m.history("FEEDBACK",1L,2L)).thenReturn(List.of(Map.of("version",1L,"action","CLOSE")));assertThrows(RuntimeException.class,()->service.feedbackAct(1L,input(),false));when(m.receipt(eq("FEEDBACK"),eq(1L),eq(2L),eq(7L),anyString())).thenReturn(receipt("CLOSE"));assertEquals("CLOSE",service.feedbackAct(1L,input(),true).get("action"));}
  @Test void missingMigrationRefusesBeforeWrites(){when(m.schemaReady()).thenReturn(0);assertThrows(RuntimeException.class,()->service.resolve(1L,input()));verifyNoInteractions(e);}
  @Test void invalidRequestAlphabetIsBusinessRejection(){exception();var d=input();d.setIdempotencyKey("非法编号");assertThrows(com.example.aquaflow.exception.BusinessException.class,()->service.resolve(1L,d));verify(m,never()).append(any(),any(),any(),any(),anyLong(),any(),any(),any(),any());}
- @Test void exceptionViewExplainsPhysicalAndCompensationBlockWithoutReadingCustomerProfiles(){var x=exception();x.setOrderId(91L);x.setCategory("OTHER");x.setStaffNote("现场说明");x.setWaterOwed(1);var view=service.exceptionView(1L);assertEquals(false,view.get("canResolve"));assertEquals(91L,view.get("orderId"));assertEquals("现场说明",view.get("subjectText"));assertTrue(String.valueOf(view.get("blockReason")).contains("差异"));assertFalse(view.containsKey("customerId"));verifyNoInteractions(f);}
+ @Test void exceptionViewExplainsPhysicalBlockAndLinksOnlyAnAccessibleOrder(){
+  var x=exception();x.setOrderId(91L);x.setCategory("OTHER");x.setStaffNote("现场说明");x.setWaterOwed(1);
+  var order=new Orders();order.setStationId(2L);order.setDeliveryStationId(2L);order.setStatus(3);
+  when(orders.getById(91L)).thenReturn(order);
+  var view=service.exceptionView(1L);
+  assertEquals(false,view.get("canResolve"));assertEquals(91L,view.get("orderId"));
+  assertEquals("现场说明",view.get("subjectText"));assertTrue(String.valueOf(view.get("blockReason")).contains("缺水"));
+  assertFalse(view.containsKey("customerId"));
+  order.setDeliveryStationId(3L);
+  assertNull(service.exceptionView(1L).get("orderId"));
+  verifyNoInteractions(f);
+ }
  @Test void anonymousFeedbackSubjectContainsOnlyOriginalContentAndCategory(){var x=feedback();x.setAnonymous(true);x.setContent("匿名原反馈");x.setCategory("服务");x.setContact("synthetic-private-contact");var view=service.feedbackView(1L);assertEquals("匿名原反馈",view.get("subjectText"));assertEquals("服务",view.get("subjectCategory"));assertFalse(view.containsKey("customerId"));assertFalse(view.containsKey("contact"));assertFalse(view.containsKey("customerName"));}
 }

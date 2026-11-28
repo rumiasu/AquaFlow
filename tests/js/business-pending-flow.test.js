@@ -28,7 +28,9 @@ const BUSINESS_PENDING_ITEMS = [
   ['barrelHandover', '净桶交接待确认', 'P1'], ['barrelDispute', '净桶争议待协商', 'P1']
 ].map(([key, label, level]) => ({ key, label, level, count: 0, amount: null }))
 function completeSummary(counts = {}, p0Total = 0) {
-  return { complete: true, p0Total, items: [...LEGACY_PENDING_ITEMS, ...BUSINESS_PENDING_ITEMS, { key: 'refundDispute', label: '退款争议待处理', level: 'P1' }].map(it => ({
+  const additions = [{ key: 'refundDispute', label: '退款争议待处理', level: 'P1' },
+    { key: 'assetClaim', label: '历史资产认领待核对', level: 'P1' }]
+  return { complete: true, p0Total, items: [...LEGACY_PENDING_ITEMS, ...BUSINESS_PENDING_ITEMS, ...additions].map(it => ({
     ...it, available: true, count: Object.prototype.hasOwnProperty.call(counts, it.key) ? counts[it.key] : 0
   })) }
 }
@@ -60,6 +62,10 @@ function setup(extra = {}) {
 function home(state) {
   return loadPage('miniapp-delivery/pages/coordination/index.js', { wx: createWx(), app: managerApp(), stubs: {
     'utils/request': { get: async () => { if (state.fail) throw Error('offline'); return state.pending || state.res } },
+    'api/station-mgmt': { getEnterpriseApplies: async () => {
+      if (state.enterpriseFailure) throw Error('offline')
+      return response(state.enterpriseApplies || [])
+    } },
     'utils/pending-reminder': reminder,
     'api/delivery': {}, 'behaviors/stationNavbar': {}
   } })
@@ -94,6 +100,121 @@ function employeeApp(state) {
   return { app, wx, shared, page }
 }
 async function main() {
+  await test('桶异常待办直达待处理清单，历史留痕不占待办', async () => {
+    const state = { res: response(completeSummary({ barrelException: 2, operationAlert: 2, draftPayroll: 1 })) }
+    const page = home(state)
+    await page.loadTodo()
+    assert.deepStrictEqual(page.data.todo.items.map(({ key, count }) => [key, count]), [['draftPayroll', 1], ['barrelException', 2]])
+    page.onTodoTap({ currentTarget: { dataset: { key: 'barrelException' } } })
+    assert.equal(page.__wx.__calls.nav.at(-1).url, '/pages/station-mgmt/exceptions/index?pending=1')
+    page.onTodoTap({ currentTarget: { dataset: { key: 'draftPayroll' } } })
+    assert.equal(page.__wx.__calls.nav.at(-1).url, '/pages/station-mgmt/payroll/index?drafts=1')
+    state.res = response(completeSummary({ operationAlert: 2 }))
+    await page.loadTodo()
+    assert.deepStrictEqual(page.data.todo.items, [])
+  })
+
+  await test('企业待审以审核清单为准，从待办及审批直接进审核，失败保留未核对', async () => {
+    const state = { res: response(completeSummary({ enterpriseApply: 1, staffBinding: 1 })) }
+    const page = home(state)
+    await page.loadTodo()
+    assert.equal(page.data.enterpriseApprovalCount, 0)
+    assert.deepStrictEqual(page.data.todo.items.map(({ key }) => key), ['staffBinding'])
+    state.enterpriseApplies = [{ id: 41 }, { id: 42 }]
+    await page.loadTodo()
+    assert.equal(page.data.enterpriseApprovalCount, 2)
+    assert.equal(page.data.todo.items.find(item => item.key === 'enterpriseApply').count, 2)
+    const view = parseWxml(fs.readFileSync(path.join(__dirname, '../../miniapp-delivery/pages/coordination/index.wxml'), 'utf8'))
+    const nodes = () => renderElements(view, { ...page.data, isManager: true, activeTab: 'approval',
+      sectionRead: { approvalCustomer: true, approvalStation: true } }, { includeText: true })
+    assert(nodes().some(n => n.attrs.bindtap === 'onOpenEnterpriseReview'))
+    assert(!nodes().some(n => n.text === '暂无客户待审批申请'))
+    page.onTodoTap({ currentTarget: { dataset: { key: 'enterpriseApply' } } })
+    page.onOpenEnterpriseReview()
+    assert.deepStrictEqual(page.__wx.__calls.nav.slice(-2).map(n => n.url),
+      Array(2).fill('/pages/station-mgmt/customers/index?tab=enterprise-review'))
+    state.enterpriseFailure = true
+    await page.loadTodo()
+    assert.equal(page.data.enterpriseApprovalCount, null)
+    assert(nodes().some(n => n.text === '企业身份申请未能核对'))
+    assert.deepStrictEqual(page.data.todo.items.map(({ key }) => key), ['staffBinding'])
+  })
+
+  await test('退桶和认领进首页待办和工作台，认领进客户审批，复核为零后提醒消失', async () => {
+    const state = { res: response(completeSummary({ barrelReturn: 2, assetClaim: 3 }, 1)) }
+    const page = home(state)
+    page.setData({ isManager: true, canOpenWorkbench: true, activeTab: 'approval', approvalTab: 'customer',
+      v2TodoExpanded: true, queuesLoading: false, sectionRead: { approvalCustomer: true, approvalStation: true } })
+    const readView = name => parseWxml(fs.readFileSync(path.join(__dirname, '../../miniapp-delivery/pages', name, 'index.wxml'), 'utf8'))
+    const homeView = readView('coordination'), workbenchView = readView('station-mgmt')
+    const nodes = () => renderElements(homeView, page.data, { includeText: true })
+    await page.loadTodo()
+    assert.deepStrictEqual(page.data.todo.items.map(({ key, count }) => [key, count]), [['barrelReturn', 2], ['assetClaim', 3]])
+    page.setData({ v2TodoExpanded: false })
+    const firstTodo = nodes().find(n => n.className === 'v2-todo-first')
+    assert.equal(firstTodo.attrs.bindtap, 'onTodoTap')
+    assert.equal(firstTodo.attrs['data-key'], '{{todo.items[0].key}}')
+    page.setData({ v2TodoExpanded: true })
+    assert(nodes().some(n => n.className === 'workbench-pending-dot'))
+    assert(nodes().some(n => n.text === '3 条待核对'))
+    assert.equal(nodes().filter(n => n.className === 'tab-count' && n.text === '3').length, 2)
+    const urls = ['/pages/station-mgmt/barrel-return/index', '/pages/station-mgmt/asset-claims/index']
+    page.onTodoTap({ currentTarget: { dataset: { key: 'barrelReturn' } } })
+    page.onTodoTap({ currentTarget: { dataset: { key: 'assetClaim' } } })
+    assert.deepStrictEqual(page.__wx.__calls.nav.map(n => n.url), urls)
+    const app = page.__app
+    app.isStationManager = () => true
+    const menu = loadPage('miniapp-delivery/pages/station-mgmt/index.js', { wx: page.__wx, app, stubs: {
+      'utils/request': { get: async () => response({ ...state.res.data, businessWaitingTotal: 0 }) }
+    } })
+    const menuRows = () => renderElements(workbenchView, menu.data).filter(n => n.className.includes('pending-entry'))
+    await menu.loadBadgeCounts()
+    assert.deepStrictEqual(menuRows().map(n => n.attrs['data-url']), urls)
+    assert.equal(menu.data.assetClaimBadgeCount, 3)
+
+    state.res = response(completeSummary({ assetClaim: 3 }))
+    await page.loadTodo()
+    assert(nodes().some(n => n.className === 'workbench-pending-dot'), '历史资产认领单独待处理也要亮工作台红点')
+    page.__wx.setStorageSync(reminder.REMINDER_KEY, false)
+    await page.loadTodo()
+    assert(!nodes().some(n => n.className === 'workbench-pending-dot'))
+    assert(nodes().some(n => n.text === '3 条待核对'))
+    page.__wx.setStorageSync(reminder.REMINDER_KEY, true)
+
+    state.res = response(completeSummary())
+    await page.loadTodo(); await menu.loadBadgeCounts()
+    assert.deepStrictEqual(menuRows(), [])
+    assert.deepStrictEqual(page.data.todo.items, [])
+    assert(!nodes().some(n => n.className === 'workbench-pending-dot' || n.attrs.bindtap === 'onOpenAssetClaimReview'))
+    assert(nodes().some(n => n.text === '暂无客户待审批申请'))
+
+    state.res.data.items = state.res.data.items.filter(it => it.key !== 'assetClaim')
+    await page.loadTodo(); await menu.loadBadgeCounts()
+    assert.equal(menu.data.assetClaimBadgeCount, null)
+    assert(nodes().some(n => n.text === '数量未核对'))
+    assert(!nodes().some(n => n.text === '暂无客户待审批申请'))
+  })
+
+  await test('阶段待办进入各自清单，待交接单独保持工作台提醒', async () => {
+    const state = { res: response(completeSummary({ barrelReturn: 1 }, 1)) }, page = home(state)
+    const summary = handover => ({ key: 'returnHandover', label: '退桶待交接', level: 'P1', available: true, count: handover })
+    state.res.data.items.push(summary(0))
+    await page.loadTodo()
+    page.onTodoTap({ currentTarget: { dataset: { key: 'barrelReturn' } } })
+    assert.equal(page.__wx.__calls.nav.at(-1).url, '/pages/station-mgmt/barrel-return/index?scope=REVIEW')
+
+    state.res = response(completeSummary())
+    state.res.data.items.push(summary(1))
+    await page.loadTodo()
+    assert.deepStrictEqual(page.data.todo.items.map(it => it.key), ['returnHandover'])
+    assert.equal(page.data.workbenchPendingDot, true)
+    page.onTodoTap({ currentTarget: { dataset: { key: 'returnHandover' } } })
+    assert.equal(page.__wx.__calls.nav.at(-1).url, '/pages/station-mgmt/barrel-return/index?scope=HANDOVER')
+    const returns = loadPage('miniapp-delivery/pages/station-mgmt/barrel-return/index.js', { wx: page.__wx, app: page.__app })
+    returns.onLoad({ scope: 'HANDOVER' })
+    assert.equal(returns.data.scope, 'HANDOVER')
+  })
+
   await test('OPEN争议从首页待办和管理角标进入实际争议办理页，P1不点亮红点', async () => {
     const state = { res: response(completeSummary({ refundDispute: 1 })) }, page = home(state)
     await page.loadTodo()

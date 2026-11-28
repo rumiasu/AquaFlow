@@ -13,6 +13,18 @@ global.wx = { getDeviceInfo: () => ({ platform: 'ios' }) }
 
 for (const app of apps) {
   const config = require(path.join(root, app, 'config/api.js'))
+  for (const envVersion of ['develop', 'trial']) {
+    global.__wxConfig = { envVersion }
+    for (const platform of ['devtools', 'ios', 'android']) {
+      global.wx.getDeviceInfo = () => ({ platform })
+      assert.deepEqual(config.getTransportConfig(), { mode: 'https', baseUrl: 'https://aquaflow-api.lzhlab.com' },
+        app + ': ' + envVersion + '/' + platform + ' uses isolated test server')
+      checks += 1
+    }
+  }
+  global.wx.getDeviceInfo = () => ({ platform: 'ios' })
+  const previousDevTransport = config.API_CONFIG.dev.transport
+  const previousCloud = config.API_CONFIG.trial.cloudContainer
   const previous = config.API_CONFIG.trial.baseUrl
   const previousTransport = config.API_CONFIG.trial.transport
   const previousProd = config.API_CONFIG.prod.baseUrl
@@ -20,6 +32,8 @@ for (const app of apps) {
     // Make fail-closed cases independent of the real acceptance configuration.
     config.API_CONFIG.trial.transport = 'https'
     config.API_CONFIG.trial.baseUrl = ''
+    config.API_CONFIG.dev.transport = 'cloudContainer'
+    config.API_CONFIG.trial.cloudContainer = { env: 'synthetic-test-env', service: 'synthetic-test-service' }
     global.__wxConfig = { envVersion: 'develop' }
     check(config.getTransportConfig().mode === 'cloudContainer', `${app}: develop uses configured cloud route`)
     rejects(() => config.getBaseUrl(), /开发版使用云连接/, `${app}: cloud develop refuses direct URL access`)
@@ -45,6 +59,8 @@ for (const app of apps) {
     global.__wxConfig = { envVersion: 'unknown' }
     rejects(() => config.getBaseUrl(), /不支持的小程序环境版本/, `${app}: unknown environment fails closed`)
   } finally {
+    config.API_CONFIG.dev.transport = previousDevTransport
+    config.API_CONFIG.trial.cloudContainer = previousCloud
     config.API_CONFIG.trial.baseUrl = previous
     config.API_CONFIG.trial.transport = previousTransport
     config.API_CONFIG.prod.baseUrl = previousProd

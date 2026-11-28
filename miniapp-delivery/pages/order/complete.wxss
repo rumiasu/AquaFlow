@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 /* [2026-10-13] 必要说明曾误用低对比次要/占位色；只改正常文字为正文辅助色，保留非文本与禁用态原声明。 */
 /* 底部留白覆盖固定栏：两行按钮文字 96rpx + 按钮内边距 64rpx + 栏内边距 64rpx
    + 16rpx 间隔 = 240rpx；安全区在内容与底栏两处同时预留，长内容保持自然滚动。 */
@@ -9,17 +10,17 @@
   text-align: left;
   border: 1rpx solid var(--border-color);
 }
-.head-title { font-size: 38rpx; font-weight: 700; color: var(--text-primary); display: block; margin-bottom: var(--spacing-xs); }
+.head-title { font-size: 38rpx; font-weight: 600; color: var(--text-primary); display: block; margin-bottom: var(--spacing-xs); }
 .head-subtitle { font-size: var(--font-sm); color: var(--text-regular); line-height: 36rpx; }
 /* 成功态样式保留原名（.success-header 已并入 .head-card，成功时用的是同一张卡） */
 .success-header { background: var(--bg-card); margin: var(--spacing-md); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: var(--spacing-xl) var(--spacing-lg); text-align: center; }
-.success-icon { width: 100rpx; height: 100rpx; background: var(--success-color); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 52rpx; font-weight: 700; margin: 0 auto var(--spacing-md); }
-.success-title { font-size: var(--font-xxl); font-weight: 700; color: var(--success-color); display: block; margin-bottom: var(--spacing-sm); }
+.success-icon { width: 100rpx; height: 100rpx; background: var(--success-color); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 52rpx; font-weight: 600; margin: 0 auto var(--spacing-md); }
+.success-title { font-size: var(--font-xxl); font-weight: 600; color: var(--success-color); display: block; margin-bottom: var(--spacing-sm); }
 .success-subtitle { font-size: var(--font-md); color: var(--text-regular); }
 
 /* 四组标题与事实卡对齐；仅布局，不表达已完成阶段。 */
 .seg-head { display: flex; align-items: center; margin: var(--spacing-md) var(--spacing-md) 0; }
-.seg-title { font-size: 30rpx; font-weight: 700; color: var(--text-primary); }
+.seg-title { font-size: 30rpx; font-weight: 600; color: var(--text-primary); }
 
 .section { background: var(--bg-card); margin: var(--spacing-md); border-radius: 12rpx; box-shadow: none; padding: var(--spacing-lg);
   border: 1rpx solid var(--border-color);
@@ -44,7 +45,7 @@
   border: 1rpx solid var(--border-color);
 }
 .cust-main { display: flex; align-items: center; gap: 12rpx; margin-bottom: var(--spacing-sm); }
-.cust-name { font-size: var(--font-xl); font-weight: 700; color: var(--text-primary); }
+.cust-name { font-size: var(--font-xl); font-weight: 600; color: var(--text-primary); }
 /* 付款方式降级成一个标签：它是事实、不是标题（原来占一整行「付款方式：货到付款」） */
 .cust-tag {
   font-size: var(--font-sm);
@@ -67,7 +68,7 @@
 }
 .cust-row-action {
   font-size: 14px;
-  color: var(--primary-color);
+  color: var(--spring-link);
   flex-shrink: 0;
   margin-left: 16rpx;
   padding-left: 16rpx;
@@ -85,10 +86,10 @@
 .money-label { font-size: var(--font-md); color: var(--text-regular); }
 /* 红字大字**只**给"本次要收的钱"（.money-line 里的 collect 分支）。
    [2026-09-27 走查 D01 修] 已付款的单原来也走这一条 ⇒ 看着像还要收这么多钱。 */
-.money-amount { font-size: 56rpx; font-weight: 700; color: var(--error-color); line-height: 1.1; }
+.money-amount { font-size: 56rpx; font-weight: 600; color: var(--error-color); line-height: 1.1; }
 /* 已付款 / 不归本次收：主结论是一句话，总额降级成普通字号、中性色 */
 .money-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16rpx; }
-.money-headline { font-size: 34rpx; font-weight: 700; line-height: 1.2; }
+.money-headline { font-size: 34rpx; font-weight: 600; line-height: 1.2; }
 .money-headline-paid { color: var(--success-color); }
 .money-headline-wait { color: var(--af-text-secondary); }
 .money-amount-muted { font-size: var(--font-md); color: var(--text-regular); }
@@ -98,7 +99,7 @@
 .goods-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16rpx; padding: 14rpx 0; border-top: 2rpx solid var(--bg-gray); }
 .goods-row:first-of-type { border-top: none; }
 .goods-name { flex: 1; font-size: 30rpx; color: var(--text-primary); word-break: break-all; }
-.goods-qty { flex-shrink: 0; font-size: 32rpx; font-weight: 700; color: var(--text-primary); }
+.goods-qty { flex-shrink: 0; font-size: 32rpx; font-weight: 600; color: var(--text-primary); }
 .goods-empty { padding: 14rpx 0; font-size: var(--font-sm); color: var(--text-regular); }
 .money-meta { margin-top: 8rpx; }
 .money-meta-item { display: block; font-size: var(--font-sm); color: var(--text-regular); line-height: 36rpx; }
@@ -122,7 +123,7 @@
 
 .barrel-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 20rpx; }
 .barrel-label { font-size: 28rpx; color: var(--text-primary); }
-.num-blue { font-weight: 700; color: var(--primary-color); }
+.num-blue { font-weight: 600; color: var(--primary-color); }
 
 /* 加减是这一页**唯一的数字输入动作**（在门口一边数桶一边点），按 §6 的控件尺寸给到 88rpx：
    64rpx 那一版在真机上偏小、还容易点空（点了没反应最容易被当成"坏了"）。 */
@@ -132,7 +133,7 @@
   box-sizing: border-box; min-width:48px; min-height:48px; display:flex; align-items:center; justify-content:center; }
 .step-btn:active { background: var(--primary-bg); }
 .step-btn-disabled { opacity: 0.4; }
-.step-input { width: 112rpx; height: 96rpx; text-align: center; font-size: 38rpx; font-weight: 700; border: 2rpx solid var(--border-color); border-radius: var(--radius-md);
+.step-input { width: 112rpx; height: 96rpx; text-align: center; font-size: 38rpx; font-weight: 600; border: 2rpx solid var(--border-color); border-radius: var(--radius-md);
   min-height: 48px;
   box-sizing: border-box;
 }
@@ -141,7 +142,7 @@
 .discrepancy-warn { font-size: 26rpx; color: var(--error-color); font-weight: 600; margin-bottom: 12rpx; }
 
 .reason-list { display: flex; flex-direction: column; gap: 12rpx; margin-bottom: 12rpx; }
-.reason-item { display: flex; align-items: center; gap: 12rpx; background: #fff; padding: 12rpx 16rpx; border-radius: var(--radius-md); border: 2rpx solid var(--af-border); }
+.reason-item { display: flex; align-items: center; gap: 12rpx; background: var(--spring-card,#fff); padding: 12rpx 16rpx; border-radius: var(--radius-md); border: 2rpx solid var(--af-border); }
 .reason-label { font-size: 26rpx; color: var(--text-primary); flex: 1; }
 .reason-qty-wrap { display: flex; align-items: center; gap: 4rpx; }
 .reason-qty-label { font-size: 24rpx; color: var(--text-regular); }
@@ -163,10 +164,10 @@
 .first-order-desc { font-size: 24rpx; color: var(--success-color); display: block; line-height: 1.5; }
 
 .section-collect { background: var(--bg-gray); border: 2rpx solid var(--af-border); border-left: 4rpx solid var(--af-text-secondary); }
-.collect-card { background: #fff; border-radius: 16rpx; padding: 24rpx; margin-bottom: 20rpx; box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.03); }
+.collect-card { background: var(--spring-card,#fff); border-radius: 16rpx; padding: 24rpx; margin-bottom: 20rpx; box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.03); }
 .collect-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8rpx; }
 .collect-label { font-size: 26rpx; color: var(--text-regular); }
-.collect-amount-text { font-size: 30rpx; font-weight: 700; color: var(--af-text-secondary); }
+.collect-amount-text { font-size: 30rpx; font-weight: 600; color: var(--af-text-secondary); }
 /* ⚠️ 原来的 `.order-value.amount` / `.order-value.link` 已删（[2026-09-26]）：它们只给上面那块
    平铺信息行的大号金额与"去补货"着色用，而那块已经换成 .money-card（金额 56rpx 独占一行、
    补货入口自带 .money-prep-link）。留着就是"看起来还有一处旧样式"的误导。 */
@@ -184,7 +185,7 @@
 .collect-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 16rpx;
   flex-wrap: wrap;
 }
-.collect-option { text-align: center; padding: 20rpx 0; border: 2rpx solid var(--border-color); border-radius: 12rpx; background: #fff; transition: all .2s;
+.collect-option { text-align: center; padding: 20rpx 0; border: 2rpx solid var(--border-color); border-radius: 12rpx; background: var(--spring-card,#fff); transition: all .2s;
   min-height: 112rpx;
   box-sizing: border-box;
   min-width: 220rpx;
@@ -210,7 +211,7 @@
 .note-input { width: 100%; min-height: 140rpx; padding: var(--spacing-md); border: 2rpx solid var(--border-color); border-radius: var(--radius-md); font-size: var(--font-md); box-sizing: border-box; }
 
 .footer { position: fixed; z-index: 20; bottom: 0; left: 0; right: 0; background: var(--bg-card); padding: var(--spacing-lg) var(--spacing-md); padding-bottom: calc(var(--spacing-lg) + env(safe-area-inset-bottom)); box-shadow: 0 -4rpx 20rpx rgba(0,0,0,.06); }
-.btn-confirm { width: 100%; background: var(--primary-color); color: #fff; border: none; border-radius: 12rpx; font-size: var(--font-lg); font-weight: 700; line-height: 1.5; padding: var(--spacing-lg) 0;
+.btn-confirm { width: 100%; background: var(--primary-color); color: #fff; border: none; border-radius: 12rpx; font-size: var(--font-lg); font-weight: 600; line-height: 1.5; padding: var(--spacing-lg) 0;
   min-height: 48px;
   white-space: normal;
 }
@@ -221,7 +222,7 @@
 
 .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; z-index: 1000; }
 .modal-content { width: 100%; background: var(--bg-card); border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding: var(--spacing-xl) var(--spacing-lg) calc(var(--spacing-xl) + env(safe-area-inset-bottom)); max-height: 80vh; overflow-y: auto; }
-.modal-title { display: block; font-size: var(--font-xl); font-weight: 700; color: var(--text-primary); text-align: center; margin-bottom: var(--spacing-sm); }
+.modal-title { display: block; font-size: var(--font-xl); font-weight: 600; color: var(--text-primary); text-align: center; margin-bottom: var(--spacing-sm); }
 .modal-desc { display: block; font-size: var(--font-sm); color: var(--text-regular); text-align: center; margin-bottom: var(--spacing-lg); }
 .modal-list { margin-bottom: var(--spacing-lg); }
 .modal-item { display: flex; align-items: center; padding: var(--spacing-md) 0; border-bottom: 2rpx solid var(--bg-gray); }
@@ -230,7 +231,7 @@
 .modal-item-info { flex: 1; }
 .modal-item-name { font-size: var(--font-md); color: var(--text-primary); display: block; }
 .modal-item-desc { font-size: var(--font-sm); color: var(--text-secondary); display: block; margin-top: 4rpx; }
-.modal-check { width: 44rpx; height: 44rpx; border-radius: 50%; background: var(--success-color); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28rpx; font-weight: 700; }
+.modal-check { width: 44rpx; height: 44rpx; border-radius: 50%; background: var(--success-color); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28rpx; font-weight: 600; }
 .modal-cancel { width: 100%; background: var(--bg-gray); color: var(--text-primary); border: none; border-radius: var(--radius-round); font-size: var(--font-md); font-weight: 600; padding: var(--spacing-md) 0; }
 .modal-cancel::after { border: none; }
 
@@ -285,7 +286,7 @@
 }
 
 /* 户外阅读与窄屏操作：保持业务字段、动作与风险提示完整。 */
-.cust-address .cust-row-text { font-size: 34rpx; font-weight: 700; }
+.cust-address .cust-row-text { font-size: 34rpx; font-weight: 600; }
 .cust-row-text, .goods-name, .money-meta-item { min-width: 0; overflow-wrap: anywhere; }
 .barrel-stepper { margin-left: auto; }
 .barrel-label { font-size: 28rpx; line-height: 1.5; }
@@ -387,7 +388,7 @@
 /* 2026-11-07: K3.1 page-specific reading order and narrow-screen safeguards. */
 .lv2-complete .money-card { background:var(--bg-white); border-top:4rpx solid var(--primary-color); box-shadow:none; }
 .lv2-complete .money-line { flex-wrap:wrap; gap:16rpx; align-items:baseline; }
-.lv2-complete .money-amount { font-size:40rpx; line-height:1.4; font-weight:700; overflow-wrap:anywhere; }
+.lv2-complete .money-amount { font-size:40rpx; line-height:1.4; font-weight:600; overflow-wrap:anywhere; }
 .lv2-complete .collect-selector { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16rpx; align-items:stretch; }
 .lv2-complete .b2-collect-option { min-width:0; margin:0; display:flex; flex-direction:column; }
 .lv2-complete .b2-collect-option .af-choice__face { width:100%; min-height:52px; min-height:max(52px,var(--control-h-main)); box-sizing:border-box; }
@@ -395,6 +396,71 @@
 .lv2-complete .barrel-row { flex-wrap:wrap; }
 .lv2-complete .step-btn,.lv2-complete .step-input { min-width:48px; min-width:max(48px,88rpx); min-height:48px; min-height:max(48px,88rpx); box-sizing:border-box; }
 .lv2-complete .item-name,.lv2-complete .section-tip { overflow-wrap:anywhere; white-space:normal; }
+.lv2-complete .return-total-hint { margin:6px 0 0; }
 .lv2-complete .photo-remove { width:44px; width:max(44px,88rpx); height:44px; height:max(44px,88rpx); display:flex; align-items:center; justify-content:center; }
 .lv2-complete .modal-list { max-height:56vh; overflow-y:auto; }
 @media(max-width:340px) { .lv2-complete .collect-selector { grid-template-columns:minmax(0,1fr); } }
+
+/* Delivery facts, physical counts and cash decisions use distinct visual groupings. */
+.lv2-complete .head-card { margin:8px 16px 0; padding:0; border:0; background:var(--spring-canvas); color:var(--spring-ink); }
+.lv2-complete.head-unverified .head-card { padding:12px; border-radius:8px; background:var(--spring-warn-bg); }
+.lv2-complete .head-title,.lv2-complete .success-title { color:var(--spring-ink); font-size:20px; font-weight:500; }
+.lv2-complete .head-subtitle { color:var(--spring-muted); }
+.lv2-complete .seg-head.lv2-group-heading { margin-top:12px; padding:0 2px; min-height:44px; background:transparent; border-top:1px solid var(--spring-line); border-radius:0; color:var(--spring-ink); }
+.lv2-complete .cust-card,.lv2-complete .section,.lv2-complete .money-card { padding:14px; background:var(--spring-card); border:1px solid var(--spring-line); border-radius:4px; }
+.lv2-complete .lv2-return-section { background:var(--spring-soft); border-color:var(--spring-soft); border-radius:8px; }
+.return-help { margin-left:auto; }
+.return-reference { display:flex; align-items:center; width:100%; gap:14px; background:transparent; padding:9px 0; box-sizing:border-box; border-radius:3px; }
+.return-measure { display:flex; flex:1; align-items:baseline; flex-wrap:wrap; gap:4px 8px; }
+.return-unit,.return-arrow,.return-number text { color:var(--spring-muted); font-size:13px; }
+.return-number { color:var(--spring-ink); font-size:21px; font-weight:500; font-variant-numeric:tabular-nums; }
+.lv2-complete .barrel-row { flex-direction:row; align-items:center; justify-content:space-between; }
+.lv2-complete .lv2-quantity-label { width:auto; flex:1 1 62px; }
+.lv2-complete .step-btn { border-color:var(--spring-line); background:var(--spring-card); color:var(--spring-jade); }
+.lv2-complete .step-input { color:var(--spring-ink); background:var(--spring-card); font-weight:500; font-variant-numeric:tabular-nums; }
+.lv2-complete .money-card { border:0; border-radius:0; }
+.lv2-complete .money-amount { margin-left:auto; font-size:26px; line-height:1.35; font-weight:500; color:var(--spring-link); font-variant-numeric:tabular-nums; text-align:right; }
+.lv2-complete .b2-photo-add { background:transparent; border-radius:4px; }
+.lv2-complete .footer { background:var(--spring-card); border-top:1px solid var(--spring-line); }
+
+.lv2-complete .cust-address { border:0; padding:0; min-height:44px; }
+.lv2-complete .cust-address .cust-row-text { font-size:20px; line-height:1.4; font-weight:500; }
+.lv2-complete .cust-name { font-size:15px; font-weight:400; }
+.lv2-complete .cust-card { margin:0 16px; padding:0; border:0; background:transparent; }
+.lv2-complete .original-order,.lv2-complete .recipient-line,.recipient-phone { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; }
+.lv2-complete .original-order { color:var(--spring-muted); font-variant-numeric:tabular-nums; }
+.lv2-complete .original-order .head-subtitle { min-width:0; overflow-wrap:anywhere; }
+.lv2-complete .original-order .cust-tag { padding:0; color:var(--spring-muted); background:transparent; font-size:13px; line-height:20px; }
+.lv2-complete .recipient-line { align-items:center; min-height:32px; }
+.recipient-phone { justify-content:flex-end; align-items:center; min-height:44px; margin-left:auto; font-size:14px; color:var(--spring-link); overflow-wrap:anywhere; }
+.recipient-phone .cust-row-action { padding:0; margin:0; }
+.lv2-complete .goods-row { gap:8px; padding:6px 0; border-top:1px solid var(--spring-line); }
+.lv2-complete .lv2-sku-thumb { width:32px; height:36px; border-radius:4px; }
+.lv2-complete .goods-qty { font-weight:500; }
+.deposit-gate { padding:9px 12px; margin-top:8px; background:var(--spring-warn-bg); border-radius:6px; }
+.deposit-gate-title { color:var(--spring-warn); font-weight:500; }
+.lv2-complete .section { border-radius:8px; }
+.lv2-complete .item-return { padding:2px 0; }
+.lv2-complete .head-subtitle,.lv2-complete .collect-option-desc { font-size:13px; }
+.lv2-complete .seg-title { font-size:17px; font-weight:500; }
+.lv2-complete .return-reference { border-bottom:1px solid var(--spring-line); }
+.lv2-complete .money-card { margin-bottom:0; padding-bottom:8px; }
+.lv2-complete .money-label { font-size:16px; color:var(--spring-ink); }
+.lv2-complete .section-collect { padding-top:4px; border:0; }
+.lv2-complete .b2-collect-option .af-choice__face { background:var(--spring-card); border:1px solid var(--spring-line); color:var(--spring-ink); }
+.lv2-complete .b2-collect-option.af-choice--selected .af-choice__face { background:var(--spring-soft); border-color:var(--spring-link); color:var(--spring-link); }
+.partial-cash { margin-top:12px; padding:12px; background:var(--spring-card); border:1px solid var(--spring-line); border-radius:8px; }
+.partial-cash input { min-height:44px; margin:4px 0 8px; font-size:20px; font-variant-numeric:tabular-nums; color:var(--spring-ink); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .head-card, .approved-ui .cust-card { border-radius: 8px; box-shadow: none; border-color: var(--spring-line); }
+.approved-ui.lv2-complete .cust-card { background: var(--spring-soft); padding: 10px 12px; }
+.approved-ui.lv2-complete .goods-row { background: var(--spring-card); border-radius: 8px; padding: 8px 10px; }
+.approved-ui .money-card { background: var(--spring-soft); border-color: var(--spring-line); border-radius: 8px; }
+.approved-ui .money-card .money-line { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px; }
+.approved-ui .money-card .money-label, .approved-ui .money-card .money-amount { display: block; }
+.approved-ui .money-card .money-amount { color: var(--spring-link); font-weight: 750; }
+.approved-ui .approved-collection-choice { border-left: 1px solid var(--spring-line); padding-left: 12px; }
+.approved-ui .approved-collection-status { display: inline-block; margin-top: 4px; padding: 4px 9px; border-radius: 999px; color: var(--spring-link); background: var(--spring-card); font-weight: 700; }
+
+.b2-complete .collection-jump { min-height:48px; }

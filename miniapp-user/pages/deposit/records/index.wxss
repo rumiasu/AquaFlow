@@ -1,3 +1,4 @@
+@import "../../../styles/commercial-review.wxss";
 .container {
   background-color: var(--bg-color);
   min-height: 100vh;
@@ -24,7 +25,7 @@
 
 /* 加载失败卡片：与「暂无押金流水」严格分开，且文案是后端 message 原文 */
 .error-card {
-  background-color: #fff;
+  background-color: var(--spring-card,#fff);
   border: 1rpx solid rgba(181, 68, 44, 0.3);
   border-radius: var(--radius-lg);
   padding: 40rpx 32rpx;
@@ -62,7 +63,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  background-color: #fff;
+  background-color: var(--spring-card,#fff);
   border-radius: 0;
   padding: 28rpx 24rpx;
   margin-bottom: 0;
@@ -133,7 +134,7 @@
 .records-heading { padding: 8rpx 0 24rpx; }
 .records-title { display: block; font-size: 34rpx; font-weight: 700; color: var(--text-primary); }
 .records-note { display: block; margin-top: 10rpx; font-size: 26rpx; line-height: 1.7; color: var(--text-regular); }
-.record-list { overflow: hidden; border: 1rpx solid var(--border-color); border-radius: var(--radius-md); background: #fff; }
+.record-list { overflow: hidden; border: 1rpx solid var(--border-color); border-radius: var(--radius-md); background: var(--spring-card,#fff); }
 .record-item:last-child { border-bottom: 0; }
 .container { padding-bottom: calc(32rpx + env(safe-area-inset-bottom)); }
 .refresh-hint { font-size: 26rpx; line-height: 1.6; color: var(--text-regular); padding: 20rpx 0; }
@@ -143,7 +144,7 @@
 .error-btn { min-height: 44px; }
 .record-main { min-width: 0; overflow-wrap: anywhere; }
 
-.local-empty { padding: 40rpx 24rpx; margin: 20rpx 0; color: var(--text-regular); background: #fff; border-radius: 12rpx; font-size: 28rpx; line-height: 1.7; text-align: center; overflow-wrap: anywhere; }
+.local-empty { padding: 40rpx 24rpx; margin: 20rpx 0; color: var(--text-regular); background: var(--spring-card,#fff); border-radius: 12rpx; font-size: 28rpx; line-height: 1.7; text-align: center; overflow-wrap: anywhere; }
 
 .record-item { gap:20rpx; align-items:flex-start; }
 .record-main { min-width:0; overflow-wrap:anywhere; }
@@ -171,3 +172,8 @@
 .record-note,.record-order { white-space:normal; overflow-wrap:anywhere; }
 .record-amount { min-width:0; max-width:48%; white-space:normal; overflow-wrap:anywhere; text-align:right; }
 @media (max-width:340px) { .record-item { flex-wrap:wrap; } .record-amount { flex-basis:100%; max-width:100%; } }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .records-heading { background: var(--spring-card); border-radius: 8px; box-shadow: none; }
+.approved-ui .record-item { border-radius: 8px; box-shadow: none; border-color: var(--spring-line); }
+.approved-ui .record-item:first-of-type { border-top: 2px solid var(--spring-action); }

@@ -46,6 +46,45 @@ async function test(name, fn) {
   catch (e) { failed++; console.error('FAIL ' + name + ': ' + e.stack) }
 }
 ;(async () => {
+  await test('empty staff list links to staff management and returns only to the same still-assignable order', async () => {
+    for (const scenario of ['same order', 'other station', 'already assigned']) {
+      const t = fixture()
+      t.wx.setStorageSync('manager-guide-v1:5:11', true)
+      let rows = [own()]
+      const { queue, writes } = dispatchQueue(t, async () => ({ code: 0, data: rows }))
+      queue.setData({ activeTab: 'pending' })
+      await queue.onShow()
+      queue.onShowAssign(dispatchEvent(41))
+      queue.setData({ staffListError: '名单未读取' })
+      queue.onManageAssignStaff()
+      assert.equal(t.wx.__calls.nav.length, 0)
+      queue.setData({ staffListError: '' })
+      queue.onManageAssignStaff()
+      assert.equal(t.wx.__calls.nav.at(-1).url, '/pages/station-mgmt/staff/index')
+      assert.equal(queue.data.showAssignModal, false)
+      queue.onHide()
+      if (scenario === 'already assigned') rows = []
+      if (scenario === 'other station') t.app.globalData.userInfo.stationId = 22
+      await queue.onShow()
+      assert.equal(queue.data.showAssignModal, scenario === 'same order')
+      if (scenario === 'same order') assert.equal(queue.data.currentOrderId, 41)
+      assert.deepEqual(writes, [])
+      queue.onUnload()
+    }
+  })
+  await test('pending orders and dispatch staff are ready while outgoing tracking waits', async () => {
+    let finishTracking
+    const tracking = new Promise(resolve => { finishTracking = resolve })
+    const { queue } = dispatchQueue(fixture(), async () => ({ code: 0, data: [own()] }), undefined, () => tracking)
+    const read = queue.loadAllData()
+    try {
+      await new Promise(resolve => setImmediate(resolve))
+      assert.strictEqual(queue.data.queuesLoading, true)
+      assert.strictEqual(queue.data.sectionRead.pending, true)
+      assert.strictEqual(queue.data.staffListLoading, false)
+      assert.deepStrictEqual(queue.data.lists.pending.map(order => order.id), [41])
+    } finally { finishTracking({ code: 0, data: [] }); await read }
+  })
   await test('first read prioritizes pending orders; all history remains reachable', async () => {
     const t = fixture(); await t.page.loadData()
     assert.strictEqual(t.requests[0].status, 1)

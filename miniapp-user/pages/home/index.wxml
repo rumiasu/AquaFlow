@@ -2,50 +2,52 @@
 
 <template name="station-product-poster">
   <!-- 场景只位于导航下，真实商品图和价格继续来自商品列表。 -->
-  <view class="product-poster" bindtap="onGoShop" aria-role="button" aria-label="查看更多商品">
+  <view class="product-poster" bindtap="onGoShop" hover-class="home-tap-feedback" hover-stay-time="100" aria-role="button" aria-label="查看更多商品">
     <view class="poster-art {{artFailed ? 'poster-art-fallback' : ''}}">
       <image wx:if="{{!artFailed}}" class="poster-art-image" src="{{sceneImageUrl}}" data-src="{{sceneImageUrl}}" mode="aspectFit" binderror="onPosterArtError" />
-      <view wx:else class="poster-fallback-icon"><icon name="barrel" size="38px" color="#1264D6" /></view>
+      <view wx:else class="poster-fallback-icon"><icon name="barrel" size="38px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" /></view>
       <view class="poster-headline"><text>日常饮水</text></view>
     </view>
     <text class="poster-fee">配送、楼层费及新增押金在确认页核算</text>
   </view>
 </template>
-<view class="page {{isLogin && state === 'ready' && !loading && catalogState === 'ready' && productsView.length > 0 ? 'has-checkout' : ''}}">
-  <view class="home-water-backdrop" wx:if="{{!homeWaterBackdropFailed}}" aria-hidden="true">
+<view class="approved-ui page spring-ui spring-shop customer-layout {{appearance === 'dark' ? 'spring-night' : ''}} {{isLogin && state === 'ready' && !loading && catalogState === 'ready' && productsView.length > 0 ? 'has-checkout' : ''}} customer-catalog">
+  <view class="home-water-backdrop" wx:if="{{!homeWaterBackdropFailed && springArtFailed && appearance !== 'dark'}}" aria-hidden="true">
     <image class="home-water-image" src="/assets/banner/home-water-light.webp" mode="aspectFill" binderror="onHomeWaterBackdropError" />
     <view class="home-water-fade"></view>
   </view>
   <view class="home-nav" style="padding-top: {{statusBarHeight}}px;">
     <view class="home-nav-row" style="height: {{navBarHeight}}px; width: {{navContentWidth}}px;">
+      <view class="home-flow-mark" aria-hidden="true"><view></view><view></view><view></view></view>
       <text class="home-nav-title">送水到家</text>
     </view>
   </view>
-  <view class="hero">
-    <view class="home-station-heading" wx:if="{{isLogin && currentStationId}}">
+  <view class="station-mast {{isLogin && (currentStationId || stationStatusText) ? 'station-mast-bound' : ''}}">
+  <view class="station-band" wx:if="{{isLogin && (currentStationId || stationStatusText)}}">
+    <view class="home-station-heading" wx:if="{{currentStationId}}">
       <text class="home-section-label">服务水站</text>
       <view class="station-chip" bindtap="onOpenStationList">
-        <icon name="home" size="20px" color="#1264D6" /><text class="station-chip-name">{{currentStationName || '水站名称暂未加载'}}</text>
+        <text class="station-chip-name">{{currentStationName || '水站名称暂未加载'}}</text>
         <text class="station-chip-arrow">切换 ›</text>
       </view>
     </view>
-    <view class="hero-intro" wx:else>
-      <text class="hero-brand">家里用水，随手就订</text>
-    </view>
-  </view>
-
   <!--
     水站营业状态（软状态，v32）：与站名同属「头部」，排在最前 —— 客户第一眼就知道这家站今天什么状态。
     ⚠️ 只提示、不阻断下单；文案与"要不要变黄"都来自后端（statusText / note / customerHint 非空即提醒），
     **没有**任何 1..4 映射。
   -->
-  <view class="station-status-row" wx:if="{{isLogin && stationStatusText}}">
+  <view class="station-status-row" wx:if="{{stationStatusText}}">
     <view class="status-chip {{stationStatusHint ? 'status-chip-warn' : ''}}" bindtap="onStationStatusTap">
       <text class="status-dot"></text>
       <text class="status-chip-text">{{stationStatusText}}</text>
       <text class="status-chip-note" wx:if="{{stationStatusNote}}">· {{stationStatusNote}}</text>
       <text class="status-chip-arrow">›</text>
     </view>
+  </view>
+  </view>
+  <view class="hero">
+    <spring-fountain appearance="{{appearance}}" motion="{{springMotion}}" active="{{springVisible}}" bind:artstate="onSpringArtState" />
+  </view>
   </view>
 
   <view class="home-feedback" wx:if="{{loadError}}">
@@ -80,13 +82,13 @@
   <block wx:else>
     <!-- ══ 游客态 ══ -->
     <view class="card guest-card" wx:if="{{!isLogin}}">
-      <guest-station-guide bind:login="onLogin" />
+      <guest-station-guide appearance="{{appearance}}" bind:login="onLogin" />
     </view>
 
     <block wx:if="{{isLogin}}">
       <!-- ══ 收货地址：紧跟站名的第二项，自己占一张卡、整行可点 ══ -->
       <view class="card addr" wx:if="{{currentStationId && state === 'ready'}}" bindtap="onAddressTap">
-        <icon name="location" size="22px" color="#1264D6" />
+        <icon name="location" size="22px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
         <view class="addr-copy"><text class="addr-text {{address ? '' : 'addr-empty'}}">{{addressHint}}</text></view>
         <text class="row-arrow">›</text>
       </view>
@@ -95,8 +97,8 @@
            但**不许删**（后端流程接上后它就生效） ══ -->
       <view class="card state-card" wx:if="{{state === 'claimPending'}}">
         <text class="state-title">等待水站认领</text>
-        <text class="state-desc">您的客户资料正在等待对应水站确认，认领成功后即可下单购水</text>
-        <view class="state-btn off">等待认领中…</view>
+        <text class="state-desc">水站正在核对客户资料，确认后即可订水。</text>
+        <view class="state-btn off">待水站确认</view>
       </view>
       <view class="card station-welcome" wx:if="{{state === 'noStation'}}">
         <view class="station-welcome-art" aria-hidden="true">
@@ -104,7 +106,7 @@
           <view class="station-welcome-pin"><view></view></view>
           <view class="station-welcome-house"><view></view></view>
         </view>
-        <text class="station-welcome-title">先选择为你送水的水站</text>
+        <text class="station-welcome-title">选择送水的水站</text>
         <button class="af-action af-action--secondary" bindtap="onOpenStationList">选择水站</button>
       </view>
 
@@ -112,11 +114,13 @@
         <!-- ══ 当前订单：只在真存在进行中订单（待配送1/配送中2）时渲染。
              ⚠️ 文案只陈述后端已下发的事实 —— 不写"备货中/正在赶来"这类前端推断的承诺。
              多张进行中订单不堆大卡：给「查看全部」入口。蓝点 = 蓝色合法出现处 ③ ══ -->
-        <view class="card ship" wx:if="{{activeShip}}" bindtap="onViewActiveOrder">
+        <view class="card ship" wx:if="{{activeShip}}" bindtap="onViewActiveOrder" hover-class="home-tap-feedback" hover-stay-time="100">
           <view class="dot"></view>
           <view class="ship-txt">
-            <text class="ship-kicker">当前订单</text>
-            <text class="ship-title">{{activeShip.title}}</text>
+            <text class="ship-kicker">{{activeShip.deadline.time ? activeShip.title : '当前订单'}}</text>
+            <view class="ship-title" wx:if="{{activeShip.deadline.time}}"><text class="ship-day" wx:if="{{activeShip.deadline.day}}">{{activeShip.deadline.day}} </text><text>{{activeShip.deadline.time}}</text><text class="ship-day"> 前送达</text></view>
+            <text class="ship-title" wx:else>{{activeShip.title}}</text>
+            <text class="ship-address" wx:if="{{activeShip.address}}">{{activeShip.address}}</text>
             <text class="ship-sub" wx:if="{{activeShip.sub}}">{{activeShip.sub}}</text>
           </view>
           <view class="ship-more" wx:if="{{activeOrderCount > 1}}" catchtap="onGoActiveOrders">
@@ -131,14 +135,14 @@
         <view class="card again" wx:if="{{againOrder}}">
           <image class="again-img" wx:if="{{againOrder.img}}" src="{{againOrder.img}}" mode="aspectFit" data-id="{{againOrder.id}}" data-url="{{againOrder.img}}" data-kind="again" binderror="onHomeProductImageError" />
           <view class="again-img again-img-empty" wx:else>
-            <icon name="barrel" size="48rpx" color="#9CA7B5" />
+            <icon name="barrel" size="48rpx" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" />
           </view>
           <view class="again-mid">
             <text class="again-title">照上次订</text>
             <text class="again-sub">{{againOrder.summary}}</text>
             <text class="again-preview" wx:if="{{againOrder.preview}}">{{againOrder.preview}}</text>
           </view>
-          <view class="af-action af-action--secondary" bindtap="onAgainTap">再订一单</view>
+          <button class="af-action af-action--secondary" bindtap="onAgainTap" hover-class="home-tap-feedback" hover-stay-time="100">再订一单</button>
         </view>
 
         <view class="home-feedback" wx:if="{{unavailableCartCount > 0 && (catalogState === 'ready' || catalogState === 'empty')}}">
@@ -151,7 +155,7 @@
         <view class="card catalog-state" wx:if="{{catalogState === 'error' && !loadError}}">
           <view class="catalog-state-mark" aria-hidden="true">↻</view>
           <text class="catalog-state-title">商品暂时没加载出来</text>
-          <text class="catalog-state-desc">重新加载后再选水，你之前选的数量会保留</text>
+          <text class="catalog-state-desc">已选数量会保留，可重新加载商品。</text>
           <button class="af-action af-action--quiet" bindtap="onRetryHome"><text class="af-action__face">重新加载</text></button>
           <button class="af-action af-action--secondary" bindtap="onOpenStationList">切换水站</button>
         </view>
@@ -165,30 +169,36 @@
         <!-- 2026-10-22：老客海报曾把数量操作推到结算栏下方；有复购或进行中订单时优先选水。 -->
 
         <!-- ══ 订水区：数量即选即算，步进器即选即算 ══ -->
-        <view class="card shop-sec" wx:if="{{productsView.length > 0}}">
+        <view class="card shop-sec {{springMotion === 'rich' && springVisible ? 'spring-catalog-rich' : ''}}" wx:if="{{productsView.length > 0}}">
           <view class="sec-head">
-            <text class="sec-title">选水订购</text>
+            <text class="sec-title customer-section">选水订购</text>
             <!-- 搜索入口：进商城页并自动聚焦搜索框（搜索范围 = 本站商品）
                  2026-09-12：Step5 重写时丢过这个入口；同日把冗余的 pages/home/search 合并进商城页 -->
-            <view class="sec-more" bindtap="onGoSearch">搜索 ›</view>
+            <view class="sec-more" bindtap="onGoSearch" hover-class="home-tap-feedback" hover-stay-time="100">搜索 ›</view>
             <!-- 商城入口（用户 2026-09-12 拍板保留）：文字入口，海报不轮播 -->
-            <view class="sec-more" bindtap="onGoShop">更多商品 ›</view>
+            <view class="sec-more" bindtap="onGoShop" hover-class="home-tap-feedback" hover-stay-time="100">更多商品 ›</view>
           </view>
-          <view class="prod" wx:for="{{productsView}}" wx:key="id">
+          <view class="approved-home-selection" wx:if="{{total.count > 0}}">
+            <text>已选 {{total.count}} 件</text><text>预计 <text class="approved-home-total">¥{{total.grandText}}</text></text>
+          </view>
+          <view class="prod" wx:for="{{productsView}}" wx:key="id" id="catalog-product-{{item.id}}">
             <image class="prod-img" wx:if="{{item.imageUrl}}" src="{{item.imageUrl}}" mode="aspectFit" data-id="{{item.id}}" data-url="{{item.imageUrl}}" binderror="onHomeProductImageError" />
             <view class="prod-img prod-img-empty" wx:else>
-              <icon name="barrel" size="48rpx" color="#9CA7B5" />
+              <icon name="barrel" size="48rpx" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" />
             </view>
             <view class="prod-info">
               <text class="prod-name">{{item.name}}</text>
               <text class="product-image-note" wx:if="{{item.imageUrl === '/assets/product/barrel-neutral-template.webp'}}">商品示意图 · 包装以实物为准</text>
               <text class="prod-spec" wx:if="{{item.brand || item.spec}}">{{item.brand}}{{item.brand && item.spec ? ' · ' : ''}}{{item.spec}}</text>
+              <text class="retail-tier-note" wx:if="{{item.groupProgress}}">{{item.groupProgress}}</text>
+              <text class="retail-tier-note" wx:if="{{item.tierText}}">{{item.tierText}}</text>
+              <button class="product-ticket-link af-action af-action--quiet" wx:if="{{item.canBrowseTickets}}" data-id="{{item.id}}" bindtap="onProductTickets"><text class="af-action__face">{{item.promotionGroupId ? '混选水票' : '看水票套餐'}} ›</text></button>
               <!-- 与本次购买有关的押金只留一行说明；详细桶账户计算不放商品行（口径见 §3）
                    文案由 JS 预计算：有桶权益的顾客显示"本次无需加收桶押金…"，不再无脑显示单价押金 -->
               <text class="prod-deposit" wx:if="{{item.depositNote}}">{{item.depositNote}}</text>
             </view>
             <view class="prod-purchase-row">
-              <view class="prod-price-row"><text class="prod-price">¥{{item.priceText}}</text><text class="prod-price-unit">/{{item.quantityUnit}}</text></view>
+              <view class="prod-price-row"><text wx:if="{{item.priceIsPromotional}}" class="retail-promotion-label">促销价</text><text class="prod-price customer-metric">¥{{item.priceText}}</text><text class="prod-price-unit">/{{item.quantityUnit}}</text></view>
               <integer-stepper class="home-quantity" value="{{item.qtyDraft}}" min="{{0}}" max="{{9007199254740991}}" label="{{item.name + '数量'}}" data-id="{{item.id}}" bind:change="onCartQuantityInput" disabled="{{loading || catalogState !== 'ready'}}" />
               <text class="quantity-error" wx:if="{{item.qtyError}}">{{item.qtyError}}</text>
             </view>
@@ -197,7 +207,7 @@
 
         <!-- ══ 水桶与押金入口：首页只留入口 + 必要欠桶提醒；权益/占用/押金的真实口径在桶账页 ══ -->
         <view class="card barrel" wx:if="{{barrelVisible}}" bindtap="onGoBarrel">
-          <icon name="barrel" size="36rpx" color="#637083" />
+          <icon name="barrel" size="36rpx" color="{{appearance === 'dark' ? '#C1D5C9' : '#637083'}}" />
           <view class="barrel-txt">
             <text class="barrel-line">{{barrelLine1}}</text>
             <text class="barrel-sub" wx:if="{{barrelLine2}}">{{barrelLine2}}</text>
@@ -205,7 +215,17 @@
           <text class="row-arrow">›</text>
         </view>
 
-        <template wx:if="{{productsView.length > 0}}" is="station-product-poster" data="{{product: productsView[0], artFailed: posterArtFailed, productImageFailed: posterProductImageFailed, sceneImageUrl: sceneImageUrl}}" />
+        <view wx:if="{{!loading && catalogState === 'ready' && productsView.length && featuredPromotion}}" class="featured-retail-poster" bindtap="onFindPromotion" aria-role="button" aria-label="{{'选择' + featuredPromotion.name}}">
+          <view class="featured-retail-copy">
+            <text class="featured-retail-kicker">{{featuredPromotion.promotionGroupName || '本站促销'}}</text>
+            <text class="featured-retail-name">{{featuredPromotion.name}}</text>
+            <text wx:if="{{featuredPromotion.spec}}" class="featured-retail-spec">{{featuredPromotion.spec}}</text>
+            <text wx:if="{{featuredPromotion.tierText}}" class="retail-tier-note">{{featuredPromotion.tierText}}</text>
+            <view wx:else class="featured-retail-price"><text>¥{{featuredPromotion.priceText}}</text><text class="featured-retail-unit"> / {{featuredPromotion.quantityUnit}}</text></view>
+          </view>
+          <image wx:if="{{featuredPromotion.imageUrl}}" class="featured-retail-photo" src="{{featuredPromotion.imageUrl}}" mode="aspectFit" data-id="{{featuredPromotion.id}}" data-url="{{featuredPromotion.imageUrl}}" binderror="onHomeProductImageError" />
+        </view>
+        <template wx:elif="{{productsView.length > 0}}" is="station-product-poster" data="{{product: productsView[0], artFailed: posterArtFailed, productImageFailed: posterProductImageFailed, sceneImageUrl: sceneImageUrl}}" />
 
       </block>
     </block>
@@ -216,12 +236,12 @@
     <view class="sum">
       <view class="sum-total-row" wx:if="{{total.count > 0}}">
         <text class="sum-detail">零售预估</text>
-        <text class="sum-total">¥{{total.grandText}}</text>
+        <text class="sum-total customer-metric">¥{{total.grandText}}</text>
         <text class="sum-detail">{{total.detailText}}</text>
       </view>
       <view class="sum-total-row" wx:else>
         <text class="sum-detail">零售预估</text>
-        <text class="sum-total sum-total-empty">¥0</text>
+        <text class="sum-total customer-metric sum-total-empty">¥0</text>
         <text class="sum-detail">（未选商品）</text>
       </view>
       <!-- ⚠️ 原来写死「配送免运费」：配送费是站级配置（v35），站长一旦配了费，
@@ -272,4 +292,4 @@
     </view>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

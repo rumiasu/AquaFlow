@@ -39,6 +39,8 @@ const PRODUCTS = '/api/products/sale-by-station'
  * 判据唯一实现在后端 `TicketTierService`，前端不重写。
  * ==========================================================================================
  */
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   onSettingsSection(e) { jumpToSettingSection(this, e) },
   data: {
@@ -176,18 +178,20 @@ Page({
     return !this._unloaded && !this._hidden && context.epoch === now.epoch && context.actor === now.actor
   },
   onHide() {
+    appearance.hide(this)
     this._hidden = true
     this._readEpoch = (this._readEpoch || 0) + 1
     this.onCloseProductPicker()
     this.setData({ loading: false, productsLoading: false, deliveryOffers: [], deliveryOffersLoading: false, deliveryOfferSaving: false })
   },
-  onUnload() { this.onHide(); this._unloaded = true },
+  onUnload() { appearance.hide(this); this.onHide(); this._unloaded = true },
 
   onTicketPurchaseHistory() {
     wx.navigateTo({ url: '/pages/station-mgmt/payments/index?view=ticketHistory' })
   },
 
   onShow() {
+    appearance.show(this, { darkNavColor: '#17202e' })
     this._hidden = false
     const app = getApp()
     if (!app.canAccessStationBusiness()) {
@@ -280,7 +284,7 @@ Page({
       if (seq !== this._productLoadSeq || !this.isReadCurrent(context)) return
       // 站级设置不进入商品数据，搜索结果只包含真实商品。
       if (!Array.isArray(res.data)) throw new Error('商品清单未能确认，请重试')
-      const products = res.data
+      const products = res.data.filter(row => Number(row.category) === 1)
       this.setData({ products })
       this.setData({ visibleProducts: this.filterProducts() })
       const selected = this.data.productId || this._initialProductId
@@ -290,8 +294,8 @@ Page({
         if (p) await this.onPickProduct({ currentTarget: { dataset: { id: selected } } })
         else {
           this._packageSeq = (this._packageSeq || 0) + 1
-          this.setData({ packages: [], discounts: [], loading: false, productSelectionError: '原商品当前不在本站在售清单，请重新选择',
-            packageLoadError: '原商品当前不在本站在售清单，请重新选择' })
+          this.setData({ packages: [], discounts: [], loading: false, productSelectionError: '请重新选择本站在售的循环桶商品',
+            packageLoadError: '请重新选择本站在售的循环桶商品' })
         }
       }
     } catch (err) {

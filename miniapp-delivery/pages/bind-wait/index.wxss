@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 .container {
   min-height: 100vh;
   padding: 48rpx 24rpx;
@@ -169,3 +170,15 @@
 .lv2-bind .status-value { min-width:0; max-width:100%; }
 .lv2-bind .btn-wrap { align-items:stretch; }
 .lv2-bind .ui-state { text-align:left; background:var(--bg-gray); border-left:4rpx solid var(--primary-color); }
+
+.lv2-bind .lv2-bind-scene { width:132px; height:93px; border-bottom:2px solid var(--spring-line); }
+.lv2-bind .empty-title { color:var(--spring-ink); font-size:24px; font-weight:500; }
+.lv2-bind .status-card { border:1px solid var(--spring-line); border-top:3px solid var(--spring-warn); border-radius:4px; background:var(--spring-card); }
+.lv2-bind .status-row { min-height:44px; border-bottom:1px solid var(--spring-line); }
+.lv2-bind .status-row:last-child { border:0; }
+.lv2-bind .status-value { font-variant-numeric:tabular-nums; color:var(--spring-ink); }
+.lv2-bind .status-pending { color:var(--spring-warn); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .lv2-bind-scene { display: flex; align-items: flex-start; text-align: left; background: var(--spring-soft); border-radius: 8px; padding: 16px; }
+.approved-ui .status-card { border: 1px solid var(--spring-line); border-radius: 8px; box-shadow: none; }

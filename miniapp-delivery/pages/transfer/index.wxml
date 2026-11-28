@@ -1,18 +1,25 @@
-<view class="container b2-page b2-d42 af2-page lv2-page lv2-transfer">
+<view class="approved-ui container b2-page b2-d42 af2-page lv2-page lv2-transfer spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
   <view class="page-state" wx:if="{{loading}}"><text class="page-state-text">{{loaded ? '正在刷新...' : '加载中...'}}</text></view>
   <view class="page-state" wx:if="{{error}}"><text class="page-state-text page-state-error">{{error}}</text><button bindtap="onRetry" class="af-action af-action--quiet"><view class="af-action__face">重试</view></button></view>
   <!-- 说明头部 -->
-<view class="lv2-title-row"><view class="af2-icon-tile lv2-neutral-tile"><icon name="user" size="24px" color="#4A5B70" variant="duotone" fill-color="#EDF1F5" /></view><text>转让记录</text></view>
+<view class="lv2-title-row"><view class="af2-icon-tile lv2-neutral-tile"><icon name="user" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view><text>转让记录</text></view>
+  <view class="approved-transfer-tabs">
+    <button class="af-choice {{direction === 'sent' ? 'af-choice--selected' : ''}}" bindtap="onDirection" data-direction="sent"><text class="af-choice__face">已转让</text></button>
+    <button class="af-choice {{direction === 'received' ? 'af-choice--selected' : ''}}" bindtap="onDirection" data-direction="received"><text class="af-choice__face">已接收</text></button>
+  </view>
+  <view class="approved-transfer-heading" wx:if="{{loaded}}"><text>已读取 {{orders.length}} 单</text><text>下单桶数 {{transferredBucketText}}</text></view>
 
   <!-- 订单列表 -->
   <view class="order-list">
-    <view class="order-card" wx:for="{{orders}}" wx:key="id" bindtap="onOrderTap" data-id="{{item.id}}">
+    <view class="order-card" wx:for="{{orders}}" wx:key="transferId" bindtap="onOrderTap" data-id="{{item.id}}">
       <!-- 订单头部 -->
       <view class="card-header">
-        <view class="lv2-transfer-direction"><icon name="user" size="20px" color="#4A5B70" variant="duotone" fill-color="#EDF1F5" /><text>已转让</text><icon name="arrowRight" size="20px" color="#4A5B70" variant="duotone" fill-color="#EDF1F5" /></view><text class="lv2-transfer-result" wx:if="{{item.statusText}}">{{item.statusText}}</text>
-        <text class="order-date">{{item.updateTime ? '更新时间 ' + item.updateTime : '更新时间待核实'}}</text>
+        <text class="order-date">{{item.transferTimeText || '发起时间待核实'}}</text>
+        <text>{{direction === 'sent' ? '已转让' : '已接收'}}</text>
+        <text class="lv2-transfer-result">已交接</text>
       </view>
 
+      <view class="approved-transfer-details">
       <!-- 客户信息 -->
       <view class="address-info">
         <text class="address-text">{{item.addressDetail}}</text>
@@ -20,12 +27,13 @@
       <view class="customer-info">
         <text class="customer-name">{{item.customerName || item.receiverName}}</text>
       </view>
+      <view class="customer-info" wx:if="{{item.fromStaffName || item.toStaffName}}"><text>{{direction === 'sent' ? '接收员工' : '转让员工'}}</text><text>{{(direction === 'sent' ? item.toStaffName : item.fromStaffName) || '姓名待核实'}}</text></view>
 
       <!-- 每行数量只属于该商品；旧记录不把全单数量挂在第一商品后。 -->
       <view class="product-list" wx:if="{{item.productItems.length}}">
         <view class="product-info" wx:for="{{item.productItems}}" wx:for-item="product" wx:for-index="productIndex" wx:key="id">
           <image wx:if="{{product.imageUrl}}" class="product-image" src="{{product.imageUrl}}" mode="aspectFit" binderror="onProductImageError" data-order-id="{{item.id}}" data-item-index="{{productIndex}}" data-src="{{product.imageUrl}}" />
-          <view wx:else class="product-image product-placeholder"><icon name="products" size="24px" color="#4A5B70" variant="duotone" fill-color="#EDF1F5" /></view>
+          <view wx:else class="product-image product-placeholder"><icon name="products" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view>
           <view class="product-copy">
             <text class="product-name">{{product.name}}</text>
             <text class="product-spec" wx:if="{{product.spec}}">{{product.spec}}</text>
@@ -34,8 +42,8 @@
         </view>
       </view>
       <view class="product-fallback" wx:else>
-        <text>{{item.productFallback.text}}</text>
-        <text wx:if="{{item.productFallback.meta}}">{{item.productFallback.meta}}</text>
+        <text>{{item.goodsText || item.productFallback.text}}</text>
+        <text wx:if="{{!item.goodsText && item.productFallback.meta}}">{{item.productFallback.meta}}</text>
       </view>
 
       <!-- 地址信息 -->
@@ -48,6 +56,8 @@
         <text class="note-label">订单记录：</text>
         <text class="note-text">{{item.specialNote}}</text>
       </view>
+      <text class="order-date">{{item.updateTime ? '交接时间 ' + item.updateTime : '交接时间待核实'}}</text>
+      </view>
     </view>
 
     <!-- 空状态 -->
@@ -58,4 +68,4 @@
 
 
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

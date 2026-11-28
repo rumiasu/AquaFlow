@@ -18,6 +18,11 @@ for (const side of ['miniapp-user', 'miniapp-delivery']) {
   test(side + ' uses only actual category or barrel scope and defaults to pieces', () => {
     const { itemUnit } = helper(side)
     assert.equal(itemUnit({ category: 1 }), '桶'); assert.equal(itemUnit({ category: '2' }), '瓶'); assert.equal(itemUnit({ category: 3 }), '台')
+    assert.equal(itemUnit({ category: 2, spec: '550mL×24' }), '箱')
+    assert.equal(itemUnit({ category: 2, productNameSnapshot: '一次性桶装水', specSnapshot: '15L' }), '桶')
+    assert.equal(itemUnit({ category: 2, name:'泉水（组合装）', spec:'550mL×12' }), '组')
+    const jug = { category:2, imageUrl:'/assets/product/library/nongfu-natural-4-disposable.webp', spec:'4 L' }
+    assert.equal(itemUnit(jug), '桶'); assert.equal(itemUnit({ ...jug, spec:'500mL' }), '瓶')
     assert.equal(itemUnit({ barrelItem: true }), '桶'); assert.equal(itemUnit({ barrelItem: false }), '件')
     for (const row of [null, {}, { category: 99 }, { category: true }, { category: [1] }, { productNameSnapshot: '桶装水饮水机瓶' }, { barrelItem: 'true' }]) assert.equal(itemUnit(row), '件')
   })
@@ -47,11 +52,11 @@ test('employee detail uses barrel scope for each row and keeps unknown stock sho
   const wxml = fs.readFileSync(path.join(ROOT, 'miniapp-delivery/pages/order/detail.wxml'), 'utf8')
   assert.ok(wxml.includes('{{it.quantityUnit}}')); assert.ok(!wxml.includes('{{it.quantity}} 桶'))
 })
-test('completion goods use the same real barrel scope while return obligations stay unchanged', async () => {
+test('completion goods use the real barrel scope and an absent return plan remains unknown', async () => {
   const t = deliveryPage('miniapp-delivery/pages/order/complete.js')
   await t.page.loadOrder(20)
   assert.deepStrictEqual(t.page.data.deliveryItems.map(x => x.qtyText), ['3 桶', '2 件'])
-  assert.equal(t.page.data.items.length, 1); assert.equal(t.page.data.items[0].expected, 0)
+  assert.equal(t.page.data.items.length, 1); assert.strictEqual(t.page.data.items[0].expected, null)
 })
 test('customer detail preserves source barrel scope before projecting display rows', async () => {
   const page = loadPage('miniapp-user/pages/order/detail.js', { stubs: {

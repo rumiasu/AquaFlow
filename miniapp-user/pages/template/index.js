@@ -5,6 +5,7 @@ const { getProducts, getStationProducts } = require('../../api/product')
 const { getAddresses } = require('../../api/address')
 const { resolveStationId } = require('../../utils/station')
 const { formatAddress } = require('../../utils/address')
+const { itemUnit } = require('../../utils/order-item-view')
 const { captureSession, isCurrentSession } = require('../../utils/token')
 const { createDraftGuard } = require('../../utils/draft-guard')
 
@@ -41,6 +42,8 @@ function formItem(page, productId = null, quantity = 1) {
   return { rowKey: 'template-row-' + page._itemSeq, productId, quantity }
 }
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
   data: {
     sceneImageUrl: uiScene.LOCAL,
@@ -68,9 +71,10 @@ Page({
 
   onEmptyTemplateImageError(e) { uiScene.imageError(this, e, 'emptyTemplateImageFailed') },
 
-  onLoad() {},
+  onLoad(options = {}) { this._editOnReturn = Number(options.editId) || null },
 
   onShow() {
+    appearance.show(this)
     uiScene.show(this, 'emptyTemplateImageFailed')
     this._hidden = false
     if (this.data.emptyTemplateImageFailed) this.setData({ emptyTemplateImageFailed: false })
@@ -82,12 +86,13 @@ Page({
     return Promise.all([this.loadData(), this.data.showEditModal && !this.data.formReady ? this.loadFormData() : null])
   },
   onHide() {
+    appearance.hide(this)
     uiScene.hide(this)
     this._hidden = true; this._readSeq = (this._readSeq || 0) + 1; this._formSeq = (this._formSeq || 0) + 1
     // 2026-10-22：旧回调失效时释放对应锁；返回后只重读选项，不清表单输入。
     if (this.data.formLoading) this.setData({ formLoading: false, formReady: false, formLoadError: '读取已暂停，返回后将重新核实商品和地址。' })
   },
-  onUnload() { this.onHide(); this._unloaded = true },
+  onUnload() { appearance.hide(this); this.onHide(); this._unloaded = true },
   async onPullDownRefresh() { try { await this.loadData() } finally { wx.stopPullDownRefresh() } },
   async loadData() {
     const session = captureSession(), seq = this._readSeq = (this._readSeq || 0) + 1
@@ -97,13 +102,24 @@ Page({
       showEditModal: false, formDirty: false, form: { name: '', addressId: null, specialNote: '', items: [] }, templates: [], loadError: '请先登录后查看本人常用订水清单。' }); return }
     this.setData({ loading: !this.data.loaded, loadError: '' })
     try {
-      const sid = this.data.stationId || await resolveStationId()
+      const sid = await resolveStationId()
       if (!current()) return
       if (!sid) throw new Error('请先选择水站，再查看本站常用订水清单')
       const res = await getTemplates(sid)
       if (!current()) return
       if (!res || res.code !== 0 || !Array.isArray(res.data)) throw new Error('常用订水清单暂未加载，请重试')
-      this.setData({ templates: res.data, stationId: sid, loaded: true, accessDenied: false, loadError: '' })
+      const templates = res.data.map(row => ({ ...row, items: (row.items || []).map(item => ({ ...item, quantityUnit: itemUnit(item) })) }))
+      this.setData({ templates, stationId: sid, loaded: true, accessDenied: false, loadError: '' })
+      const edit = this._editOnReturn && res.data.find(row => Number(row.id) === this._editOnReturn)
+      this._editOnReturn = null
+      if (edit) this.onEditTemplate({ currentTarget: { dataset: { template: edit } } })
+      if (res.data.some(row => row.addressId)) {
+        const addressResult = await getAddresses().catch(() => null)
+        if (!current() || !addressResult || !Array.isArray(addressResult.data)) return
+        const addresses = new Map(addressResult.data.map(row => [String(row.id), formatAddress(row)]))
+        this.setData({ templates: templates.map(row => ({ ...row,
+          addressText: row.addressId ? addresses.get(String(row.addressId)) || '原地址已移除' : '' })) })
+      }
     } catch (error) {
       if (!current()) return
       const denied = /无权|权限|登录/.test(error && error.message || '')
@@ -114,6 +130,16 @@ Page({
   },
   onRetry() { return this.loadData() },
   onLogin() { wx.navigateTo({ url: '/pages/login/index' }) },
+
+  onOrderTemplate(e) {
+    if (this._hidden || this._unloaded || this.data.loading || this.data.loadError || !isCurrentSession(this._session)) return
+    const template = this.data.templates.find(row => String(row.id) === String(e.currentTarget.dataset.id))
+    if (!template || Number(template.enabled) !== 1 || ![template.id, template.stationId].every(id => Number.isSafeInteger(Number(id)) && Number(id) > 0)
+      || String(template.stationId) !== String(this.data.stationId)) return
+    wx.navigateTo({ url: '/pages/order/create?stationId=' + template.stationId + '&templateId=' + template.id,
+      events: { editOrderTemplate: () => { this._editOnReturn = Number(template.id) } },
+      fail: () => wx.showToast({ title: '结算页未打开，请重试', icon: 'none' }) })
+  },
 
   onAddTemplate() {
     if (this.data.formDirty && !this.data.showEditModal) { wx.showToast({ title: '请先处理未保存的清单', icon: 'none' }); return }
@@ -168,26 +194,25 @@ Page({
     // 导致 stationId 恒为 null：模板列表恒空、保存时 station_id 落空。是静默失败，不是「缺字段」。
     // 现改为与首页 checkStation 同一套来源：stationStorage 优先，回退 my-station。
     const currentStationId = await resolveStationId()
+    if (!currentStationId) throw new Error('请先选择订水水站，再编辑清单。')
+    const savedStation = this.data.isEditing && this.data.editingTemplate && this.data.editingTemplate.stationId
+    if (savedStation && String(savedStation) !== String(currentStationId))
+      throw new Error('订水水站已变化，请返回重新打开清单。')
 
-    // [2026-09-20 真机联调] 商品与地址原来是各自的 `.catch(() => null)`：拉不到时弹窗里
-    // 商品/地址选项**一片空白**，用户点"+"也好、点保存也好都只会撞上"请选择至少一种商品"——
-    // 把"没查到"说成了"你没选"（AGENTS §8.22）。现在仍然不阻断（拿到什么用什么），
-    // 但把失败原因摆在弹窗里，用户才知道该重试而不是干瞪眼。
+    // 分别读取商品与地址。部分读取失败时保留已填行，重试后再保存。
     let formLoadError = ''
     let productRes = null
-    if (currentStationId) {
-      try {
-        productRes = await getStationProducts(currentStationId)
-      } catch (e) {
-        formLoadError = viewError(e, '网络异常')
-        console.warn('[Template] 商品列表加载失败:', e && (e.message || e.errMsg))
-      }
+    try {
+      productRes = await getStationProducts(currentStationId)
+    } catch (e) {
+      formLoadError = viewError(e, '网络异常')
+      console.warn('[Template] 商品列表加载失败:', e && (e.message || e.errMsg))
     }
-    if (!productRes || !productRes.data) {
-      // 没有选水站时的兜底：只取**通用库**商品（带 stationId 才能看到本站自定义商品；
-      // 模板页只需要 id/name，不显示价格，所以这里不涉及站级价）。
+    if (!productRes || !Array.isArray(productRes.data)) {
+      formLoadError = formLoadError || '本站在售商品暂未读到。'
+      // 目录资料只供查看；能否选购仍须等本站在售清单读到。
       try {
-        productRes = await getProducts(currentStationId ? { stationId: currentStationId } : {})
+        productRes = await getProducts({ stationId: currentStationId })
       } catch (e) {
         formLoadError = formLoadError || viewError(e, '网络异常')
         console.warn('[Template] 通用库商品加载失败:', e && (e.message || e.errMsg))
@@ -210,12 +235,13 @@ Page({
       const addresses = addressRes.data.map(function (a) {
         return Object.assign({}, a, { addressText: formatAddress(a) })
       })
-      const defaultAddr = addresses.find(a => a.isDefault) || addresses[0]
+      const selected = addresses.find(a => this.data.form.addressId != null && String(a.id) === String(this.data.form.addressId))
+      const defaultAddr = !this.data.isEditing && !this.data.formDirty && (addresses.find(a => a.isDefault) || addresses[0])
       this.setData({
         addresses,
-        'form.addressId': this.data.form.addressId || (defaultAddr ? defaultAddr.id : null)
+        'form.addressId': selected ? selected.id : defaultAddr ? defaultAddr.id : null
       })
-    }
+    } else formLoadError = formLoadError || '收货地址暂未读到。'
     this.setData({
       formLoadError: formLoadError
         ? '商品或地址未能完整读取。' + formLoadError + '输入已保留，可在此重新加载。'
@@ -406,9 +432,16 @@ Page({
   async onSaveTemplate() {
     if (this._hidden || this._unloaded || this.data.submitting || this._saveFlight || this._draftCleanupPending) return
     const { form, isEditing, editingTemplate } = this.data
+    if (this.data.formLoading || this.data.formLoadError) return
+    if (isEditing && editingTemplate.addressId && !form.addressId) {
+      this.setData({ saveError: '原地址已移除，请重新选择收货地址。' }); return
+    }
     // rowKey 只用于本地行身份；接口仍只收商品和数量。
     const selectedItems = form.items.filter(i => i.productId)
     if (!selectedItems.length) { wx.showToast({ title: '请选择至少一种商品', icon: 'none' }); return }
+    if (this.data.formReady && selectedItems.some(item => !this.data.products.some(p => Number(p.id) === Number(item.productId)))) {
+      this.setData({ saveError: '清单中有商品已停售，请重新选择或移除。' }); return
+    }
     if (selectedItems.some(i => String(i.quantity).trim() === '' || !Number.isSafeInteger(Number(i.quantity)) || Number(i.quantity) < 1)) {
       this.setData({ saveError: '请填写大于零的整数数量。' }); return
     }

@@ -80,7 +80,7 @@ const fallbackLabel = name => ({home:'首',shop:'店',order:'单',user:'人',tic
 Component({
   properties: {
     variant: { type: String, value: "line" },
-    fillColor: { type: String, value: "#D8E8F4" },
+    fillColor: { type: String, value: "#e7eef1" },
     name: {
       type: String,
       value: ''
@@ -91,7 +91,7 @@ Component({
     },
     color: {
       type: String,
-      value: '#2E4A68'
+      value: '#244D69'
     }
   },
   data: {

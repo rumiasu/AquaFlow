@@ -4,6 +4,7 @@ import com.example.aquaflow.entity.Staff;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Staff 表 Mapper。
@@ -126,9 +127,24 @@ public interface StaffMapper {
     @Select("SELECT * FROM staff WHERE station_id = #{stationId} AND status = 1")
     List<Staff> listByStationId(@Param("stationId") Long stationId);
 
+    /** 站长派单名单。按本站在职员工分组，一次读取本履约站的待接和在送单量。 */
+    @Select("select s.*, count(case when o.status=1 then 1 end) as assigned_order_count, "
+            + "count(case when o.status=2 then 1 end) as delivering_order_count "
+            + "from staff s left join orders o on o.delivery_staff_id=s.id "
+            + "and coalesce(o.delivery_station_id,o.station_id)=s.station_id and o.status in (1,2) "
+            + "and " + OrderMapper.PAID_OR_PAY_AT_DOOR + " "
+            + "and (o.status=2 or " + OrderMapper.NO_PENDING_DIRECTED_RETURN + ") "
+            + "where s.station_id=#{stationId} and s.status=1 group by s.id order by s.id")
+    List<Staff> listWithOrderCounts(@Param("stationId") Long stationId);
+
     /** 某水站下指定角色的在职员工 */
     @Select("SELECT * FROM staff WHERE station_id = #{stationId} AND role = #{role} AND status = 1")
     List<Staff> listByStationIdAndRole(@Param("stationId") Long stationId, @Param("role") String role);
+
+    /** 转单只需要本站在职接手人的编号与姓名。 */
+    @Select("select id,name from staff where station_id=#{stationId} and id<>#{staffId} and status=1 " +
+            "and role in ('DELIVERY','STATION_MANAGER') order by name,id")
+    List<Map<String, Object>> transferCandidates(@Param("stationId") Long stationId, @Param("staffId") Long staffId);
 
     @Select("SELECT * FROM staff WHERE name = #{name} AND status = 1 LIMIT 1")
     Staff findByName(@Param("name") String name);
@@ -189,6 +205,29 @@ public interface StaffMapper {
     /** 累计完成 */
     @Select("select count(*) from orders where delivery_staff_id = #{staffId} and status = 4")
     int countTotalCompleted(@Param("staffId") Long staffId);
+
+    /** 员工业绩只统计本站实际送达的桶装水快照。旧单缺桶数或送达日期时保留未知。 */
+    @Select("""
+            select
+              case when count(case when delivery_time is null or
+                  (delivery_time >= current_date() and delivery_time < current_date() + interval 1 day
+                    and delivery_bucket_qty is null) then 1 end) = 0
+                   then coalesce(sum(case when delivery_time >= current_date()
+                    and delivery_time < current_date() + interval 1 day then delivery_bucket_qty end), 0) end as todayBuckets,
+              case when count(case when delivery_time is null or
+                  (delivery_time >= date_format(current_date(), '%Y-%m-01') and delivery_time < current_date() + interval 1 day
+                    and delivery_bucket_qty is null) then 1 end) = 0
+                   then coalesce(sum(case when delivery_time >= date_format(current_date(), '%Y-%m-01')
+                    and delivery_time < current_date() + interval 1 day then delivery_bucket_qty end), 0) end as monthBuckets,
+              case when count(delivery_bucket_qty) = count(*) then coalesce(sum(delivery_bucket_qty), 0) end as totalBuckets
+            from (
+              select o.delivery_bucket_qty,
+            """ + OrderMapper.DELIVERY_EVENT_TIME + " as delivery_time from orders o " + OrderMapper.DELIVERY_EVENT_JOINS + """
+              where o.delivery_staff_id = #{staffId} and o.status in (3, 4)
+                and coalesce(o.delivery_station_id, o.station_id) = #{stationId}
+            ) delivered
+            """)
+    Map<String,Object> completedBucketStats(@Param("staffId") Long staffId, @Param("stationId") Long stationId);
 
     /** 进行中（待配送 + 配送中） */
     @Select("select count(*) from orders where delivery_staff_id = #{staffId} and status in (1, 2)")

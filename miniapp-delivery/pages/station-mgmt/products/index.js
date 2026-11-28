@@ -1,9 +1,15 @@
-const promotionPage = require('./promotion')
 const { showBusinessModal } = require('../../../utils/business-dialog')
 const { initialModuleData, refreshModuleTasks } = require('../../../utils/setup-progress')
 const { WATER_PRODUCT_TEMPLATES, TEMPLATE_IMAGE, IMAGE_NOTICE, templatesWithImages, matchingCatalogProducts, templateBusinessError } = require('../../../utils/water-product-templates')
+const { publishedTemplates, catalogChoices, choiceState, publicTemplateMatches, directoryState, directoryChoices } = require('../../../utils/product-choices')
+const { GROUPS, photoGallery, isProductPhoto } = require('../../../utils/product-photo-presets')
+const { isBundledCatalogPhoto, materializeCatalogPhoto } = require('./catalog-photo-fallback')
+const { itemUnit } = require('../../../utils/order-item-view')
+const { promotionGroupCounts } = require('../../../utils/quantity-promotion')
+const groupEntry = require('../promotion-groups/entry-proof')
 const {
   getCatalog,
+  getMyStation,
   getPresetImages,
   selectCatalogProduct,
   updateCatalogSetting,
@@ -38,6 +44,8 @@ const CATEGORY_OPTIONS = [
   { value: 3, name: '饮水器' }
 ]
 const CATEGORY_NAMES = CATEGORY_OPTIONS.map(c => c.name)
+const STOCK_ALERT_LEVEL = 20
+const QUICK_FILTER_LABELS = { onShelf: '在售', outStock: '缺货', offShelf: '未上架', lowStock: '库存偏低', ticket: '已开水票', priceOverridden: '我改过价' }
 
 const blankNumber = value => value == null || String(value).trim() === ''
 /** 2026-10-21: parseFloat/parseInt accepted numeric prefixes and silently saved a different amount/stock. */
@@ -50,6 +58,71 @@ const exactNumber = value => {
 const stockQuantity = value => {
   const quantity = exactNumber(value)
   return Number.isSafeInteger(quantity) && quantity >= 0 ? quantity : null
+}
+const listed = i => i.selected && i.status !== 0 && i.status !== 2
+const band = i => {const n=stockQuantity(i.quantity);return n===null?'unknown':n===0?'outStock':n<STOCK_ALERT_LEVEL?'lowStock':'ok'}
+function stockView(i) {
+  const n=stockQuantity(i.quantity), free=stockQuantity(i.availableQty), reserved=n!==null&&free!==null&&free<=n?n-free:null;
+  const scale=Math.max(STOCK_ALERT_LEVEL*1.6,n||0,1); return { band:band(i), free, reserved, alert:STOCK_ALERT_LEVEL, exact:reserved!==null&&free>0, fill:n===null?null:Math.round(n/scale*100), hold:reserved===null?null:Math.round(reserved/scale*100), marker:Math.round(STOCK_ALERT_LEVEL/scale*100) };
+}
+const regularPriceOf = row => row.regularPrice == null && !row.promotionActive ? row.effectivePrice : row.regularPrice
+const validRetailAmount = value => /^\d{1,8}(?:\.\d{1,2})?$/.test(String(value).trim()) && Number(value) > 0
+const firstListingOf = row => !!(row && row.selected === true && !row.ownerStationId
+  && row.status === 1 && row.enabled === 0 && row.pricingConfirmed !== 1)
+const firstListingRoute = () => {
+  const config = getTransportConfig()
+  return JSON.stringify(config.mode === 'cloudContainer' ? [config.mode, config.env, config.service] : [config.mode, config.baseUrl])
+}
+function quickPriceDraft(row, money) {
+  const tiers = Array.isArray(row.promotionTiers) ? row.promotionTiers.map((t, key) => ({ key, minQty: String(t.minQty), unitPrice: String(t.unitPrice) })) : []
+  const grouped = !!row.promotionGroupId
+  const active = !grouped && tiers.length > 0
+  return { id: row.id, name: row.name || row.displayName, spec: row.spec || '', current: money(row.effectivePrice),
+    regular: regularPriceOf(row), category: row.category, unit: itemUnit(row), maxPerOrder: row.maxPerOrder,
+    groupId: row.promotionGroupId || '', groupName: row.promotionGroupName || '',
+    promoAvailable: !grouped && Number(row.category) === 2 && Array.isArray(row.promotionTiers), wasActive: active,
+    promoActive: active, legacy: !grouped && !active && row.promotionActive === true, endLegacy: false,
+    savedTiers: tiers, tiers: active ? tiers : [{ key: 0, minQty: '', unitPrice: '' }],
+    canMakePoster: row.status === 1 && row.selected,
+    value: '', dirty: false, error: '', checkValue: null }
+}
+const quickPriceEdited = draft => !!String(draft.value).trim() || draft.promoActive !== draft.wasActive ||
+  draft.endLegacy || (draft.promoActive && JSON.stringify(draft.tiers) !== JSON.stringify(draft.savedTiers))
+function quickPriceChange(draft) {
+  const value = String(draft.value).trim(), change = {}
+  if (value) {
+    if (!validRetailAmount(value)) throw Error('日常价须大于 0，最多两位小数。')
+    change.salePrice = Number(value)
+  }
+  if (draft.promoAvailable && draft.promoActive) {
+    const regular = value ? Number(value) : exactNumber(draft.regular)
+    let lastQty = 1, lastPrice = regular
+    const tiers = draft.tiers.map((tier, index) => {
+      const minQty = Number(tier.minQty), unitPrice = Number(tier.unitPrice)
+      if (!/^\d+$/.test(String(tier.minQty)) || !Number.isSafeInteger(minQty) || minQty < 2) throw Error('购买数量至少填 2，请用整数。')
+      if (minQty > 2147483647) throw Error('购买数量过大，请核对。')
+      if (Number(draft.maxPerOrder) > 0 && minQty > Number(draft.maxPerOrder)) throw Error('购买数量超过本款单笔限购，请调低门槛。')
+      if (minQty <= lastQty) throw Error('下一档的购买数量须比上一档多。')
+      if (!validRetailAmount(tier.unitPrice) || unitPrice >= lastPrice) throw Error(index ? '下一档单价须低于上一档。' : '第一档单价须低于日常价。')
+      lastQty = minQty; lastPrice = unitPrice
+      return { minQty, unitPrice }
+    })
+    if (!draft.wasActive || JSON.stringify(draft.tiers) !== JSON.stringify(draft.savedTiers)) change.promotionTiers = tiers
+  } else if (draft.wasActive) change.promotionTiers = []
+  else if (draft.legacy && draft.endLegacy) change.promotionActive = false
+  if (!Object.keys(change).length) throw Error(draft.promoAvailable ? '请先填写新售价或调整促销。' : '请先填写新售价。')
+  return change
+}
+function savedPriceMatches(row, change) {
+  if (change.salePrice != null && (exactNumber(row.salePrice) !== change.salePrice || exactNumber(regularPriceOf(row)) !== change.salePrice)) return false
+  if (change.promotionActive != null && row.promotionActive !== change.promotionActive) return false
+  if (change.promotionTiers) {
+    if (!Array.isArray(row.promotionTiers) || row.promotionTiers.length !== change.promotionTiers.length) return false
+    if (!change.promotionTiers.every((tier, i) => Number(row.promotionTiers[i].minQty) === tier.minQty && exactNumber(row.promotionTiers[i].unitPrice) === tier.unitPrice)) return false
+  }
+  const legacy = exactNumber(row.promotionPrice), regular = exactNumber(regularPriceOf(row))
+  const expected = row.promotionActive === true && legacy > 0 && legacy < regular ? legacy : regular
+  return exactNumber(expected) !== null && exactNumber(row.effectivePrice) === exactNumber(expected)
 }
 // Existing tier rows are durable records: only the explicit deleted flag may delete one.
 const untouchedPackageDraft = row => row && row.defaultDraft && !row.touched && blankNumber(row.price)
@@ -145,35 +218,34 @@ const SUBMISSION_STATUS_TEXT = { 0: '待处理', 1: '已纳入通用库', 2: '�
  *   · 通用库商品的名称规格图片**锁死**（后端 DTO 里根本没有这些字段）；
  *   · 通用库没有的品，走**底部独立入口**「新建自定义商品」（仅本站可见，可上报供审核）。
  */
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
-  syncPromotionSession(event) { return promotionPage.syncPromotionSession.call(this, event) },
-  hidePromotion(event) { return promotionPage.hidePromotion.call(this, event) },
-  closePromotion(event) { return promotionPage.closePromotion.call(this, event) },
-  closePromotionPoster(event) { return promotionPage.closePromotionPoster.call(this, event) },
-  openPromotion(event) { return promotionPage.openPromotion.call(this, event) },
-  retryPromotionRead(event) { return promotionPage.retryPromotionRead.call(this, event) },
-  editPromotion(event) { return promotionPage.editPromotion.call(this, event) },
-  switchPromotion(event) { return promotionPage.switchPromotion.call(this, event) },
-  promotionPoster(event) { return promotionPage.promotionPoster.call(this, event) },
-  savePromotion(event) { return promotionPage.savePromotion.call(this, event) },
   data: {
-    promotionVisible: false, promotionBusy: false, promotionDraft: null, posterProduct: null, posterStationName: '',
     ...initialModuleData(),
     loading: true,
     loadError: '',
-    tab: 'all',          // all=全部目录 | selected=已选用 | mine=我的商品
+    tab: 'selected',
     keyword: '',
+    brandFilter: '', brands: ['全部品牌'], brandIndex: 0,
+    showProductFilters: false, activeProductFilters: [],
     category: 0,         // 0=全部
     quick: '',           // ''=不限 | offShelf 未上架 | lowStock 低库存 | ticket 已开水票
     categoryNames: CATEGORY_NAMES,
     list: [],
     viewList: [], reportableProducts: [],
+    directoryFilters: {}, directoryKeyword: '', directory: directoryState([], {}, ''), directoryFiltersOpen: false,
     stationId: null,
 
     // 本站设置弹窗
     productInactive: false,
     showSetting: false, showInventory: false, stationImageEditable: false, stationImageOverridden: false, platformImageObjectName: '', platformImageUrl: '', editOriginalImageObjectName: '', restorePlatformImage: false,
-    productEditorSection: 'details', productScrollTarget: '',
+    quickPrice: null, quickPriceSaving: false, posterProduct: null, posterStationName: '', posterLoading: false,
+    productEditorSection: 'details', productEditorScrollTop: 0,
+    showAdvancedSales: false,
+    firstListing: false,
+    firstListingStockSaved: false,
+    firstListingNotice: '',
     setting: {},
     pkgRows: [],         // 水票档位（快捷定义）：{id,qty,price,onShelf,deleted}
     pkgLoading: false, pkgError: '', pkgReady: false, pkgProductId: null, pkgValidationError: '',
@@ -199,13 +271,17 @@ Page({
 
     // 预设图选择面板（平台统一图库）：站长不必自己拍照，直接从平台图里挑
     showPresetPicker: false,
-    presetImages: [],      // [{ key, path }] 由后端下发
+    archivePhoto: null,
+    presetImages: [],      // 平台额外下发的图片
+    presetGroups: GROUPS, presetGroup: GROUPS[0], visiblePresetImages: [], presetTemplateMode: false,
     presetLoading: false, presetError: '', presetReady: false,
 
     // 库存流水
     showRecords: false,
     records: [],
     recordsLoading: false, recordsError: '', recordsReady: false,
+    stockOverview: [], cardMenuId:null, stockPreviewError:"", stockUnitCost:"", lastStockUpdatedId:null, recordGroups:[], recordType:"", recordSince:"", recordUntil:"",
+    recordTypes:[{key:"",label:"全部"},{key:"INBOUND",label:"入库"},{key:"CONSUME",label:"订单出库"},{key:"ADJUST",label:"盘点"},{key:"loss",label:"报损"}],
     recordsLimit: 50,       // 「加载更多」按 50 递增（后端上限 1000）
     recordsProductId: null, // 按商品过滤
     recordsFilterName: '',
@@ -215,13 +291,14 @@ Page({
     submissions: [],
     waterTemplates: WATER_PRODUCT_TEMPLATES,
     showWaterTemplates: false,
+    productChoice: choiceState([]),
     templateImage: TEMPLATE_IMAGE,
-    imageNotice: IMAGE_NOTICE, brokenImages: {},
+    imageNotice: IMAGE_NOTICE, brokenImages: {}, catalogDisplaySources: {},
     editTemplateId: '',
     productSetupRequiredTasks: [],
     productSetupOptionalTask: null,
     productSetupRequiredPending: null,
-    productSetupGuideExpanded: true,
+    productSetupGuideExpanded: false,
     productSetupDoneExpanded: false
   },
 
@@ -256,17 +333,35 @@ Page({
       if (typeof wx.pageScrollTo === 'function') wx.pageScrollTo({ selector: '#setup-products', duration: 180 })
     }
     if (key === 'ticketPackage' && !task.done) {
-      this.setData({ tab: 'selected', quick: 'ticket', keyword: '', category: 0 }, () => {
+      this.setData({ tab: 'selected', quick: 'ticket', keyword: '', category: 0, brandFilter: '', brandIndex: 0 }, () => {
         this.applyFilter()
         scrollToProducts()
       })
       return
     }
-    scrollToProducts()
+    this.setData({ tab: 'all', quick: '', keyword: '', category: 0, brandFilter: '', brandIndex: 0 }, () => {
+      this.applyFilter()
+      scrollToProducts()
+    })
+  },
+
+  onLoad(query = {}) {
+    const id = productIdOf(query.stockProductId), station = productIdOf(query.stationId)
+    if (['lowStock','outStock'].includes(query.stockFilter)) this.setData({tab:'selected',quick:query.stockFilter})
+    const posterId = productIdOf(query.posterProductId)
+    if (posterId && query.groupId && station === Number((getApp().globalData.userInfo || {}).stationId)) {
+      this._groupPoster = { id: posterId, groupId: query.groupId, session: productSession() }
+    }
+    if (id && station && station === Number((getApp().globalData.userInfo || {}).stationId)) {
+      const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+      const previous = pages[pages.length - 2]
+      const source = previous && ['pages/order/detail', 'pages/order/complete'].includes(previous.route) ? previous : null
+      this._orderStockTarget = { id, session: productSession(), source, orderId: source && source.data.orderId }
+    }
   },
 
   onShow() {
-    this.syncPromotionSession()
+    appearance.show(this, { darkNavColor: '#17202e' })
     this._productHidden = false
     const visibleSession = productSession()
     if (this._productPageSession && !sameProductSession(this._productPageSession)) {
@@ -282,15 +377,19 @@ Page({
       this._closedProductEditor = null
       this._closedInventoryDraft = null
       this._inventoryDrafts = new Map()
+      this._quickPriceOwner = null
+      this._choiceRows = []
+      this._directoryTemplates = []
       this.setData({ list: [], viewList: [], reportableProducts: [], warningsInline: [], showRecords:false, records:[], showSubmissions:false, submissions:[], loadError: '', loading: true, showSetting: false, showEdit: false, showInventory: false, setting: {}, editForm: {}, pkgRows: [],
-        pkgReady: false, productSaveError: '', inboundRecovery: null, inboundError: '', inboundBusy: false, stockOperationBusy: false, stockConfirmPending: false, inventoryDraftAvailable: false, inventoryDraftName: '', stockInput: '', stockCostInput: '', stockMode: 'in', productEditorResume: false })
+        pkgReady: false, productSaveError: '', inboundRecovery: null, inboundError: '', inboundBusy: false, stockOperationBusy: false, stockConfirmPending: false, inventoryDraftAvailable: false, inventoryDraftName: '', stockInput: '', stockCostInput: '', stockMode: 'in', productEditorResume: false,
+        quickPrice: null, posterProduct: null, posterStationName: '', posterLoading: false, firstListing: false, firstListingStockSaved: false, firstListingNotice: '', showWaterTemplates: false, productChoice: choiceState([]), brandFilter: '', brandIndex: 0,
+        directoryFilters: {}, directoryKeyword: '', directory: directoryState([], {}, ''), directoryFiltersOpen: false, archivePhoto: null })
     }
     this._productPageSession = visibleSession
     this.captureProductEditorWindow()
     if (!this._productResizeHandler && typeof wx.onWindowResize === 'function') {
       this._productResizeHandler = event => {
         this.layoutProductEditor(event && event.size && event.size.windowHeight)
-        if (this.data.showEdit) setTimeout(() => this.measureProductEditorSections(), 0)
       }
       wx.onWindowResize(this._productResizeHandler)
     }
@@ -312,7 +411,7 @@ Page({
   },
 
   onUnload() {
-    this.hidePromotion()
+    appearance.hide(this)
     if (this._pkgReturnCancel) this._pkgReturnCancel()
     this._productDestroyed = true
     this._catalogReadSeq = (this._catalogReadSeq || 0) + 1
@@ -322,13 +421,14 @@ Page({
   },
 
   onHide() {
-    this.hidePromotion()
+    appearance.hide(this)
     this._productHidden = true
+    if (this.data.posterLoading) this.onClosePromotionPoster()
     if (this._pkgReturnCancel) this._pkgReturnCancel()
     if (this._inboundFlight && this._inboundFlight.cancelConfirmation) this._inboundFlight.cancelConfirmation()
   },
 
-  productWriteLocked() { return !!(this._promotionFlight || this.data.promotionBusy || this._productSaveFlight || this._inboundFlight || this._stockOperationFlight || this.data.saving || this.data.inboundBusy || this.data.stockOperationBusy) },
+  productWriteLocked() { return !!(this._productSaveFlight || this._inboundFlight || this._stockOperationFlight || this.data.quickPriceSaving || this.data.saving || this.data.inboundBusy || this.data.stockOperationBusy) },
 
   productSaveProof(kind, targetId) {
     return { kind, targetId, session: (kind === 'setting' ? this._productSettingOwner : kind === 'edit' ? this._productEditOwner : null) || productSession(),
@@ -443,7 +543,8 @@ Page({
     const consumed = Math.max(0, baseline - currentHeight), bottom = Math.max(0, keyboard - consumed)
     // Reserve a full-width 56px dismissal area above the custom editor, including with the keyboard open.
     const height = Math.max(0, Math.floor(currentHeight - bottom - 56))
-    this.setData({ productEditSheetStyle: 'height:' + height + 'px;max-height:' + height + 'px;bottom:' + bottom + 'px;' })
+    this.setData({ productEditSheetStyle: 'height:' + height + 'px;max-height:' + height + 'px;bottom:' + bottom + 'px;',
+      quickPriceSheetStyle: 'max-height:' + height + 'px;bottom:' + bottom + 'px;' })
   },
 
   onProductKeyboardHeightChange(e) {
@@ -472,11 +573,25 @@ Page({
 
   async loadWaterTemplateImages() {
     const seq = this._templateImagesSeq = (this._templateImagesSeq || 0) + 1
+    const owner = productSession()
     try {
       const res = await getPresetImages()
       if (!res || res.code !== 0 || !Array.isArray(res.data)) return
-      if (seq !== this._templateImagesSeq) return
-      this.setData({ waterTemplates: templatesWithImages(res.data), presetImages: res.data, presetReady: true })
+      if (seq !== this._templateImagesSeq || !sameProductSession(owner) || this._productDestroyed || this._productHidden) return
+      this.setData({ waterTemplates: templatesWithImages(res.data), presetImages: res.data, presetReady: true, presetError: '' }, () => {
+        if (this.data.tab === 'all') this.refreshDirectory()
+        if (this.data.showWaterTemplates) this.refreshProductChoices()
+        const poster = this._groupPoster
+        if (poster && current()) {
+          this._groupPoster = null
+          if (sameProductSession(poster.session)) {
+            const product = list.find(row => Number(row.id) === poster.id && row.promotionGroupId === poster.groupId && row.enabled === 1)
+            if (product) this.onCardPromotionPoster({ currentTarget: { dataset: { id: product.id, groupId: poster.groupId } } })
+            else wx.showToast({ title: '本款的活动已变动，请重新选择', icon: 'none' })
+          }
+        }
+        if (this.data.showPresetPicker) this.refreshPresetGallery()
+      })
     } catch (_) {
       // 图片不可用不阻断建档；中性示意图有明确提示，不替换正在编辑的照片。
     }
@@ -489,23 +604,47 @@ Page({
   onDisplayImageError(e) {
     const src = e.currentTarget.dataset.src
     if (!src) return
-    this.setData({ brokenImages: { ...this.data.brokenImages, [src]: true } })
+    const resolved = this.data.catalogDisplaySources[src]
+    const displayed = e.currentTarget.dataset.displaySrc
+    if (resolved && displayed !== resolved) return // stale error after switching to the fallback
+    if (!resolved && isBundledCatalogPhoto(src)) {
+      this._catalogPhotoPending ||= new Set()
+      if (this._catalogPhotoPending.has(src)) return
+      this._catalogPhotoPending.add(src)
+      return materializeCatalogPhoto(src).then(local => {
+        this._catalogPhotoPending.delete(src)
+        this.setData({ catalogDisplaySources: { ...this.data.catalogDisplaySources, [src]: local } })
+      }, () => {
+        this._catalogPhotoPending.delete(src)
+        this.markDisplayImageBroken(src)
+      })
+    }
+    this.markDisplayImageBroken(src)
+  },
+
+  markDisplayImageBroken(src) {
+    this.setData({ brokenImages: { ...this.data.brokenImages, [src]: true } }, () => {
+      if (this.data.tab === 'all' && this.data.directory.visible.some(item => item.thumbUrl === src)) this.refreshDirectory()
+      if (this.data.showWaterTemplates && this.data.productChoice.item?.imageUrl === src) this.refreshProductChoices()
+      if (this.data.showPresetPicker && this.data.visiblePresetImages.some(item => item.path === src)) this.refreshPresetGallery()
+    })
     if (src === this.data.productImagePreviewUrl || src === this.data.editForm.imageUrl) {
       console.warn('[product-image-preview]', { diagnosticCode: 'IMAGE_PREVIEW_UNAVAILABLE', confirmedObjectKey: !!this.data.editForm.imageObjectName })
     }
   },
 
-  async loadData() {
+  async loadData({ catalog } = {}) {
     const owner = productSession(), seq = this._catalogReadSeq = (this._catalogReadSeq || 0) + 1
     const current = () => seq === this._catalogReadSeq && sameProductSession(owner) && !this._productDestroyed && !this._productHidden && getApp().canAccessStationBusiness()
     if (!current()) return
     this.refreshModuleSetup()
     this.setData({ loading: true, loadError: '' })
     try {
-      const res = await getCatalog()
+      const res = catalog || await getCatalog()
       if (!current()) return
       if (!res || res.code !== 0 || !Array.isArray(res.data)) throw new Error((res && res.message) || '商品资料未核实，请重试')
       const raw = res.data || []
+      this._promoInventory = { actor: groupEntry.merchant(), rows: raw, at: Date.now() }
       // 上报状态：一次拉取，按商品挂到列表行上（站长最关心"我上报的那个品处理没处理"）
       let submissionsByProduct = {}
       try {
@@ -528,22 +667,51 @@ Page({
         submissionsByProduct = {}
       }
       if (!current()) return
+      const groupUnits = promotionGroupCounts(raw, () => 0, true)
       const list = raw.map(i => ({
         ...i,
         // 后端下发文案优先；仅当后端没给才兜底，避免"商品 #12"这种半成品展示
         displayName: i.name || ('商品 #' + i.id),
+        firstListing: firstListingOf(i),
         categoryLabel: i.categoryText || '',
         refPriceText: this.money(i.price),
         refDepositText: this.money(i.deposit),
         hasRefDeposit: Number(i.deposit) > 0,
         effectivePriceText: this.money(i.effectivePrice),
+        regularPriceText: this.money(regularPriceOf(i)),
+        bundleLabels: (i.promotionTiers || []).map(t => {
+          const ticket = i.promotionGroupId && Number(i.category) === 1
+          const unit = ticket ? '张' : itemUnit(i)
+          const group = groupUnits.get(i.promotionGroupId)
+          return (i.promotionGroupId ? '混款满 ' : '满 ') + t.minQty + ' ' + (ticket ? '张' : group ? group.unit : unit) + '，每' + unit + ' ¥' + this.money(t.unitPrice)
+        }),
         effectiveDepositText: this.money(i.effectiveDeposit),
         stockText: i.selected ? (stockQuantity(i.quantity) === null ? '待核实' : String(stockQuantity(i.quantity))) : '—',
+        availableText: stockQuantity(i.availableQty) === null ? '待核实' : String(i.availableQty),
+        stockView: stockView(i),
         priceDiffText: this.priceDiffText(i),
-        lowStock: i.status !== 0 && i.status !== 2 && i.selected && i.enabled === 1 && stockQuantity(i.quantity) !== null && stockQuantity(i.quantity) < 20,
+        lowStock: i.status !== 0 && i.status !== 2 && i.selected && i.enabled === 1 && stockQuantity(i.quantity) !== null && stockQuantity(i.quantity) < STOCK_ALERT_LEVEL,
         submission: submissionsByProduct[i.id] || null
       }))
-      this.setData({ list, reportableProducts: list.filter(i => Number(i.ownerStationId) === Number((getApp().globalData.userInfo || {}).stationId) && i.status !== 0 && i.status !== 2) }, () => this.applyFilter())
+      const brands = ['全部品牌', ...new Set(list.map(item => String(item.brand || '').trim()).filter(Boolean).sort())]
+      const brandIndex = Math.max(0, brands.indexOf(this.data.brandFilter))
+      this.setData({ list, brands, brandIndex, brandFilter: brandIndex ? brands[brandIndex] : '',
+        reportableProducts: list.filter(i => Number(i.ownerStationId) === Number((getApp().globalData.userInfo || {}).stationId) && i.status !== 0 && i.status !== 2) }, () => {
+        this.applyFilter()
+        const target = this._orderStockTarget
+        if (target && current()) {
+          this._orderStockTarget = null
+          if (sameProductSession(target.session)) {
+            const item = list.find(row => Number(row.id) === target.id && (row.selected || Number(row.ownerStationId) === Number(this.data.stationId)))
+            if (item) {
+              this.onOpenInventory({ currentTarget: { dataset: { item } } })
+              if (this.data.showInventory && Number(this.data.setting.id) === target.id) this._stockSource = target
+            }
+            else wx.showToast({ title: '本站未找到这个规格', icon: 'none' })
+          }
+        }
+        if (this.data.showWaterTemplates) this.refreshProductChoices()
+      })
     } catch (err) {
       if (!current()) return
       // 2026-10-22：读取失败不等于本站无商品，保留明确失败状态与重试入口。
@@ -576,14 +744,17 @@ Page({
 
   /** 分段 + 关键字 + 分类 + 快捷筛选（前端过滤：一个站的目录量级很小） */
   applyFilter() {
-    const { list, tab, keyword, category, quick } = this.data
+    const { list, tab, keyword, category, quick, brandFilter } = this.data
+    if (tab === 'all') this.refreshDirectory()
     const kw = (keyword || '').trim().toLowerCase()
     const viewList = list.filter(i => {
       if (tab === 'selected' && (!i.selected || i.status === 0 || i.status === 2)) return false
       if (tab === 'mine' && !i.ownerStationId) return false
+      if (brandFilter && String(i.brand || '').trim() !== brandFilter) return false
       if (category && i.category !== category) return false
       if (quick === 'offShelf' && !(i.selected && i.status !== 0 && i.status !== 2 && i.enabled !== 1)) return false
-      if (quick === 'lowStock' && !i.lowStock) return false
+      if (quick === 'onShelf' && !(listed(i) && i.enabled === 1)) return false
+      if (['lowStock','outStock'].includes(quick) && !(listed(i) && i.enabled === 1 && band(i) === quick)) return false
       if (quick === 'ticket' && !(i.selected && i.ticketEnabled === 1)) return false
       if (quick === 'priceOverridden' && !i.salePrice) return false
       if (kw) {
@@ -592,7 +763,132 @@ Page({
       }
       return true
     })
-    this.setData({ viewList })
+    // These are extra criteria; the selected segment and its deliberately shared search are independent.
+    const categoryLabel = CATEGORY_OPTIONS.find(item => item.value === category)
+    const activeProductFilters = [
+      kw && '搜索：' + keyword.trim(),
+      brandFilter && '品牌：' + brandFilter,
+      categoryLabel && '分类：' + categoryLabel.name,
+      QUICK_FILTER_LABELS[quick],
+      tab === 'mine' && '自定义'
+    ].filter(Boolean)
+    const counts={onShelf:0,lowStock:0,outStock:0,offShelf:0}
+    for(const row of list){
+      if(!listed(row)||tab==='mine'&&!row.ownerStationId)continue
+      if(row.enabled!==1){counts.offShelf++;continue}
+      counts.onShelf++;const key=band(row);if(key==='lowStock'||key==='outStock')counts[key]++
+    }
+    this.setData({viewList,activeProductFilters,cardMenuId:null,stockOverview:Object.keys(counts).map(key=>({key,count:counts[key],label:QUICK_FILTER_LABELS[key]}))})
+  },
+
+  onClearProductFilters() {
+    this.setData({ keyword: '', category: 0, quick: '', brandFilter: '', brandIndex: 0, ...(this.data.tab === 'mine' ? { tab: 'selected' } : {}) }, () => this.applyFilter())
+  },
+
+  refreshDirectory() {
+    const { list, presetImages, directoryFilters, directoryKeyword } = this.data
+    this._directoryTemplates = publishedTemplates(presetImages)
+    const rows = directoryChoices(list, this._directoryTemplates)
+    const directory = directoryState(rows, directoryFilters, directoryKeyword)
+    this.setData({ directory })
+  },
+
+  onBrowseDirectory() {
+    if (this.data.loading || this.data.loadError || !getApp().canAccessStationBusiness()) return
+    this._directoryReturnTab = this.data.tab
+    this.setData({ tab: 'all', directoryKeyword: '', directoryFilters: {}, directoryFiltersOpen: false },
+      () => {
+        this.refreshDirectory()
+        if (typeof wx.pageScrollTo === 'function') wx.pageScrollTo({ scrollTop: 0, duration: 0 })
+      })
+  },
+
+  onCloseDirectory() {
+    this.setData({ tab: this._directoryReturnTab === 'mine' ? 'mine' : 'selected' }, () => {
+      this.applyFilter()
+      if (typeof wx.pageScrollTo === 'function') wx.pageScrollTo({ scrollTop: 0, duration: 0 })
+    })
+  },
+
+  onDirectoryBrandFilter(e) {
+    const { value } = e.currentTarget.dataset
+    if (!this.data.directory.brands.some(brand => brand.value === value)) return
+    this.setData({ directoryFilters: { ...this.data.directoryFilters, brand: value } }, () => this.refreshDirectory())
+  },
+
+  onToggleDirectoryFilters() {
+    this.setData({ directoryFiltersOpen: !this.data.directoryFiltersOpen })
+  },
+
+  onDirectoryFilter(e) {
+    const { field, value } = e.currentTarget.dataset
+    const { facets, groups } = this.data.directory
+    if (field === 'packaging' ? !groups.some(group => group.value === value)
+      : !facets.some(facet => facet.key === field && facet.values.includes(value))) return
+    this.setData({ directoryFilters: { ...this.data.directoryFilters,
+      [field]: field !== 'packaging' && this.data.directoryFilters[field] === value ? '' : value } }, () => this.refreshDirectory())
+  },
+
+  onClearDirectoryFilters() {
+    this.setData({ directoryFilters: {}, directoryKeyword: '' }, () => this.refreshDirectory())
+  },
+
+  onDirectorySearch(e) {
+    this.setData({ directoryKeyword: e.detail.value }, () => this.refreshDirectory())
+  },
+
+  onOpenDirectoryItem(e) {
+    const item = this.data.directory.visible.find(row => row.key === e.currentTarget.dataset.key)
+    if (!item || item.referenceOnly || (item.productId && !this.data.list.some(row => row.id === item.productId && row.selected))) {
+      return this.onViewDirectoryPhoto(e)
+    }
+    return this.onUseDirectoryItem(e)
+  },
+
+  onViewDirectoryPhoto(e) {
+    const item = this.data.directory.visible.find(row => row.key === e.currentTarget.dataset.key)
+    if (!item) {
+      wx.showToast({ title: '资料已更新，请重新选择', icon: 'none' })
+      return
+    }
+    const template = this._directoryTemplates?.find(row => row.id === item.photoKey)
+    const photos = [...(item.imageUrl ? [{ url: item.imageUrl, label: '商品照片' }] : []),
+      ...(template?.photos || []).filter(photo => photo.url !== item.imageUrl && isProductPhoto(photo.url, this.data.brokenImages))]
+    const note = [...new Set([item.imageNotice, template?.archiveNote].filter(Boolean))].join('\n')
+    const description = item.description && !note.includes(item.description) ? item.description : ''
+    this.setData({ archivePhoto: { name: item.label, spec: item.spec, note: [description, note].filter(Boolean).join('\n'), photos, index: 0 } })
+  },
+
+  onUseDirectoryItem(e) {
+    if (this.productWriteLocked() || this.data.loading || this.data.loadError || !getApp().canAccessStationBusiness()) return
+    const item = this.data.directory.visible.find(row => row.key === e.currentTarget.dataset.key)
+    if (!item || item.referenceOnly) return
+    if (!isProductPhoto(item.imageUrl)) return
+    if (item.productId) {
+      const product = this.data.list.find(row => row.id === item.productId && row.status === 1)
+      if (product) return this.onOpenSetting({ currentTarget: { dataset: { item: product, id: product.id, recommendedPrice: item.recommendedPrice } } })
+      return
+    }
+    const template = this._directoryTemplates.find(row => row.id === item.templateId)
+    if (template) {
+      const spec = (template.specOptions || []).includes(item.spec) ? item.spec : template.spec
+      this.openWaterTemplateDraft({ ...template, spec })
+    }
+  },
+
+  onProductCardMore(e) {
+    const id = Number(e.currentTarget.dataset.id)
+    const row = this.data.viewList.find(item => Number(item.id) === id)
+    if (!row || (!row.selected && !row.ownerStationId)) return
+    this.setData({ cardMenuId: this.data.cardMenuId === row.id ? null : row.id })
+  },
+
+  onCloseProductCardMore() { this.setData({ cardMenuId: null }) },
+
+  onProductSourceFilter(e) {
+    const tab = e.currentTarget.dataset.tab
+    if (tab === this.data.tab || (tab !== 'selected' && tab !== 'mine')) return
+    this.setData({ tab }, () => this.applyFilter())
   },
 
   onQuickFilter(e) {
@@ -602,8 +898,15 @@ Page({
   },
 
   onTabChange(e) {
-    this.setData({ tab: e.currentTarget.dataset.tab }, () => this.applyFilter())
+    this.setData({ tab: e.currentTarget.dataset.tab, quick: '', category: 0, brandFilter: '', brandIndex: 0 }, () => this.applyFilter())
   },
+
+  onBrandFilter(e) {
+    const brandIndex = Number(e.detail.value)
+    this.setData({ brandIndex, brandFilter: brandIndex ? this.data.brands[brandIndex] : '' }, () => this.applyFilter())
+  },
+
+  onToggleProductFilters() { this.setData({ showProductFilters: !this.data.showProductFilters }) },
 
   onKeywordInput(e) {
     this.setData({ keyword: e.detail.value }, () => this.applyFilter())
@@ -615,37 +918,249 @@ Page({
 
   /* ==================== 选用 / 本站设置 ==================== */
 
-  async onSelectProduct(e, openSetting = false) {
+  async onSelectProduct(e, openSetting = true) {
     const id = Number(e.currentTarget.dataset.id)
+    const owner = productSession()
+    if (!Number.isSafeInteger(id) || id <= 0 || this.productWriteLocked() || !getApp().canAccessStationBusiness()) return
+    this.setData({ saving: true })
+    let selected
     try {
-      const res = await selectCatalogProduct(id, { enabled: 0 })
+      const res = await selectCatalogProduct(id, {})
+      if (!sameProductSession(owner) || this._productDestroyed) return
       this.toastWarnings(res)
-      wx.showToast({ title: '已加入本站，请设置库存与价格', icon: 'none', duration: 2000 })
       await this.loadData()
-      if (openSetting) {
-        const item = this.data.list.find(row => row.id === id && row.selected)
-        if (item) this.onOpenSetting({ currentTarget: { dataset: { item } } })
+      if (sameProductSession(owner) && !this._productHidden && !this.data.loadError) {
+        const confirmed = this.data.list.find(row => Number(row.id) === id && row.selected)
+        if (openSetting) selected = confirmed
+        if (!confirmed) wx.showToast({ title: '选用结果尚未确认，请重新读取商品', icon: 'none' })
+        else if (!openSetting) wx.showToast({ title: '商品已加入本站', icon: 'none' })
       }
     } catch (err) {
-      wx.showToast({ title: err.message || '选用失败', icon: 'none' })
+      if (sameProductSession(owner) && !this._productDestroyed) wx.showToast({ title: err.message || '选用失败', icon: 'none' })
+    } finally {
+      if (!this._productDestroyed) this.setData({ saving: false })
     }
+    if (selected) this.onOpenSetting({ currentTarget: { dataset: { item: selected, recommendedPrice: e.currentTarget.dataset.recommendedPrice } } })
   },
 
   // 2026-10-25：选用后统一进入一个编辑面板；公共资料限制逐字段说明，不能写回公共模板。
   onOpenSetting(e) {
     if (this.productWriteLocked()) return
+    if (this.data.cardMenuId != null) this.onCloseProductCardMore()
     const item = e.currentTarget.dataset.item
     if (!item) return
     const stationId = (getApp().globalData.userInfo || {}).stationId
     if (item.ownerStationId && Number(item.ownerStationId) !== Number(stationId)) {
       wx.showToast({ title: '只能编辑本站商品', icon: 'none' }); return
     }
-    if (!item.selected) return this.onSelectProduct(e)
+    if (!item.selected) return this.onSelectProduct(e, true)
     return this.openEdit(e, !item.ownerStationId)
+  },
+
+  onOpenQuickPrice(e) {
+    if (this.productWriteLocked() || this.data.loading || this.data.loadError) return
+    if (this.data.cardMenuId != null) this.onCloseProductCardMore()
+    const item = this.data.list.find(row => Number(row.id) === Number(e.currentTarget.dataset.id))
+    const app = getApp(), user = app.globalData.userInfo || {}
+    if (!app.canAccessStationBusiness() || !['STATION_MANAGER', 'manager', 'MANAGER'].includes(user.role)
+      || !item || !item.selected || item.status !== 1 || item.ownerStationId && Number(item.ownerStationId) !== Number(user.stationId)) return
+    if (firstListingOf(item)) return this.openEdit({ currentTarget: { dataset: { item } } }, true)
+    this._quickPriceOwner = productSession()
+    this.captureProductEditorWindow(true)
+    const quickPrice = quickPriceDraft(item, this.money)
+    quickPrice.offShelf = Number(item.enabled) !== 1
+    quickPrice.canStartGroup = !!groupEntry.merchant() && groupEntry.canPrefill(item, Number(item.category), user.stationId)
+    this.setData({ quickPrice },()=>this.updatePricePreview())
+    this.loadRecentSkuCost(item.id, this._quickPriceOwner, 'price')
+  },
+
+  async loadRecentSkuCost(id, owner, target, epoch) {
+    const key = target === 'price' ? 'quickPrice' : 'setting'
+    const current=()=>sameProductSession(owner)&&!this._productDestroyed&&!this._productHidden&&Number(this.data[key]?.id)===Number(id)&&(target==='price'?this._quickPriceOwner===owner:this.data.showInventory&&this._productSettingEpoch===epoch)
+    try {
+      const res=await getInventoryRecords(20,id)
+      if(!current()||!res||res.code!==0||!Array.isArray(res.data))return
+      const last=res.data.find(r=>r.type==='INBOUND'&&Number(r.productId)===Number(id)&&stockQuantity(r.delta)>0)
+      const amount=last&&exactNumber(last.costAmount), qty=last&&stockQuantity(last.delta)
+      if(amount==null||amount<0||!qty)return
+      const unitCost=amount/qty
+      this.setData({[key+'.recentUnitCost']:unitCost,[key+'.recentCostText']:unitCost.toFixed(2)},()=>{if(target==='price'&&current())this.updatePricePreview()})
+    } catch (_) { /* Cost is optional. Never substitute zero for an unavailable cost. */ }
+  },
+  updatePricePreview(){
+    const d=this.data.quickPrice;if(!d)return
+    const proposed=validRetailAmount(d.value)?Number(d.value):blankNumber(d.value)&&validRetailAmount(d.regular)?Number(d.regular):null
+    const comparable=proposed!==null&&Number.isFinite(d.recentUnitCost), margin=comparable?proposed-d.recentUnitCost:null
+    this.setData({'quickPrice.previewPrice':proposed===null?'':proposed.toFixed(2),'quickPrice.marginPer':comparable?margin.toFixed(2):'', 'quickPrice.marginPct':comparable?(margin/proposed*100).toFixed(1):'', 'quickPrice.belowCost':comparable&&margin<0})
+  },
+  onQuickPriceInput(e) {
+    const draft = this.data.quickPrice
+    if (draft && !this.productWriteLocked() && !this.data.posterLoading && draft.checkValue === null) {
+      const field = 'value'
+      this.setData({ ['quickPrice.' + field]: e.detail.value, 'quickPrice.error': '',
+        'quickPrice.dirty': quickPriceEdited({ ...draft, [field]: e.detail.value }) },()=>this.updatePricePreview())
+    }
+  },
+
+  onQuickPromotionSwitch(e) {
+    const draft = this.data.quickPrice
+    if (draft && draft.promoAvailable && !this.productWriteLocked() && !this.data.posterLoading && draft.checkValue === null) {
+      const active = e.detail.value === true
+      this.setData({ 'quickPrice.promoActive': active, 'quickPrice.error': '', 'quickPrice.dirty': quickPriceEdited({ ...draft, promoActive: active }) })
+    }
+  },
+
+  onQuickLegacyEnd(e) {
+    const draft = this.data.quickPrice
+    if (!draft || !draft.legacy || this.productWriteLocked() || this.data.posterLoading || draft.checkValue !== null) return
+    const endLegacy = e.detail.value === true
+    this.setData({ 'quickPrice.endLegacy': endLegacy, 'quickPrice.error': '', 'quickPrice.dirty': quickPriceEdited({ ...draft, endLegacy }) })
+  },
+
+  onQuickTierEdit(e) {
+    const draft = this.data.quickPrice
+    if (!draft || !draft.promoAvailable || !draft.promoActive || this.productWriteLocked() || this.data.posterLoading || draft.checkValue !== null) return
+    const { field, action, index } = e.currentTarget.dataset
+    const tiers = draft.tiers.slice()
+    if (action === 'add') tiers.push({ key: tiers[tiers.length - 1].key + 1, minQty: '', unitPrice: '' })
+    else if (action === 'remove' && tiers.length > 1 && tiers[index]) tiers.splice(index, 1)
+    else if (tiers[index] && (field === 'minQty' || field === 'unitPrice')) tiers[index] = { ...tiers[index], [field]: e.detail.value }
+    else return
+    this.setData({ 'quickPrice.tiers': tiers, 'quickPrice.error': '', 'quickPrice.dirty': quickPriceEdited({ ...draft, tiers }) })
+  },
+
+  onQuickTicketTiers() {
+    const draft = this.data.quickPrice
+    if (!draft || Number(draft.category) !== 1 || draft.dirty || draft.checkValue !== null || this.productWriteLocked() || this.data.posterLoading || !sameProductSession(this._quickPriceOwner)) return
+    const row = this.data.list.find(item => item.id === draft.id)
+    if (!row) return
+    this.closeQuickPrice()
+    this.openEdit({ currentTarget: { dataset: { item: row } } }, !row.ownerStationId)
+    this.setData({ showAdvancedSales: true, productEditorSection: 'pricing', productEditorAnchor: 'editor-ticket-toggle' })
+  },
+
+  onCardPromotionPoster(e) {
+    if (this.data.quickPrice) return
+    this.onOpenQuickPrice(e)
+    if (!this.data.quickPrice) return
+    this.setData({ 'quickPrice.posterOnly': true, 'quickPrice.posterGroupId': e.currentTarget.dataset.groupId || '' })
+    return this.onOpenPromotionPoster()
+  },
+
+  onQuickPricePosterTap() {
+    if (!this.data.quickPrice) return
+    return this.data.quickPrice.dirty ? this.onSaveQuickPrice(true) : this.onOpenPromotionPoster()
+  },
+
+  async onOpenPromotionPoster(savedCatalog) {
+    const draft = this.data.quickPrice, owner = this._quickPriceOwner
+    if (!draft || !draft.canMakePoster || draft.checkValue !== null || this.productWriteLocked() || this.data.posterLoading
+      || this._productHidden || this._productDestroyed || !sameProductSession(owner) || !getApp().canAccessStationBusiness()) return
+    const requested = this._posterRead = {}, stationId = getApp().globalData.userInfo.stationId
+    const current = () => this._posterRead === requested && !this._productHidden && !this._productDestroyed &&
+      this._quickPriceOwner === owner && sameProductSession(owner) && getApp().canAccessStationBusiness()
+    this.setData({ posterLoading: true, 'quickPrice.error': '' })
+    try {
+      const [catalog, station] = await Promise.all([savedCatalog || getCatalog(), getMyStation()])
+      if (!current()) return
+      const row = catalog && catalog.code === 0 && Array.isArray(catalog.data) &&
+        catalog.data.find(i => Number(i.id) === Number(draft.id) && i.selected && i.status === 1)
+      if (!row || (row.ownerStationId && Number(row.ownerStationId) !== Number(stationId)) || !(exactNumber(row.effectivePrice) > 0)) {
+        throw Error('请核对本站已选用商品并已定价，再做海报。')
+      }
+      if (draft.posterGroupId && row.promotionGroupId !== draft.posterGroupId) throw Error('本款的活动已变动，请返回活动列表。')
+      if (!station || station.code !== 0 || !station.data || Number(station.data.id) !== Number(stationId) || !String(station.data.name || '').trim()) {
+        throw Error('水站名称暂未读到，请重试。')
+      }
+      let product = row
+      if (row.promotionGroupId && Number(row.enabled) !== 1) throw Error('请先上架这款商品，再做活动海报。')
+      if (row.promotionGroupId) {
+        const peers = catalog.data.filter(p => p.promotionGroupId === row.promotionGroupId && p.selected &&
+          Number(p.enabled) === 1 && Number(p.status) === 1 && Number(p.id) !== Number(row.id))
+        const group = promotionGroupCounts(catalog.data, () => 0, true).get(row.promotionGroupId)
+        product = { ...row, promotionGroupUnit: group && group.unit || '件', groupPeerNames: peers.map(p => [p.name, p.spec].filter(Boolean).join(' ')) }
+      } else if (Number(row.category) === 1 && Number(row.enabled) === 1) {
+        const response = await get(PKG + '?stationId=' + stationId + '&productId=' + row.id)
+        if (!current()) return
+        if (!response || response.code !== 0 || !Array.isArray(response.data)) throw Error('水票档位未读到，请重试。')
+        product = { ...row, ticketOffers: response.data.filter(t => Number.isSafeInteger(Number(t.qty)) && Number(t.qty) > 1 && validRetailAmount(t.price)) }
+      }
+      this.setData({ posterProduct: product, posterStationName: station.data.name })
+    } catch (error) {
+      if (current()) this.setData({ 'quickPrice.error': error.message || '海报资料暂未读到，请重试。' })
+    } finally {
+      if (current()) this.setData({ posterLoading: false })
+    }
+  },
+
+  onClosePromotionPoster() {
+    this._posterRead = null
+    if (this.data.quickPrice && this.data.quickPrice.posterOnly) {
+      this._quickPriceOwner = null
+      this.setData({ quickPrice: null })
+    }
+    this.setData({ posterProduct: null, posterStationName: '', posterLoading: false })
+  },
+
+  closeQuickPrice() {
+    this.onClosePromotionPoster()
+    this._quickPriceOwner = null
+    this._productKeyboardHeight = 0
+    if (typeof wx.hideKeyboard === 'function') wx.hideKeyboard()
+    this.setData({ quickPrice: null })
+  },
+
+  async onSaveQuickPrice(requestPoster) {
+    const draft = this.data.quickPrice, owner = this._quickPriceOwner
+    if (!draft || this.productWriteLocked() || this.data.posterLoading || !owner || !sameProductSession(owner) || !getApp().canAccessStationBusiness()) return
+    let change
+    try { change = draft.checkValue || quickPriceChange(draft) } catch (error) {
+      this.setData({ 'quickPrice.error': error.message })
+      return
+    }
+    const current = () => this._quickPriceOwner === owner && sameProductSession(owner) && !this._productDestroyed
+    const openAfterSave = requestPoster === true || draft.posterAfterCheck === true
+    let response, posterCatalog
+    this.setData({ quickPriceSaving: true, 'quickPrice.error': '' })
+    try {
+      if (draft.checkValue === null) response = await updateCatalogSetting(draft.id, change)
+      if (!current()) return
+      const result = await getCatalog()
+      if (!current()) return
+      const saved = result && result.code === 0 && Array.isArray(result.data)
+        && result.data.find(row => Number(row.id) === Number(draft.id) && row.selected)
+      if (!saved) throw Object.assign(Error('暂未查到最新售价，请再核对一次。'), { malformedResponse: true })
+      if (!savedPriceMatches(saved, change)) {
+        this.setData({ quickPrice: { ...quickPriceDraft(saved, this.money), error: '当前售价与刚才保存的设置不同，请按最新价格核对。' } })
+        this.loadData({ catalog: result })
+        return
+      }
+      if (response) this.toastWarnings(response)
+      if (openAfterSave && !this._productHidden) {
+        posterCatalog = result
+        this.setData({ quickPrice: quickPriceDraft(saved, this.money) })
+        if (typeof wx.hideKeyboard === 'function') wx.hideKeyboard()
+      } else this.closeQuickPrice()
+      this.loadData({ catalog: result })
+      if (!openAfterSave && !this._productHidden && !this.data.warningsInline.length) wx.showToast({ title: '售价已更新', icon: 'success' })
+    } catch (error) {
+      if (!current()) return
+      const uncertain = draft.checkValue !== null || !!response || saveOutcomeUnknown(error)
+      this.setData({ 'quickPrice.checkValue': uncertain ? change : null, 'quickPrice.posterAfterCheck': uncertain && openAfterSave,
+        'quickPrice.error': uncertain ? '售价保存结果待核对。点「核对售价」查看最新价格。' : error.message || '售价未能保存，请重试。' })
+    } finally {
+      if (!this._productDestroyed) {
+        this.setData({ quickPriceSaving: false })
+        if (this._quickPriceClosedDuringSave === owner && sameProductSession(owner)) this.loadData()
+        this._quickPriceClosedDuringSave = null
+      }
+    }
+    if (posterCatalog && current()) await this.onOpenPromotionPoster(posterCatalog)
   },
 
   onOpenInventory(e) {
     if (this.productWriteLocked()) return
+    if (this.data.cardMenuId != null) this.onCloseProductCardMore()
     const item = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.item
     if (!item || !item.id) return
     const app = getApp(), stationId = (app.globalData.userInfo || {}).stationId
@@ -674,25 +1189,27 @@ Page({
       showEdit: false, showSetting: false, showInventory: true, productEditorResume: false,
       productInactive: item.status === 0 || item.status === 2,
       setting: { id: item.id, name: item.displayName || item.name, category: item.category || 1,
-        quantity: stockQuantity(item.quantity), ownerStationId: item.ownerStationId,
+        quantity: stockQuantity(item.quantity), ownerStationId: item.ownerStationId, stockView: stockView(item),
         pricingConfirmed: item.pricingConfirmed === 1, effectivePriceText: item.effectivePriceText, effectiveDepositText: item.effectiveDepositText,
         salePrice: item.salePrice == null ? '' : String(item.salePrice),
         depositPrice: item.depositPrice == null ? '' : String(item.depositPrice),
         enabled: item.enabled === 1, priorityDisplay: item.priorityDisplay === 1,
         ticketEnabled: item.ticketEnabled === 1, ticketPrice: item.ticketPrice == null ? '' : String(item.ticketPrice),
         refPriceText: item.refPriceText, refDepositText: item.refDepositText, hasRefDeposit: Number(item.deposit) > 0 },
-      stockMode: resume ? resume.stockMode : 'in', stockInput: resume ? resume.stockInput : '',
+      stockMode: resume ? resume.stockMode : e.currentTarget.dataset.mode === 'check' ? 'check' : 'in', stockInput: resume ? resume.stockInput : '',
       stockCostInput: resume ? resume.stockCostInput : '',
       stockAfterText: '', stockConfirmPending: false, inboundError: '', inboundRecovery: null,
-      inventoryDraftAvailable: false, inventoryDraftName: '', productScrollTarget: ''
+      inventoryDraftAvailable: false, inventoryDraftName: ''
     }, () => this.refreshStockPreview())
     try { this.syncInboundRecovery() } catch (_) { /* 原入库仍按原编号恢复，不改用当前输入。 */ }
     this.layoutProductEditor()
+    this.loadRecentSkuCost(item.id, owner, 'stock', this._productSettingEpoch)
     if (resume) this._closedInventoryDraft = null
   },
 
   closeInventory() {
     if (!this.data.showInventory) return
+    this._stockSource = null
     const item = (this.data.list || []).find(row => Number(row.id) === Number(this.data.setting.id))
     const hasDraft = String(this.data.stockInput || '').trim() !== '' || String(this.data.stockCostInput == null ? '' : this.data.stockCostInput).trim() !== '' || this.data.stockMode !== 'in'
     if (hasDraft && item) {
@@ -716,17 +1233,35 @@ Page({
 
   onProductInventoryBeforeLeave() { this.closeInventory() },
 
+  onProductPanelAfterLeave() {
+    const target = this._stockReturnAfterClose
+    this._stockReturnAfterClose = null
+    if (!target || !sameProductSession(target.session) || this._productHidden || this._productDestroyed) return
+    const pages = getCurrentPages()
+    if (pages[pages.length - 1] === this && pages[pages.length - 2] === target.source
+      && String(target.source.data.orderId) === String(target.orderId)) wx.navigateBack({ delta: 1 })
+  },
+
   // One native host routes Back/overlay to its currently visible task, including native
   // Back during a write (which retains the original operation proof in the close handler).
   onProductPanelBeforeLeave() {
-    if (this.data.showRecords) this.closeRecords()
+    if (this.data.archivePhoto) this.closeArchivePhotos()
+    else if (this.data.showPresetPicker) this.closePresetPicker()
+    else if (this.data.quickPrice) {
+      if (this.data.quickPriceSaving) this._quickPriceClosedDuringSave = this._quickPriceOwner
+      this.closeQuickPrice()
+    }
+    else if (this.data.showRecords) this.closeRecords()
     else if (this.data.showInventory) this.onProductInventoryBeforeLeave()
     else this.onProductEditorBeforeLeave()
   },
 
   closeProductPanel() {
+    if (this.data.archivePhoto) return this.closeArchivePhotos()
     if (this.productWriteLocked()) return
-    if (this.data.showRecords) this.closeRecords()
+    if (this.data.showPresetPicker) this.closePresetPicker()
+    else if (this.data.quickPrice) this.closeQuickPrice()
+    else if (this.data.showRecords) this.closeRecords()
     else if (this.data.showInventory) this.closeInventory()
     else this.closeEdit()
   },
@@ -762,6 +1297,7 @@ Page({
   },
   onRestoreProduct(e) {
     if (this.productWriteLocked()) return
+    if (this.data.cardMenuId != null) this.onCloseProductCardMore()
     const item=e.currentTarget.dataset.item, owner=productSession()
     if (!item || ![0,2].includes(item.status) || Number(item.ownerStationId)!==Number((getApp().globalData.userInfo||{}).stationId)) return
     showBusinessModal({title:'恢复本站商品',content:'恢复后仍为未上架；库存和历史记录保留。请核对商品资料后再决定上架。',confirmText:'恢复',confirmColor:'#1264D6',success:async r=>{
@@ -792,6 +1328,7 @@ Page({
 
   onRequestRemoveProduct(e) {
     if (this.productWriteLocked()) return
+    if (this.data.cardMenuId != null) this.onCloseProductCardMore()
     const item = e.currentTarget.dataset.item
     const stationId = (getApp().globalData.userInfo || {}).stationId
     if (!item || !item.selected || item.ownerStationId && [0,2].includes(item.status) || item.ownerStationId && Number(item.ownerStationId) !== Number(stationId)) return
@@ -918,6 +1455,47 @@ Page({
     this.setData({ pkgRows: rows, pkgValidationError: '' })
   },
 
+  onOpenGroupPromotions(e) {
+    const draft = this.data.quickPrice, actor = groupEntry.merchant()
+    if (!actor || this._groupNavPending || this._productDestroyed || this._productHidden || this.productWriteLocked() || this.data.posterLoading) return
+    const { id, source } = e.currentTarget.dataset
+    if (source !== 'price' && (draft || id)) return
+    let token = '', groupId = ''
+    if (source === 'price') {
+      if (!draft || draft.dirty || draft.checkValue !== null || !sameProductSession(this._quickPriceOwner)) return
+      const row = this.data.list.find(p => groupEntry.sameId(p.id, draft.id))
+      if (!row || !groupEntry.belongs(row, actor.station) || !groupEntry.validCategory(Number(row.category)) ||
+          Number(row.category) !== Number(draft.category)) return
+      if (id) {
+        if (!groupEntry.sameId(id, draft.groupId) || !groupEntry.sameId(id, row.promotionGroupId)) return
+        groupId = draft.groupId
+      } else {
+        token = groupEntry.offerEntry(actor, row, Number(draft.category))
+        if (!token) return
+      }
+    }
+    // 2026-11-20: an ungrouped SKU used to land in a general list and lose its identity. The
+    // destination consumes this one-shot intent only after verifying today's station and eligibility.
+    const catalogToken = !draft && !this.data.loadError ? groupEntry.offerCatalog(actor, this._promoInventory) : ''
+    const url = '/pages/station-mgmt/promotion-groups/index' + (groupId ? '?groupId=' + encodeURIComponent(groupId) :
+      token ? '?entry=' + encodeURIComponent(token) : catalogToken ? '?catalog=' + encodeURIComponent(catalogToken) : '')
+    this._groupNavPending = true
+    this.setData({ groupNavPending: true })
+    wx.navigateTo({ url,
+      success: () => { if (draft && this.data.quickPrice === draft && groupEntry.sameMerchant(actor, groupEntry.merchant())) this.closeQuickPrice() },
+      fail: () => {
+        if (token) groupEntry.releaseEntry(token)
+        if (catalogToken) groupEntry.releaseCatalog(catalogToken)
+        if (groupEntry.sameMerchant(actor, groupEntry.merchant())) {
+          wx.showToast({ title: '混款促销未打开，请重试', icon: 'none' })
+        }
+      },
+      complete: () => {
+        this._groupNavPending = false
+        if (!this._productDestroyed) this.setData({ groupNavPending: false })
+      } })
+  },
+
   onOpenTicketPackages() {
     // 2026-10-06：从商品设置进入曾丢失当前商品，必须沿用这一份设置上下文。
     const id = this.data.setting && this.data.setting.id
@@ -988,6 +1566,13 @@ Page({
     this.setData({ stockInput: e.detail.value }, () => this.refreshStockPreview())
   },
 
+  onStockAddQuantity(e) {
+    const step=Number(e.currentTarget.dataset.step), {setting,stockInput}=this.data;
+    if(!this.data.showInventory||this.data.stockMode!=='in'||this.data.inboundRecovery||this.data.stockConfirmPending||this.productWriteLocked()||![10,20,50,100].includes(step))return
+    const prev=blankNumber(stockInput)?0:stockQuantity(stockInput), current=stockQuantity(setting.quantity)
+    if(prev===null||current===null||prev+step+current>2147483647)return
+    this.setData({stockInput:String(prev+step)},()=>this.refreshStockPreview())
+  },
   inventoryOperationProof() {
     return { session: this._productSettingOwner || productSession(), epoch: this._productSettingEpoch || 0,
       productId: Number(this.data.setting && this.data.setting.id) }
@@ -1009,6 +1594,11 @@ Page({
 
   /** 实时算出"提交后库存会变成几"，让站长在点按钮之前就看到结果 */
   refreshStockPreview() {
+    const {stockMode,stockInput,stockCostInput,setting}=this.data
+    const n=stockQuantity(stockInput), total=exactNumber(stockCostInput), reserved=setting.stockView?.reserved
+    const tooLow=stockMode==='check' && n!==null && Number.isSafeInteger(reserved) && n<reserved
+    const tooHigh=n!==null && (stockMode==='in' ? n+(stockQuantity(setting.quantity)||0) : n)>2147483647
+    this.setData({stockPreviewError:tooLow?'实盘数量低于已知的订单预留，请改用短缺 / 报损。':tooHigh?'数量超出允许范围。':'', stockUnitCost:stockMode==='in'&&n>0&&total!==null&&total>=0?(total/n).toFixed(2):''})
     if (this.data.stockMode === 'in' && this.data.inboundRecovery) {
       const intent = this.data.inboundRecovery
       this.setData({ stockAfterText: '继续原入库 ' + intent.quantity + ' 件；不会使用当前输入' })
@@ -1024,7 +1614,10 @@ Page({
     if (!Number.isSafeInteger(after)) { this.setData({ stockAfterText: '' }); return }
     const delta = after - current
     const label = this.data.stockMode === 'in' ? '入库后 ' : this.data.stockMode === 'loss' ? '报损登记后 ' : '盘点校正后 '
-    this.setData({ stockAfterNumber: after, stockDeltaText: (delta > 0 ? '+' : '') + delta + ' 件', stockAfterText: label + after + ' 件（' + (delta < 0 ? '少 ' + (-delta) : delta > 0 ? '多 ' + delta : '无变化') + (delta === 0 ? '' : ' 件') + '）' })
+    // 图条共用同一尺度，仅比较本次录入前后的实物库存；预留量不在目录快照中。
+    const scale = Math.max(current, after, 1)
+    this.setData({ stockBeforePercent: Math.round(current / scale * 100), stockAfterPercent: Math.round(after / scale * 100),
+      stockAfterNumber: after, stockDeltaText: (delta > 0 ? '+' : '') + delta + ' 件', stockAfterText: label + after + ' 件（' + (delta < 0 ? '少 ' + (-delta) : delta > 0 ? '多 ' + delta : '无变化') + (delta === 0 ? '' : ' 件') + '）' })
   },
 
   /** 一个按钮走两种模式：入库直接提交，盘点先确认再提交 */
@@ -1046,6 +1639,8 @@ Page({
       wx.showToast({ title: stockMode === 'in' ? '请输入入库数量' : '请输入实际数量', icon: 'none' })
       return
     }
+    const reserved=setting.stockView?.reserved
+    if((stockMode==='in'?qty+setting.quantity:qty)>2147483647 || stockMode==='check'&&Number.isSafeInteger(reserved)&&qty<reserved){this.refreshStockPreview();return}
     if (stockMode === 'in') {
       return this.doInbound(qty)
     }
@@ -1105,7 +1700,7 @@ Page({
   },
 
   /** 入库：在现有库存上加（写 INBOUND 流水） */
-  onStockCostInput(e) { if (!this.productWriteLocked() && !this.data.inboundRecovery) this.setData({ stockCostInput: e.detail.value }) },
+  onStockCostInput(e) { if (!this.productWriteLocked() && !this.data.inboundRecovery) this.setData({ stockCostInput: e.detail.value },()=>{if(this.data.showInventory)this.refreshStockPreview()}) },
 
   inboundActor() {
     const app = getApp(), g = app.globalData || {}, u = g.userInfo || {}
@@ -1128,17 +1723,80 @@ Page({
 
   onContinueOriginalInbound() { if (this.data.showInventory) return this.doInbound() },
 
-  async doInbound(qty) {
+  async readFirstListingRow(id, current) {
+    const catalog = await getCatalog()
+    if (!current()) throw saveScopeError()
+    const row = catalog && catalog.code === 0 && Array.isArray(catalog.data)
+      && catalog.data.find(item => Number(item.id) === Number(id))
+    if (!row || !row.selected || row.ownerStationId || row.status !== 1 || stockQuantity(row.quantity) === null)
+      throw Error('当前商品或实物库存暂未核实，请返回目录重新读取。')
+    return row
+  },
+
+  async onRefreshInitialStock() {
+    if (!this.data.showEdit || !this.data.firstListing || this.productWriteLocked()) return
+    const proof = this.productSaveProof('setting', this.data.setting.id), route = firstListingRoute()
+    const current = () => this.productSaveCurrent(proof) && this.data.showEdit && !this._productSettingClosed && route === firstListingRoute()
+    if (!current()) return
+    const flight = this._inboundFlight = {}
+    this.setData({ inboundBusy: true, inboundError: '' })
+    try {
+      const row = await this.readFirstListingRow(proof.targetId, current)
+      if (!firstListingOf(row)) throw Error('商品设置已有变化，请重新读取目录。')
+      this.setData({ 'setting.quantity': stockQuantity(row.quantity) })
+      this.syncInboundRecovery()
+    } catch (err) {
+      if (current()) this.setData({ inboundError: err.message || '库存暂未核实，请重试。' })
+    } finally {
+      if (this._inboundFlight === flight) {
+        this._inboundFlight = null
+        if (!this._productDestroyed) this.setData({ inboundBusy: false })
+      }
+    }
+  },
+
+  onInitialStockInput(e) {
+    if (this.data.showEdit && this.data.firstListing && !this.productWriteLocked() && !this.data.inboundRecovery)
+      this.setData({ stockInput: e.detail.value, inboundError: '' })
+  },
+
+  onRecordInitialStock() {
+    if (!this.data.showEdit || !this.data.showSetting || !this.data.firstListing || this.productWriteLocked()) return
+    const input = String(this.data.stockInput == null ? '' : this.data.stockInput).trim()
+    let original
+    try { original = this.syncInboundRecovery() } catch (_) { return }
+    if (!original && !(/^[1-9]\d{0,9}$/.test(input) && Number(input) <= 2147483647)) {
+      this.setData({ inboundError: '请按实物填写大于 0 的整数。' })
+      return
+    }
+    return this.doInbound(original ? undefined : Number(input), true)
+  },
+
+  async doInbound(qty, firstListing = false) {
     if (this.productWriteLocked() || this._productSettingClosed || this._productHidden || this._productDestroyed) return
     const s = productCopy(this.data.setting || {}), session = this._productSettingOwner || productSession(), epoch = this._productSettingEpoch || 0
+    const route = firstListing ? firstListingRoute() : null
     const current = () => sameProductSession(session) && getApp().canAccessStationBusiness() && !this._productHidden && !this._productDestroyed
       && epoch === (this._productSettingEpoch || 0) && Number(this.data.setting.id) === Number(s.id) && this.data.stockMode === 'in'
+      && (!firstListing || this.data.showEdit && this.data.showSetting && this.data.firstListing
+        && !this._productSettingClosed && route === firstListingRoute())
     const flight = this._inboundFlight = {}
     this.setData({ inboundBusy: true, inboundError: '' })
     let intent, applied = false
     try {
       if (!current()) return
       const actor = this.inboundActor(), original = inboundIntent.read(actor, s.id)
+      if (firstListing) {
+        const row = await this.readFirstListingRow(s.id, current)
+        if (!firstListingOf(row)) throw Error('商品设置已有变化，请返回目录重新核对。')
+        const actual = stockQuantity(row.quantity)
+        this.setData({ 'setting.quantity': actual })
+        if (!original && actual > 0) {
+          this.setData({ firstListingNotice: '已有实物库存，不需要重复登记。', stockInput: '', stockCostInput: '' })
+          return
+        }
+        if (!original && this.data.firstListingStockSaved) throw Error('原入库已登记，当前库存变化请到「补货 / 盘点」核对。')
+      }
       intent = original || inboundIntent.prepare(actor, [{ productId: Number(s.id), quantity: qty, ...(String(this.data.stockCostInput == null ? '' : this.data.stockCostInput).trim() === '' ? {} : { costAmount: String(this.data.stockCostInput).trim() }) }])
       this.syncInboundRecovery()
       if (original) {
@@ -1157,18 +1815,38 @@ Page({
       if (!current()) return
       if (!inboundIntent.acceptsReceipt(intent, result)) throw Object.assign(Error('入库结果暂未查到，请继续原入库，勿重复登记'), { malformedResponse: true })
       applied = true
+      if (firstListing) {
+        // Keep the same request ID until we have both its receipt and a fresh quantity.
+        // Reopening after an interruption reuses the existing inventory recovery record.
+        const row = await this.readFirstListingRow(s.id, current)
+        const actual = stockQuantity(row.quantity)
+        this.setData({ 'setting.quantity': actual, firstListingStockSaved: true,
+          firstListingNotice: '原入库已确认。' })
+        if (!firstListingOf(row)) throw Error('商品设置已有变化，请返回目录核对。')
+        if (!(actual > 0)) throw Error('当前无实物库存，请先在「补货 / 盘点」核对。')
+      }
       inboundIntent.clear(intent)
       if (this._inventoryDrafts) this._inventoryDrafts.delete(productSession().key + ':' + Number(s.id))
       this._closedInventoryDraft = null
       this.syncInboundRecovery()
+      if (firstListing) {
+        this.setData({ stockInput: '', stockCostInput: '', inboundError: '',
+          firstListingNotice: '已登记 ' + intent.items[0].quantity + ' 件，商品仍未上架。' })
+        return
+      }
       this.setData({ stockInput: '', stockCostInput: '', stockAfterText: '', 'setting.quantity': null })
       await this.loadData()
       if (!current()) return
       const item = !this.data.loadError && this.data.list.find(row => Number(row.id) === Number(s.id))
       const actual = item && exactNumber(item.quantity)
-      if (Number.isSafeInteger(actual) && actual >= 0) this.setData({ 'setting.quantity': actual })
+      if (Number.isSafeInteger(actual) && actual >= 0) this.setData({ 'setting.quantity': actual, 'setting.stockView': stockView(item), lastStockUpdatedId:Number(s.id) })
       else this.setData({ inboundError: '原入库已确认，当前库存尚未重新读取，请重新加载商品核对。' })
       wx.showToast({ title: '原入库 ' + intent.items[0].quantity + ' 件已确认', icon: 'success' })
+      const target = this._stockSource
+      if (target && target.source && target.orderId && target.id === Number(s.id) && this.data.showInventory) {
+        this._stockReturnAfterClose = target
+        this.closeInventory()
+      } else if (Number.isSafeInteger(actual) && actual >= 0 && this.data.showInventory) this.closeInventory()
     } catch (err) {
       if (current()) {
         try { this.syncInboundRecovery() } catch (_) { /* 保留读取失败的阻断提示。 */ }
@@ -1227,10 +1905,21 @@ Page({
     if (this.data.productInactive) return
     const s = productCopy(this.data.setting || {})
     if (!s.id || this.productWriteLocked() || this._productSettingClosed) return
-    if (s.ticketEnabled && (this.data.pkgLoading || this.data.pkgError)) { wx.showToast({ title: '请先读取原水票档位', icon: 'none' }); return }
+    const firstListing = this.data.firstListing === true
+    const initialBlock = text => this.setData({ productSaveError: text })
+    if (firstListing) {
+      if (!s.enabled) return initialBlock('请先打开「上架商城」。')
+      if (!validRetailAmount(s.salePrice)) return initialBlock('请填写大于 0 的日常售价，最多两位小数。')
+      try {
+        if (this.syncInboundRecovery()) return initialBlock('请先核对原入库，再保存上架。')
+      } catch (_) { return initialBlock('原入库记录暂未核实，请先核对库存。') }
+      if (!(stockQuantity(s.quantity) > 0)) return initialBlock('请先登记实物库存，再保存上架。')
+    }
+    const editTickets = s.category === 1 && s.ticketEnabled
+    if (editTickets && (this.data.pkgLoading || this.data.pkgError)) { wx.showToast({ title: '请先读取原水票档位', icon: 'none' }); return }
     const rows = productCopy(this.data.pkgRows || [])
-    if (s.ticketEnabled) s.ticketPrice = retailCompatibilityPrice(rows, s.ticketPrice)
-    if (s.ticketEnabled) {
+    if (editTickets) s.ticketPrice = retailCompatibilityPrice(rows, s.ticketPrice)
+    if (editTickets) {
       const packageError = ticketPackageValidationError(rows)
       if (packageError) { this.setData({ pkgValidationError: packageError }); wx.showToast({ title: packageError, icon: 'none' }); return }
     }
@@ -1247,6 +1936,12 @@ Page({
       }
     }
     if (s.imageObjectName != null) payload.imageObjectName = s.imageObjectName
+    if (s.templateText) {
+      for (const [field, key] of [['name', 'stationProductName'], ['spec', 'stationProductSpec']]) {
+        const next = String(this.data.editForm[field] || '').trim()
+        if (next !== s.originalText[field]) payload[key] = next === s.templateText[field] ? '' : next
+      }
+    }
 
     // 空字符串不传（= 保持原值）；填了数字才传，0 会被后端解释为"清除覆盖"
     if (!blankNumber(s.salePrice)) payload.salePrice = exactNumber(s.salePrice)
@@ -1261,19 +1956,47 @@ Page({
     if (!this.productSaveCurrent(proof)) { wx.showToast({ title: '身份或商品已变化，请重新进入', icon: 'none' }); return }
     const flight = this._productSaveFlight = {}
     this.setData({ saving: true, productSaveError: '' })
+    let listingWriteStarted = false
+    const route = firstListing ? firstListingRoute() : null
+    const listingCurrent = () => this.productSaveCurrent(proof) && !this._productSettingClosed && route === firstListingRoute()
     try {
+      if (firstListing) {
+        const row = await this.readFirstListingRow(s.id, listingCurrent)
+        if (!firstListingOf(row)) throw Error('商品设置已有变化，请返回目录重新核对。')
+        const actual = stockQuantity(row.quantity)
+        if (inboundIntent.read(this.inboundActor(), s.id) || !(actual > 0)) {
+          throw Error('当前实物库存尚未确认，请关闭后重新读取商品。')
+        }
+      }
+      listingWriteStarted = firstListing
       const res = await updateCatalogSetting(s.id, payload)
-      if (!this.productSaveCurrent(proof)) throw saveScopeError()
+      const stillCurrent = () => firstListing ? listingCurrent() : this.productSaveCurrent(proof)
+      if (!stillCurrent()) throw saveScopeError()
       if (payload.imageObjectName != null && (!res || !res.data || res.data.stationImageSaved !== true
           || res.data.stationImageRef !== payload.imageObjectName.trim())) {
         throw new Error('本站设置可能已保存，图片保存尚未确认，请重新读取商品核对')
       }
+      if (payload.stationProductName != null || payload.stationProductSpec != null) {
+        const check = await getCatalog()
+        if (!this.productSaveCurrent(proof)) throw saveScopeError()
+        const saved = check && check.code === 0 && Array.isArray(check.data) && check.data.find(i => Number(i.id) === Number(s.id) && i.selected)
+        if (!saved || !saved.platformName || (payload.stationProductName != null && saved.name !== (payload.stationProductName || saved.platformName)) ||
+          (payload.stationProductSpec != null && (saved.spec || '') !== (payload.stationProductSpec || saved.platformSpec || ''))) {
+          throw Error('本站商品资料尚未核实，请重新读取商品。')
+        }
+      }
       this.toastWarnings(res)
       // 档位跟在同一次"保存"里落库（站长不必再跑一趟水票档位页）——
       // 关掉水票开关时不动档位：档位是价目表，下架商品不该顺手把它删了。
-      if (s.ticketEnabled) await this.savePkgRows(s.id, rows, () => this.productSaveCurrent(proof))
-      if (!this.productSaveCurrent(proof)) throw saveScopeError()
-      wx.showToast({ title: this.data.warningsInline.length ? '已保存，请核对价格' : '已保存', icon: this.data.warningsInline.length ? 'none' : 'success' })
+      if (editTickets) await this.savePkgRows(s.id, rows, stillCurrent)
+      if (!stillCurrent()) throw saveScopeError()
+      if (firstListing) {
+        const row = await this.readFirstListingRow(s.id, listingCurrent)
+        if (row.enabled !== 1 || row.pricingConfirmed !== 1 || Number(row.salePrice) !== payload.salePrice)
+          throw Error('上架或售价结果尚未确认，请返回目录核对。')
+        this.setData({ firstListingNotice: '' })
+      }
+      wx.showToast({ title: this.data.warningsInline.length ? '已保存，请核对价格' : firstListing ? '商品已上架' : '已保存', icon: this.data.warningsInline.length ? 'none' : 'success' })
       this._productSettingClosed = true
       this._productEditorClosed = true
       this._closedProductEditor = null
@@ -1281,8 +2004,10 @@ Page({
       this.loadData()
     } catch (err) {
       if (this.productSaveCurrent(proof)) {
-        this.setData({ productSaveError: err.message || '保存结果尚未核实，请核对原商品配置' })
-        wx.showToast({ title: err.message || '保存失败', icon: 'none' })
+        const message = listingWriteStarted && !err.businessRejected
+          ? '上架结果待核实，请关掉面板后重新读取商品。' : err.message || '保存结果尚未核实，请核对原商品配置'
+        this.setData({ productSaveError: message })
+        wx.showToast({ title: message, icon: 'none' })
       }
     } finally {
       if (this._productSaveFlight === flight) { this._productSaveFlight = null; if (!this._productDestroyed) this.setData({ saving: false }) }
@@ -1315,15 +2040,17 @@ Page({
     await this.loadRecords()
   },
 
-  async loadRecords() {
-    const seq = this._recordsSeq = (this._recordsSeq || 0) + 1
-    this.setData({ recordsLoading: true, recordsError: '', recordsReady: false, records: [] })
+  async loadRecords({ more = false } = {}) {
+    const seq = this._recordsSeq = (this._recordsSeq || 0) + 1, owner=productSession()
+    const current=()=>seq===this._recordsSeq && sameProductSession(owner) && this.data.showRecords && !this._productHidden && !this._productDestroyed
+    this.setData({ recordsLoading: true, recordsError: '', ...(more ? {} : {recordsReady:false,records:[],recordGroups:[]}) })
     try {
-      const res = await getInventoryRecords(this.data.recordsLimit, this.data.recordsProductId)
-      if (seq !== this._recordsSeq) return
-      if (!Array.isArray(res.data)) throw new Error('流水资料未读取')
+      const limit = more ? Math.min(1000,this.data.recordsLimit+50) : this.data.recordsLimit
+      const res = await getInventoryRecords(limit, this.data.recordsProductId)
+      if (!current()) return
+      if (!res || res.code !== 0 || !Array.isArray(res.data)) throw new Error('流水资料未读取')
       const records = res.data.map(r => ({
-        ...r, typeText: inventoryTypeText(r.type, r.note),
+        ...r, typeText: r.type==='ADJUST' && String(r.note || '').startsWith('[实盘亏损]') ? '实盘报损' : inventoryTypeText(r.type, r.note),
         deltaText: (r.delta > 0 ? '+' : '') + r.delta,
         timeText: (r.createTime || '').replace('T', ' ').slice(0, 16),
         productText: r.productName || ('商品 #' + (r.productId || '')),
@@ -1335,13 +2062,13 @@ Page({
         record.direction = Number(record.delta) > 0 ? 'increase' : Number(record.delta) < 0 ? 'decrease' : 'neutral'
         record.resultText = Number.isSafeInteger(record.afterQuantity) ? '结果库存 ' + record.afterQuantity + ' 件' : '结果库存未记录'
       }
-      this.setData({ records, recordsReady: true })
+      this.setData({ records, recordsReady: true, recordsLimit:limit },()=>this.groupRecords())
     } catch (err) {
-      if (seq !== this._recordsSeq) return
+      if (!current()) return
       this.setData({ recordsError: '库存流水尚未读取，请重试' })
       wx.showToast({ title: err.message || '流水加载失败', icon: 'none' })
     } finally {
-      if (seq === this._recordsSeq) this.setData({ recordsLoading: false })
+      if (current()) this.setData({ recordsLoading: false })
     }
   },
 
@@ -1363,11 +2090,28 @@ Page({
   },
 
   onLoadMoreRecords() {
-    this.setData({ recordsLimit: this.data.recordsLimit + 50 }, () => this.loadRecords())
+    if (this.data.recordsLoading || this.data.recordsLimit >= 1000) return
+    this.loadRecords({more:true})
   },
 
+  onRecordType(e){this.setData({recordType:e.currentTarget.dataset.type},()=>this.groupRecords())},
+  onRecordDate(e){const k=e.currentTarget.dataset.field;if(['recordSince','recordUntil'].includes(k))this.setData({[k]:e.detail.value},()=>this.groupRecords())},
+  onClearRecordDates(){this.setData({recordSince:'',recordUntil:''},()=>this.groupRecords())},
+  groupRecords(){
+    const {records,recordType,recordSince,recordUntil}=this.data, groups=new Map(); const invalid=recordSince&&recordUntil&&recordSince>recordUntil
+    for(const r of records||[]){
+      const kind=r.type==='ADJUST'&&String(r.note||'').startsWith('[实盘亏损]')?'loss':r.type
+      if(invalid||recordType&&kind!==recordType)continue
+      const day=/^\d{4}-\d{2}-\d{2}/.test(r.timeText)?r.timeText.slice(0,10):''
+      if((recordSince||recordUntil)&&(!day||recordSince&&day<recordSince||recordUntil&&day>recordUntil))continue
+      const key=day||'日期待核实';if(!groups.has(key))groups.set(key,{day:key,inQty:0,outQty:0,rows:[]})
+      const g=groups.get(key), d=exactNumber(r.delta);if(d>0)g.inQty+=d;if(d<0)g.outQty-=d;g.rows.push(r)
+    }
+    this.setData({recordGroups:[...groups.values()],recordDateError:invalid?'开始日期不能晚于结束日期。':''})
+  },
   closeRecords() {
-    this.setData({ showRecords: false })
+    this._recordsSeq=(this._recordsSeq||0)+1
+    this.setData({ showRecords: false, recordsLoading:false, recordType:'', recordSince:'', recordUntil:'', recordGroups:[], recordDateError:'' })
   },
 
   /* ==================== 上报记录 ==================== */
@@ -1402,13 +2146,49 @@ Page({
   /* ==================== 自己定义商品 ==================== */
 
   onToggleWaterTemplates() {
-    if (this.data.loading || this.data.loadError) return
+    if (this.productWriteLocked() || this.data.loading || this.data.loadError) return
     const showWaterTemplates = !this.data.showWaterTemplates
     this.setData({ showWaterTemplates }, () => {
       if (showWaterTemplates && typeof wx.pageScrollTo === 'function') {
         wx.pageScrollTo({ selector: '.water-templates', duration: 200 })
       }
+      if (showWaterTemplates) this.refreshProductChoices()
     })
+  },
+
+  refreshProductChoices() {
+    const { brand, model, spec } = this.data.productChoice
+    this._choiceTemplates = publishedTemplates(this.data.presetImages)
+    this._choiceRows = catalogChoices(this.data.list, this._choiceTemplates, this.data.brokenImages)
+    this.setData({ productChoice: choiceState(this._choiceRows, brand, model, spec) })
+  },
+
+  onProductChoiceChange(e) {
+    const state = this.data.productChoice
+    const index = Number(e.detail.value)
+    const step = e.currentTarget.dataset.step
+    const rows = this._choiceRows || []
+    if (step === 'brand' && state.brands[index]) this.setData({ productChoice: choiceState(rows, index ? state.brands[index] : '') })
+    if (step === 'model' && state.models[index]) this.setData({ productChoice: choiceState(rows, state.brand, index ? state.models[index] : '') })
+    if (step === 'spec' && state.specs[index]) this.setData({ productChoice: choiceState(rows, state.brand, state.model, index ? state.specs[index] : '') })
+  },
+
+  onShowFullCatalog() {
+    this.setData({ showWaterTemplates: false, tab: 'all', keyword: this.data.productChoice.ambiguous ? this.data.productChoice.brand : '',
+      category: 0, quick: '', brandFilter: '', brandIndex: 0 }, () => this.applyFilter())
+  },
+
+  onConfirmProductChoice() {
+    const { item } = this.data.productChoice
+    if (!item || this.productWriteLocked() || this.data.loading || this.data.loadError || !getApp().canAccessStationBusiness()) return
+    if (!isProductPhoto(item.imageUrl, this.data.brokenImages)) return
+    const row = this.data.list.find(product => product.id === item.productId && product.status === 1)
+    const template = (this._choiceTemplates || []).find(candidate => candidate.id === item.templateId)
+    if (!row && !template) return
+    this.setData({ showWaterTemplates: false })
+    if (row) return this.onOpenSetting({ currentTarget: { dataset: { item: row, id: row.id } } })
+    const chosenSpec = (template.specOptions || []).includes(item.spec) ? item.spec : template.spec
+    this.openWaterTemplateDraft({ ...template, spec: chosenSpec })
   },
 
   /** 优先复用精确公共SKU；否则只填本站新商品草稿，不发创建/上传请求。 */
@@ -1442,10 +2222,12 @@ Page({
     if (this.productWriteLocked()) return
     if (this.data.saving || this.data.productImageBusy || this.data.uploading) return
     this.openAdd()
+    const recommendedPrice = validRetailAmount(template.recommendedPrice) ? String(template.recommendedPrice) : ''
     // 2026-10-21：换模板是新商品意图，独立图片草稿保留原未知记录并隔离旧选图回调。
-    this.setData({ editTemplateId: template.id, editForm: { ...this.data.editForm,
-      name: template.name, brand: template.brand, spec: template.spec,
-      category: template.category, imageObjectName: template.imageObjectName || '', imageUrl: template.imageUrl, description: template.description } })
+    this.setData({ editTemplateId: template.id, editCategoryIndex: CATEGORY_OPTIONS.findIndex(item => item.value === template.category),
+      editForm: { ...this.data.editForm,
+      name: template.name, brand: template.brand, spec: template.spec, price: recommendedPrice, recommendedPrice,
+      category: template.category, imageObjectName: template.imageObjectName || '', imageUrl: template.imageUrl, description: template.description || '' } })
     this.refreshProductImageState()
   },
 
@@ -1458,14 +2240,14 @@ Page({
     this._productEditEpoch = (this._productEditEpoch || 0) + 1
     this._productImageFailure = null
     this._productPreviewUnavailable = null
-    this._productEditorScrollTop = 0
-    this._productSectionOffsets = null
     this.captureProductEditorWindow(true)
     this._pkgSeq = (this._pkgSeq || 0) + 1
     // 每份新商品保持独立图片意图；关闭后的同页继续使用原编号。
     try { this._uploadDraftId = uploadDraft({ kind: 'product-image', id: 'new' }, true) } catch (_) { this._uploadDraftId = null }
     this.setData({
-      showEdit: true, showSetting: false, showInventory: false,
+      showEdit: true, showSetting: false, showInventory: false, showWaterTemplates: false, showPresetPicker: false,
+      productEditorSection: 'details', productEditorScrollTop: 0, productEditorAnchor: '', showAdvancedSales: false, showAddDetails: false, addFieldError: null,
+      firstListing: false, firstListingStockSaved: false, firstListingNotice: '',
       productEditorResume: false,
       productSaveError: '',
       productInactive: false, isAdd: true,
@@ -1484,7 +2266,6 @@ Page({
     this.setData({ editHelpExpanded: false })
     this.refreshProductImageState()
     try { this.syncProductCreationRecovery() } catch (_) { /* 由恢复提示阻止另建。 */ }
-    setTimeout(() => this.measureProductEditorSections(), 0)
   },
 
   openEdit(e, platform = false) {
@@ -1497,8 +2278,6 @@ Page({
     this._productEditEpoch = (this._productEditEpoch || 0) + 1
     this._productImageFailure = null
     this._productPreviewUnavailable = null
-    this._productEditorScrollTop = 0
-    this._productSectionOffsets = null
     this.captureProductEditorWindow(true)
     const item = e.currentTarget.dataset.item
     this._productSettingEpoch = (this._productSettingEpoch || 0) + 1
@@ -1506,6 +2285,9 @@ Page({
     this._productSettingOwner = this._productEditOwner
     try { this._uploadDraftId = uploadDraft({ kind: 'product-image', id: Number(item.id) }) } catch (_) { this._uploadDraftId = null }
     const idx = CATEGORY_OPTIONS.findIndex(c => c.value === item.category)
+    const catalogRecommendation = e.currentTarget.dataset.recommendedPrice
+    const recommendedPrice = platform && firstListingOf(item) && (item.salePrice == null || item.salePrice === '')
+      && validRetailAmount(catalogRecommendation) ? String(catalogRecommendation) : ''
     this.setData({
       showEdit: true,
       showInventory: false,
@@ -1515,8 +2297,9 @@ Page({
       stationImageOverridden: !!item.stationImageObjectName,
       platformImageObjectName: item.platformImageObjectName || '', platformImageUrl: item.platformImageUrl || '',
       editOriginalImageObjectName: item.imageObjectName || '', restorePlatformImage: false,
-      productEditorSection: platform ? 'pricing' : 'details',
-      productScrollTarget: platform ? 'product-section-pricing' : '',
+      productEditorSection: item.status === 0 || item.status === 2 ? 'details' : 'pricing',
+      firstListing: platform && firstListingOf(item), firstListingStockSaved: false, firstListingNotice: '',
+      productEditorScrollTop: 0, productEditorAnchor: '', showAdvancedSales: false,
       productEditorResume: false,
       productSaveError: '', pkgValidationError: '',
       productImagePreviewUrl: '',
@@ -1524,7 +2307,11 @@ Page({
       editId: item.id, pkgRows: [], pkgReady: false, pkgError: '', pkgProductId: item.id,
       editTemplateId: '',
       editCategoryIndex: idx >= 0 ? idx : 0,
-      setting: { id: item.id, name: item.displayName || item.name, category: item.category || 1,
+      setting: { id: item.id, name: item.displayName || item.name, category: item.category || 1, unit: itemUnit(item),
+        templateText: platform && item.platformName ? { name: item.platformName, spec: item.platformSpec || '' } : null,
+        originalText: { name: item.name || '', spec: item.spec || '' }, promotionActive: item.promotionActive === true,
+        promotionGroupName: item.promotionGroupName || '',
+        hasBundleTiers: !!(item.promotionTiers && item.promotionTiers.length),
         quantity: item.quantity == null ? null : item.quantity, ownerStationId: item.ownerStationId,
         pricingConfirmed: item.pricingConfirmed === 1, effectivePriceText: item.effectivePriceText, effectiveDepositText: item.effectiveDepositText,
         salePrice: item.salePrice == null ? '' : String(item.salePrice),
@@ -1538,7 +2325,8 @@ Page({
         brand: item.brand || '',
         spec: item.spec || '',
         category: item.category || 1,
-        price: platform ? (item.salePrice == null ? '' : String(item.salePrice)) : item.salePrice > 0 ? String(item.salePrice) : item.price == null ? '' : String(item.price),
+        price: platform ? (recommendedPrice || (item.salePrice == null ? '' : String(item.salePrice))) : item.salePrice > 0 ? String(item.salePrice) : item.price == null ? '' : String(item.price),
+        recommendedPrice,
         deposit: platform ? (item.depositPrice == null ? '' : String(item.depositPrice)) : item.depositPrice > 0 ? String(item.depositPrice) : item.deposit == null ? '' : String(item.deposit),
         quantity: '',
         imageObjectName: item.imageObjectName || '', imageUrl: item.imageUrl || '',
@@ -1556,7 +2344,6 @@ Page({
     this.setData({ editHelpExpanded: false })
     this.refreshProductImageState()
     try { this.syncInboundRecovery() } catch (_) { /* 原入库继续按原编号处理。 */ }
-    setTimeout(() => this.measureProductEditorSections(), 0)
   },
 
   closeEdit() {
@@ -1621,33 +2408,23 @@ Page({
 
   onProductSectionTap(e) {
     const section = e.currentTarget.dataset.section
-    if (!['details', 'pricing'].includes(section) || !this.data.showEdit) return
-    this.setData({ productEditorSection: section, productScrollTarget: '' }, () => this.setData({ productScrollTarget: 'product-section-' + section }))
+    if (!['details', 'pricing'].includes(section) || !this.data.showEdit || section === this.data.productEditorSection) return
+    this.setData({ productEditorSection: section, productEditorAnchor: '', productEditorScrollTop: 1 }, () => this.setData({ productEditorScrollTop: 0 }))
   },
 
-  measureProductEditorSections() {
-    if (!this.data.showEdit || !wx.createSelectorQuery) return
-    try {
-      const query = wx.createSelectorQuery().in(this)
-      query.select('.product-edit-body').boundingClientRect()
-      query.selectAll('.product-section-heading').boundingClientRect()
-      query.exec(result => {
-        const body = result && result[0], headings = result && result[1]
-        if (!body || !Array.isArray(headings) || headings.length < 2 || !this.data.showEdit) return
-        const top = Number(this._productEditorScrollTop || 0)
-        this._productSectionOffsets = { details: headings[0].top - body.top + top, pricing: headings[1].top - body.top + top }
-      })
-    } catch (_) { this._productSectionOffsets = null }
+  onToggleAdvancedSales() { this.setData({ showAdvancedSales: !this.data.showAdvancedSales }) },
+
+  onToggleAddDetails() {
+    if (this.data.isAdd) this.setData({ showAddDetails: !this.data.showAddDetails, productEditorAnchor: '' })
   },
 
-  onProductEditorScroll(e) {
-    const top = Number(e && e.detail && e.detail.scrollTop) || 0
-    this._productEditorScrollTop = top
-    const offsets = this._productSectionOffsets
-    if (!offsets) return
-    const section = top + 24 >= offsets.pricing ? 'pricing' : 'details'
-    if (section !== this.data.productEditorSection) this.setData({ productEditorSection: section })
+  showAddFieldError(field, message, anchor, details) {
+    this.setData({ addFieldError: { field, message }, productEditorAnchor: '', ...(details ? { showAddDetails: true } : {}) },
+      () => this.setData({ productEditorAnchor: anchor }))
   },
+
+  onProductEditorSubmit() { return this.onSaveEdit() },
+
   onRestorePlatformImage() {
     if (this.data.productInactive) return
     if (this.data.showSetting && !this.data.stationImageEditable) { wx.showToast({title:'本站图片编辑尚未就绪，请重新读取商品',icon:'none'}); return }
@@ -1664,8 +2441,9 @@ Page({
     if (!this._uploadDraftId || this._productEditOwner && !sameProductSession(this._productEditOwner)) return
     const drafts = this._productEditorDrafts || (this._productEditorDrafts = new Map())
     const snapshot = {}
-    for (const field of ['productInactive','stationImageEditable','stationImageOverridden','platformImageObjectName','platformImageUrl','editOriginalImageObjectName','restorePlatformImage','productEditorSection','productScrollTarget','showSetting','isAdd','editId','editForm','editTemplateId','editCategoryIndex','pkgRows','pkgReady','pkgError','pkgProductId','productImagePreviewUrl',
-      'setting','stockMode','stockInput','stockCostInput','stockAfterText','inboundError']) snapshot[field] = this.data[field]
+    for (const field of ['productInactive','stationImageEditable','stationImageOverridden','platformImageObjectName','platformImageUrl','editOriginalImageObjectName','restorePlatformImage','productEditorSection','productEditorScrollTop','showAdvancedSales','showAddDetails','addFieldError','showSetting','isAdd','editId','editForm','editTemplateId','editCategoryIndex','pkgRows','pkgReady','pkgError','pkgProductId','productImagePreviewUrl',
+      'setting','stockMode','stockInput','stockCostInput','stockAfterText','inboundError',
+      'firstListing','firstListingStockSaved','firstListingNotice']) snapshot[field] = this.data[field]
     snapshot._imageChoice = this._productImageChoiceSeq || 0
     snapshot._imageFailed = !!(this._productImageFailure && this._productImageFailure.draftId === this._uploadDraftId)
     snapshot._imageDiagnostic = snapshot._imageFailed ? this._productImageFailure.diagnostic : null
@@ -1704,18 +2482,28 @@ Page({
     if (this.data.productInactive) return
     if (this.productWriteLocked() || this.data.productCreationPending) return
     const field = e.currentTarget.dataset.field
-    if (this.data.showSetting && !['price', 'deposit', 'ticketPrice'].includes(field)) return
-    this.setData({ ['editForm.' + field]: e.detail.value })
+    if (this.data.showSetting && !['price', 'deposit', 'ticketPrice'].includes(field) &&
+      !(this.data.setting.templateText && ['name', 'spec'].includes(field))) return
+    this.setData({ ['editForm.' + field]: e.detail.value,
+      ...(this.data.addFieldError?.field === field ? { addFieldError: null } : {}) })
+  },
+
+  onAddCategoryTap(e) {
+    if (!this.data.isAdd) return
+    return this.onEditCategoryChange({ detail: { value: e.currentTarget.dataset.index } })
   },
 
   onEditCategoryChange(e) {
     if (this.data.productInactive) return
     if (this.productWriteLocked() || this.data.productCreationPending || this.data.showSetting) return
     const idx = Number(e.detail.value)
-    const cat = CATEGORY_OPTIONS[idx].value
-    const updates = { editCategoryIndex: idx, 'editForm.category': cat }
+    const selected = CATEGORY_OPTIONS[idx]
+    if (!selected) return
+    const cat = selected.value
+    const updates = { editCategoryIndex: idx, 'editForm.category': cat,
+      ...(this.data.addFieldError?.field === 'deposit' ? { addFieldError: null } : {}) }
     if (cat !== 1) updates['editForm.deposit'] = ''
-    if (cat === 3) {
+    if (cat !== 1 && cat !== this.data.editForm.category) {
       updates['editForm.ticketEnabled'] = false
       updates['editForm.ticketPrice'] = ''
     }
@@ -1726,6 +2514,7 @@ Page({
     if (this.data.productInactive) return
     if (this.productWriteLocked() || this.data.productCreationPending) return
     const field = e.currentTarget.dataset.field
+    if (field === 'ticketEnabled' && e.detail.value && this.data.editForm.category !== 1 && !this.data.setting.ticketEnabled) return
     this.setData({ ['editForm.' + field]: e.detail.value })
   },
 
@@ -1755,37 +2544,61 @@ Page({
     this.refreshProductImageState()
     if (this.data.productImageBusy) { wx.showToast({ title: '图片仍在处理中，请稍候再保存', icon: 'none' }); return }
     const { isAdd, editId } = this.data, editForm = productCopy(this.data.editForm || {})
-    if (editForm.ticketEnabled && (this.data.pkgLoading || this.data.pkgError)) { wx.showToast({ title: '请先读取原水票档位', icon: 'none' }); return }
+    const editTickets = editForm.category === 1 && editForm.ticketEnabled
+    if (editTickets && (this.data.pkgLoading || this.data.pkgError)) { wx.showToast({ title: '请先读取原水票档位', icon: 'none' }); return }
     if (this.data.editTemplateId) {
       const error = templateBusinessError(editForm)
-      if (error) { wx.showToast({ title: error, icon: 'none' }); return }
+      if (error) {
+        if (isAdd) {
+          const amount = value => typeof value === 'string' && /^\d+(?:\.\d{1,2})?$/.test(value.trim()) && Number(value) > 0
+          if (!String(editForm.spec || '').trim()) return this.showAddFieldError('spec', error, 'product-add-detail-fields', true)
+          if (!amount(editForm.price)) return this.showAddFieldError('price', error, 'product-add-price')
+          if (editForm.category === 1 && !amount(editForm.deposit)) return this.showAddFieldError('deposit', error, 'product-add-deposit')
+          return this.showAddFieldError('quantity', error, 'product-add-quantity')
+        }
+        if (!String(editForm.spec || '').trim()) this.onProductSectionTap({ currentTarget: { dataset: { section: 'details' } } })
+        wx.showToast({ title: error, icon: 'none' }); return
+      }
     }
     if (!editForm.name || !editForm.name.trim()) {
+      if (isAdd) return this.showAddFieldError('name', '请填写商品名称', 'product-add-name')
+      this.onProductSectionTap({ currentTarget: { dataset: { section: 'details' } } })
       wx.showToast({ title: '商品名称不能为空', icon: 'none' })
       return
     }
     const price = exactNumber(editForm.price)
     if (price === null) {
+      if (isAdd) return this.showAddFieldError('price', '请填写有效的售价', 'product-add-price')
+      this.onProductSectionTap({ currentTarget: { dataset: { section: 'pricing' } } })
       wx.showToast({ title: '请输入正确的售价', icon: 'none' })
       return
     }
     const deposit = blankNumber(editForm.deposit) ? 0 : exactNumber(editForm.deposit)
     const quantity = blankNumber(editForm.quantity) ? null : exactNumber(editForm.quantity)
-    const compatibilityPrice = editForm.ticketEnabled ? retailCompatibilityPrice(this.data.pkgRows || [], editForm.ticketPrice) : editForm.ticketPrice
+    if (isAdd && editForm.category === 1 && (deposit === null || deposit <= 0)) {
+      return this.showAddFieldError('deposit', '桶装水需要填写大于 0 的桶押金', 'product-add-deposit')
+    }
+    const compatibilityPrice = editTickets ? retailCompatibilityPrice(this.data.pkgRows || [], editForm.ticketPrice) : editForm.ticketPrice
     const ticketPrice = blankNumber(compatibilityPrice) ? null : exactNumber(compatibilityPrice)
     if (deposit === null || (editForm.ticketEnabled && !blankNumber(editForm.ticketPrice) && ticketPrice === null)) {
       wx.showToast({ title: '请输入完整的数字金额', icon: 'none' })
       return
     }
     if (!blankNumber(editForm.quantity) && (quantity === null || !Number.isSafeInteger(quantity) || quantity < 0)) {
+      if (isAdd) return this.showAddFieldError('quantity', '库存须填写非负整数', 'product-add-quantity')
       wx.showToast({ title: '库存须填写非负整数', icon: 'none' })
       return
     }
+    if (isAdd && this.data.addFieldError) this.setData({ addFieldError: null })
     const rows = productCopy(this.data.pkgRows || [])
-    if (editForm.ticketEnabled) editForm.ticketPrice = retailCompatibilityPrice(rows, editForm.ticketPrice)
-    if (editForm.ticketEnabled) {
+    if (editTickets) editForm.ticketPrice = retailCompatibilityPrice(rows, editForm.ticketPrice)
+    if (editTickets) {
       const packageError = ticketPackageValidationError(rows)
-      if (packageError) { this.setData({ pkgValidationError: packageError }); wx.showToast({ title: packageError, icon: 'none' }); return }
+      if (packageError) {
+        this.onProductSectionTap({ currentTarget: { dataset: { section: 'pricing' } } })
+        this.setData({ pkgValidationError: packageError, showAdvancedSales: true })
+        wx.showToast({ title: packageError, icon: 'none' }); return
+      }
     }
     const payload = {
       name: editForm.name.trim(),
@@ -1801,7 +2614,7 @@ Page({
       imageObjectName: editForm.imageObjectName || '',
       description: editForm.description || ''
     }
-    if (editForm.ticketEnabled && !blankNumber(editForm.ticketPrice)) {
+    if (editTickets && !blankNumber(editForm.ticketPrice)) {
       payload.ticketPrice = ticketPrice
     }
     if (isAdd && !blankNumber(editForm.quantity)) {
@@ -1824,7 +2637,7 @@ Page({
         // createMyProduct 返回的是新建商品的 id（Result<Long>）—— 拿到它才能把档位挂上去，
         // 否则「新建商品」这一步永远配不出档位，站长还得回头去水票档位页补一次
         creation = { version: 1, key: creationKey(), phase: 'create-unknown', productId: null, draftId: this._uploadDraftId || '',
-          name: payload.name, rows: editForm.ticketEnabled ? rows : [], nextRow: 0 }
+          name: payload.name, rows: editTickets ? rows : [], nextRow: 0 }
         this.writeProductCreation(creation)
         if (!this.productSaveCurrent(proof)) throw saveScopeError()
         createDispatched = true
@@ -1847,13 +2660,14 @@ Page({
         const res = await updateMyProduct(editId, payload)
         if (!this.productSaveCurrent(proof)) throw saveScopeError()
         this.toastWarnings(res)
-        if (editForm.ticketEnabled) await this.savePkgRows(editId, rows, () => this.productSaveCurrent(proof))
+        if (editTickets) await this.savePkgRows(editId, rows, () => this.productSaveCurrent(proof))
         if (!this.productSaveCurrent(proof)) throw saveScopeError()
         wx.showToast({ title: this.data.warningsInline.length ? '已保存，请核对价格' : '已保存', icon: this.data.warningsInline.length ? 'none' : 'success' })
       }
       this._productEditorClosed = true
       this._closedProductEditor = null
-      this.setData({ showEdit: false, productEditorResume: false })
+      this.setData({ showEdit: false, productEditorResume: false,
+        ...(isAdd ? { tab: 'selected', keyword: '', quick: '', category: 0, brandFilter: '', brandIndex: 0, showProductFilters: false } : {}) })
       this.loadData()
     } catch (err) {
       if (creation && !creation.productId && (!createDispatched || !saveOutcomeUnknown(err) && !err.productSaveScopeChanged)) {
@@ -1926,23 +2740,61 @@ Page({
     if (this.data.productCreationPending) return
     this.refreshProductImageState()
     if (this.data.saving || this.data.productImageBusy) return
-    this.setData({ showPresetPicker: true })
-    if (this.data.presetImages.length) return   // 已拉过就不重复请求
+    if (!this.data.showPresetPicker) {
+      this.setData({ showPresetPicker: true, presetGroup: GROUPS[0], presetTemplateMode: false })
+      this.refreshPresetGallery()
+    }
+    if (this.data.presetReady || this.data.presetLoading) return
+    const owner = productSession()
     this.setData({ presetLoading: true, presetError: '', presetReady: false })
     try {
       const res = await getPresetImages()
-      if (!Array.isArray(res.data)) throw new Error('图库资料未读取')
-      this.setData({ presetImages: res.data, presetReady: true })
-    } catch (err) {
-      this.setData({ presetError: '平台图库尚未读取，请重试；也可关闭后上传实际商品照片' })
-      wx.showToast({ title: err.message || '预设图加载失败', icon: 'none' })
+      if (!res || res.code !== 0 || !Array.isArray(res.data)) throw new Error('图库资料未读取')
+      if (!sameProductSession(owner) || this._productDestroyed) return
+      this.setData({ presetImages: res.data, presetReady: true }, () => {
+        if (this.data.tab === 'all') this.refreshDirectory()
+        if (this.data.showPresetPicker) this.refreshPresetGallery()
+      })
+    } catch (_) {
+      if (sameProductSession(owner) && !this._productDestroyed) this.setData({ presetError: '平台图片未加载' })
     } finally {
-      this.setData({ presetLoading: false })
+      if (!this._productDestroyed) this.setData({ presetLoading: false })
     }
+  },
+
+  openPhotoTemplates() {
+    if (this.productWriteLocked() || this.data.loading || this.data.loadError || !getApp().canAccessStationBusiness()) return
+    this.setData({ showPresetPicker: true, presetGroup: GROUPS[0], presetTemplateMode: true })
+    this.refreshPresetGallery()
+  },
+
+  refreshPresetGallery(group = this.data.presetGroup) {
+    const templates = publishedTemplates(this.data.presetImages)
+    const images = photoGallery(templates, this.data.presetImages, this.data.presetTemplateMode, this.data.brokenImages)
+    this.setData({ presetGroup: group, visiblePresetImages: group === GROUPS[0] ? images : images.filter(item => item.group === group) })
+  },
+
+  onPresetGroupChange(e) {
+    const group = e.currentTarget.dataset.group
+    if (GROUPS.includes(group)) this.refreshPresetGallery(group)
   },
 
   closePresetPicker() {
     this.setData({ showPresetPicker: false })
+  },
+
+  openArchivePhotos(e) {
+    const { key } = e.currentTarget.dataset
+    const item = publishedTemplates(this.data.presetImages).find(row => row.id === key)
+    if (item && item.photos?.length) this.setData({ archivePhoto: { name: item.name, note: item.archiveNote || '', photos: item.photos, index: 0 } })
+  },
+
+  onArchivePhotoChange(e) {
+    if (this.data.archivePhoto) this.setData({ 'archivePhoto.index': e.detail.current })
+  },
+
+  closeArchivePhotos() {
+    this.setData({ archivePhoto: null })
   },
 
   /**
@@ -1956,9 +2808,33 @@ Page({
     if (this.data.productCreationPending) return
     this.refreshProductImageState()
     if (this.data.saving || this.data.productImageBusy) return
-    const path = e.currentTarget.dataset.path
-    const objectName = e.currentTarget.dataset.objectName || ''
-    if (!path) return
+    const { key, path, objectName = '' } = e.currentTarget.dataset
+    if (!isProductPhoto(path, this.data.brokenImages)) return
+    if (this.data.presetTemplateMode) {
+      if (this.productWriteLocked() || !getApp().canAccessStationBusiness()) return
+      const templates = publishedTemplates(this.data.presetImages)
+      const template = templates.find(item => item.id === key)
+      if (!template) return
+      if (template.referenceOnly) return this.openArchivePhotos(e)
+      if (template.specOptions && template.specOptions.length) {
+        this._choiceTemplates = templates
+        this._choiceRows = catalogChoices(this.data.list, templates, this.data.brokenImages)
+        this.setData({ showPresetPicker: false, showWaterTemplates: true,
+          productChoice: choiceState(this._choiceRows, template.brand, template.waterType) })
+        if (typeof wx.pageScrollTo === 'function') wx.pageScrollTo({ selector: '.water-templates', duration: 200 })
+        return
+      }
+      const matches = publicTemplateMatches(template, this.data.list)
+      if (!matches.length) return this.openWaterTemplateDraft(template)
+      // 目录已有同款时回到预览。只有站长明确点“选用商品”才登记到本站。
+      this._choiceTemplates = templates
+      this._choiceRows = catalogChoices(this.data.list, templates, this.data.brokenImages)
+      const choice = this._choiceRows.find(row => row.productId === matches[0].id)
+      if (!choice) return
+      this.setData({ showPresetPicker: false, showWaterTemplates: true,
+        productChoice: choiceState(this._choiceRows, choice.brand, choice.model, choice.spec) })
+      return
+    }
     this.setData({
       'editForm.imageUrl': path,
       'editForm.imageObjectName': objectName,

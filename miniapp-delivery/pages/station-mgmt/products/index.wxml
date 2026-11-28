@@ -1,134 +1,224 @@
-<page-meta page-style="{{promotionVisible || showEdit || showSetting || showInventory || showRecords ? 'overflow: hidden;' : ''}}" />
-<view class="container">
-  <view class="product-setup-guide" wx:if="{{moduleSetupLoading || moduleSetupError || (moduleSetupReady && moduleSetupTasks.length)}}">
-    <view class="product-setup-guide-head">
-      <view class="product-setup-guide-heading"><text class="product-setup-guide-title">商品库存上线准备</text><text class="product-setup-guide-summary" wx:if="{{moduleSetupReady && !moduleSetupLoading && !moduleSetupError && productSetupRequiredPending !== null && productSetupRequiredTasks.length}}">已完成 {{productSetupRequiredTasks.length - productSetupRequiredPending}}/{{productSetupRequiredTasks.length}}</text></view>
-      <text class="product-setup-guide-toggle" wx:if="{{moduleSetupReady && !moduleSetupError}}" bindtap="onToggleProductSetupGuide">{{productSetupGuideExpanded ? '收起' : '展开'}}</text>
-    </view>
-    <view class="s-setup-track" wx:if="{{moduleSetupReady && !moduleSetupLoading && !moduleSetupError && productSetupRequiredPending !== null && productSetupRequiredTasks.length}}"><view class="s-setup-progress" style="width:{{(productSetupRequiredTasks.length - productSetupRequiredPending) * 100 / productSetupRequiredTasks.length}}%"></view></view>
-    <view wx:if="{{moduleSetupLoading}}" class="product-setup-guide-loading">正在核对商品与水票设置…</view>
-    <view wx:elif="{{moduleSetupError}}" class="product-setup-guide-error"><text>{{moduleSetupError}}</text><button size="mini" bindtap="refreshModuleSetup" class="af-action af-action--quiet"><view class="af-action__face">重新核对</view></button></view>
-    <block wx:elif="{{productSetupGuideExpanded}}">
-      <block wx:for="{{productSetupRequiredTasks}}" wx:key="key"><view class="product-setup-task" wx:if="{{!item.done}}"><view class="product-setup-task-head"><text class="b3-setup-mark">○</text><text class="product-setup-task-name">{{item.label}}</text><text class="product-setup-state is-pending">待完善</text></view><text class="product-setup-task-copy">{{item.suggestion || item.why}}</text><button data-key="{{item.key}}" bindtap="onModuleSetupTask" class="af-action af-action--quiet"><view class="af-action__face">去上架商品</view></button></view></block>
-      <view class="s-setup-done-toggle" wx:if="{{productSetupRequiredTasks.length > productSetupRequiredPending}}" bindtap="onToggleProductSetupDone">已完成 {{productSetupRequiredTasks.length - productSetupRequiredPending}} 项 · {{productSetupDoneExpanded ? '收起' : '查看'}} ›</view>
-      <block wx:if="{{productSetupDoneExpanded}}"><block wx:for="{{productSetupRequiredTasks}}" wx:key="key"><view class="s-setup-done" wx:if="{{item.done}}"><text aria-label="{{item.label + '，已完成'}}">{{item.label}} ✓</text><button data-key="{{item.key}}" bindtap="onModuleSetupTask" class="af-action af-action--quiet"><view class="af-action__face">查看</view></button></view></block></block>
-      <view class="s-setup-optional" wx:if="{{productSetupOptionalTask}}"><text>水票设置 · 选填</text><button data-key="ticketPackage" bindtap="onModuleSetupTask" class="af-action af-action--quiet"><view class="af-action__face">查看</view></button></view>
-      <button class="af-action af-action--quiet product-setup-refresh" bindtap="refreshModuleSetup"><view class="af-action__face">重新核对</view></button>
-    </block>
-  </view>
+<page-meta page-style="{{showEdit || showSetting || showInventory || showRecords || quickPrice || archivePhoto || cardMenuId ? 'overflow: hidden;' : ''}}" />
+<view class="delivery-ref approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-stock {{tab === 'all' ? 'add-directory' : 'stock-layout'}}">
   <!-- 隐私授权弹窗：本页用 wx.chooseImage 传商品图，必须渲染（原因见 components/PrivacyPopup/index.js 文件头） -->
-  <privacy-popup />
+  <privacy-popup appearance="{{appearance}}" />
   <view class="work-read-error" wx:if="{{productCreationRecovery}}">
     <text>{{productCreationRecovery.productId ? '原商品已创建，建档尚未全部完成' : '原商品创建结果待核实'}}</text>
     <text>{{productCreationRecovery.message}}</text>
     <button wx:if="{{productCreationRecovery.phase === 'packages-pending'}}" bindtap="onContinueCreatedProduct" disabled="{{saving || inboundBusy}}" class="af-action af-action--quiet b3-on-continue-created-product" hover-class="af-action--pressed"><view class="af-action__face">继续原商品档位</view></button>
     <button wx:else bindtap="onVerifyProductCreation" disabled="{{saving || inboundBusy}}" class="af-action af-action--quiet b3-on-verify-product-creation" hover-class="af-action--pressed"><view class="af-action__face">重新读取商品目录</view></button>
   </view>
-  <!-- 顶部：分段 + 搜索 + 分类筛选 -->
-  <view class="top-bar">
-    <view class="tabs">
-      <view class="af-choice b3-on-tab-change {{tab === 'all' ? 'af-choice--selected' : ''}}" bindtap="onTabChange" data-tab="all"><view class="af-choice__face">全部目录</view></view>
-      <view class="af-choice b3-on-tab-change {{tab === 'selected' ? 'af-choice--selected' : ''}}" bindtap="onTabChange" data-tab="selected"><view class="af-choice__face">已选用</view></view>
-      <view class="af-choice b3-on-tab-change {{tab === 'mine' ? 'af-choice--selected' : ''}}" bindtap="onTabChange" data-tab="mine"><view class="af-choice__face">我的商品</view></view>
-    </view>
-    <input class="search-input" placeholder="搜索名称/品牌/规格" value="{{keyword}}" bindinput="onKeywordInput" />
-    <view class="chips category-filters">
-      <view class="af-choice b3-on-category-filter {{category === 0 ? 'af-choice--selected' : ''}}" bindtap="onCategoryFilter" data-value="0"><view class="af-choice__face">全部</view></view>
-      <view class="af-choice b3-on-category-filter {{category === 1 ? 'af-choice--selected' : ''}}" bindtap="onCategoryFilter" data-value="1"><view class="af-choice__face">桶装水</view></view>
-      <view class="af-choice b3-on-category-filter {{category === 2 ? 'af-choice--selected' : ''}}" bindtap="onCategoryFilter" data-value="2"><view class="af-choice__face">瓶装水</view></view>
-      <view class="af-choice b3-on-category-filter {{category === 3 ? 'af-choice--selected' : ''}}" bindtap="onCategoryFilter" data-value="3"><view class="af-choice__face">饮水器</view></view>
-    </view>
-    <!-- 快捷筛选：一眼找到"该处理的"（未上架 / 低库存 / 已开水票 / 我改过价的） -->
-    <scroll-view class="quick-scroll" scroll-x enhanced show-scrollbar="{{false}}">
-      <view class="chips quick-filters">
-        <view class="af-choice b3-on-quick-filter {{quick === 'offShelf' ? 'af-choice--selected' : ''}}" bindtap="onQuickFilter" data-value="offShelf"><view class="af-choice__face">未上架</view></view>
-        <view class="af-choice b3-on-quick-filter {{quick === 'lowStock' ? 'af-choice--selected' : ''}}" bindtap="onQuickFilter" data-value="lowStock"><view class="af-choice__face">库存少于20</view></view>
-        <view class="af-choice b3-on-quick-filter {{quick === 'ticket' ? 'af-choice--selected' : ''}}" bindtap="onQuickFilter" data-value="ticket"><view class="af-choice__face">已开水票</view></view>
-        <view class="af-choice b3-on-quick-filter {{quick === 'priceOverridden' ? 'af-choice--selected' : ''}}" bindtap="onQuickFilter" data-value="priceOverridden"><view class="af-choice__face">我改过价</view></view>
-      </view>
-    </scroll-view>
-    <view class="hint-row">
-      <text class="hint">共 {{viewList.length}} 个商品</text>
-      <view class="hint-actions">
-        <text class="link" bindtap="onOpenSubmissions">上报记录</text>
-        <text class="link" bindtap="onOpenRecords">库存流水</text>
+  <view class="top-bar {{tab === 'all' ? '' : 'stock-list-top'}}">
+    <view class="product-list-heading" wx:if="{{tab !== 'all'}}">
+      <text class="product-heading-title">商品库存</text>
+      <view class="inventory-heading-actions">
+        <button class="af-action af-action--quiet inventory-records-button" bindtap="onOpenRecords" aria-label="库存流水">流水</button>
+        <button class="af-action af-action--primary inventory-add" bindtap="onBrowseDirectory" disabled="{{loading || !!loadError}}">＋ 添加商品</button>
       </view>
     </view>
+    <view wx:if="{{tab === 'all' && !loading && !loadError}}" class="directory-controls">
+      <view class="directory-search">
+        <view class="directory-search-lens" aria-hidden="true"></view>
+        <input class="directory-query" placeholder="搜商品、品牌或容量" value="{{directoryKeyword}}" bindinput="onDirectorySearch" aria-label="搜索商品目录" />
+        <button class="directory-filter-toggle {{directoryFiltersOpen || directory.selected.length ? 'is-open' : ''}}" bindtap="onToggleDirectoryFilters"
+          aria-label="筛选商品" aria-expanded="{{directoryFiltersOpen}}">
+          <view class="directory-filter-glyph" aria-hidden="true"><view></view><view></view><view></view></view>
+          <view class="directory-filter-dot" wx:if="{{directory.selected.length}}" aria-hidden="true"></view>
+        </button>
+      </view>
+      <view class="directory-facets" wx:if="{{directoryFiltersOpen}}">
+        <view class="directory-facet">
+          <text class="directory-facet-label">品牌</text>
+          <view class="directory-brand-strip" aria-label="按品牌筛选">
+            <button wx:for="{{directory.brands}}" wx:key="value"
+              class="directory-brand-link {{(directoryFilters.brand || '') === item.value ? 'is-selected' : ''}}"
+              data-value="{{item.value}}" bindtap="onDirectoryBrandFilter"
+              aria-pressed="{{(directoryFilters.brand || '') === item.value}}">{{item.label}}</button>
+          </view>
+        </view>
+        <view wx:for="{{directory.facets}}" wx:for-item="facet" wx:key="key" wx:if="{{facet.key !== 'brand'}}" class="directory-facet">
+          <text class="directory-facet-label">{{facet.label}}</text>
+          <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="directory-facet-scroll" aria-label="{{facet.label + '筛选选项'}}">
+            <view class="directory-facet-values">
+              <button wx:for="{{facet.values}}" wx:for-item="value" wx:key="*this"
+                class="directory-facet-chip {{directoryFilters[facet.key] === value ? 'is-selected' : ''}}" data-field="{{facet.key}}" data-value="{{value}}" bindtap="onDirectoryFilter">{{value}}</button>
+            </view>
+          </scroll-view>
+        </view>
+        <view class="directory-summary">
+          <text class="directory-result-count">{{directory.visible.length}} 款</text>
+          <button wx:if="{{directoryKeyword || directoryFilters.packaging || directory.selected.length}}" class="directory-clear" bindtap="onClearDirectoryFilters">清除筛选</button>
+          <button class="directory-filter-done" bindtap="onToggleDirectoryFilters">完成</button>
+        </view>
+      </view>
+    </view>
+    <block wx:elif="{{tab !== 'all'}}">
+      <view class="inventory-overview" wx:if="{{!loading && !loadError && stockOverview.length}}" aria-label="库存概况，点击数字筛选">
+        <button wx:for="{{stockOverview}}" wx:key="key" class="inventory-overview-cell {{item.key}} {{!item.count ? 'is-zero' : ''}} {{quick === item.key ? 'active' : ''}}" bindtap="onQuickFilter" data-value="{{item.key}}" aria-label="{{item.label + '，' + item.count + '款'}}">
+          <text class="inventory-big">{{item.count}}</text><text class="inventory-overview-label">{{item.label}}</text>
+        </button>
+      </view>
+      <view class="inventory-search-row">
+        <input class="search-input" placeholder="搜商品、品牌或规格" value="{{keyword}}" bindinput="onKeywordInput" aria-label="搜索本站商品" />
+        <button class="af-action af-action--quiet inventory-promotions-button" bindtap="onOpenGroupPromotions" hover-class="inventory-promotions-pressed" hover-start-time="0" disabled="{{groupNavPending}}" aria-label="管理混款促销">{{groupNavPending ? '打开中…' : '混款促销'}}</button>
+        <button class="af-action af-action--quiet inventory-filter-toggle" bindtap="onToggleProductFilters" aria-expanded="{{showProductFilters}}">{{showProductFilters ? '收起' : '筛选'}}</button>
+      </view>
+      <view class="inventory-filter-panel" wx:if="{{showProductFilters}}">
+        <picker range="{{brands}}" value="{{brandIndex}}" bindchange="onBrandFilter"><view class="product-choice-field">{{brands[brandIndex] || '全部品牌'}} ▾</view></picker>
+        <view class="chips category-filters" aria-label="按品类筛选">
+          <view class="af-choice b3-on-category-filter {{category === 0 ? 'af-choice--selected' : ''}}" bindtap="onCategoryFilter" data-value="0"><view class="af-choice__face">全部品类</view></view>
+          <view class="af-choice b3-on-category-filter {{category === 1 ? 'af-choice--selected' : ''}}" bindtap="onCategoryFilter" data-value="1"><view class="af-choice__face">桶装水</view></view>
+          <view class="af-choice b3-on-category-filter {{category === 2 ? 'af-choice--selected' : ''}}" bindtap="onCategoryFilter" data-value="2"><view class="af-choice__face">瓶装水</view></view>
+          <view class="af-choice b3-on-category-filter {{category === 3 ? 'af-choice--selected' : ''}}" bindtap="onCategoryFilter" data-value="3"><view class="af-choice__face">饮水器</view></view>
+        </view>
+        <view class="chips inventory-source-filters" aria-label="按来源筛选">
+          <view class="af-choice b3-on-tab-change {{tab === 'selected' ? 'af-choice--selected' : ''}}" bindtap="onProductSourceFilter" data-tab="selected"><view class="af-choice__face">本站商品</view></view>
+          <view class="af-choice b3-on-tab-change {{tab === 'mine' ? 'af-choice--selected' : ''}}" bindtap="onProductSourceFilter" data-tab="mine"><view class="af-choice__face">自定义</view></view>
+          <view class="af-choice b3-on-quick-filter {{quick === 'ticket' ? 'af-choice--selected' : ''}}" bindtap="onQuickFilter" data-value="ticket"><view class="af-choice__face">已开水票</view></view>
+          <view class="af-choice b3-on-quick-filter {{quick === 'priceOverridden' ? 'af-choice--selected' : ''}}" bindtap="onQuickFilter" data-value="priceOverridden"><view class="af-choice__face">我改过价</view></view>
+        </view>
+        <view class="inventory-secondary-links">
+          <button class="af-action af-action--quiet" bindtap="onOpenSubmissions">上报记录</button>
+        </view>
+      </view>
+      <view class="product-active-filters inventory-filter-result" wx:if="{{activeProductFilters.length}}">
+        <view class="product-active-tags" aria-label="当前筛选"><text class="inventory-filter-count">已筛选 {{viewList.length}} 款</text><text class="product-active-tag" wx:for="{{activeProductFilters}}" wx:key="*this">{{item}}</text></view>
+        <button class="af-action af-action--quiet product-clear-filters" bindtap="onClearProductFilters">清除</button>
+      </view>
+    </block>
   </view>
 
 
 
   <view class="price-warning" wx:if="{{warningsInline.length}}"><text class="price-warning-title">已保存，请核对价格</text><text wx:for="{{warningsInline}}" wx:key="index">{{item}}</text><button size="mini" bindtap="onDismissPriceWarnings" class="af-action af-action--quiet b3-on-dismiss-price-warnings" hover-class="af-action--pressed"><view class="af-action__face">收起提醒</view></button></view>
   <!-- 选品 / 我的商品列表 -->
-  <view class="work-read-error" wx:if="{{!loading && loadError}}"><text>{{loadError}}</text><text>商品加载失败，请重试。</text><button bindtap="loadData" class="af-action af-action--quiet b3-load-data" hover-class="af-action--pressed"><view class="af-action__face">重新加载商品</view></button></view>
-  <view class="list" id="setup-products" wx:if="{{!loading && !loadError}}">
-    <view class="card" wx:for="{{viewList}}" wx:key="id" data-item="{{item}}" data-id="{{item.id}}" bindtap="onOpenSetting">
-      <view class="thumb" wx:if="{{item.imageUrl && !brokenImages[item.imageUrl]}}">
-        <image src="{{item.imageUrl}}" binderror="onDisplayImageError" data-src="{{item.imageUrl}}" mode="aspectFit" style="width:100%;height:100%;" />
+  <view class="work-read-error" wx:if="{{!loading && loadError}}"><button wx:if="{{tab === 'all'}}" class="directory-error-back" bindtap="onCloseDirectory">返回库存</button><text>{{loadError}}</text><text>商品加载失败，请重试。</text><button bindtap="loadData" class="af-action af-action--quiet b3-load-data" hover-class="af-action--pressed"><view class="af-action__face">重新加载商品</view></button></view>
+  <view class="list {{tab === 'all' ? '' : 'inventory-stock-list'}}" id="setup-products" wx:if="{{!loading && !loadError}}">
+    <block wx:if="{{tab === 'all'}}">
+      <view class="directory-layout">
+        <view class="directory-rail" aria-label="按包装筛选">
+          <button wx:for="{{directory.groups}}" wx:key="value" class="directory-group {{(directoryFilters.packaging || '') === item.value ? 'is-selected' : ''}}"
+            data-field="packaging" data-value="{{item.value}}" bindtap="onDirectoryFilter"
+            aria-pressed="{{(directoryFilters.packaging || '') === item.value}}">
+            <text class="directory-group-label">{{item.label}}</text>
+            <text class="directory-group-count">{{item.count}} 款</text>
+          </button>
+          <view class="directory-rail-tools">
+            <button class="directory-rail-link" bindtap="openAdd">＋ 自定义</button>
+            <button class="directory-rail-link" bindtap="onCloseDirectory">‹ 库存</button>
+          </view>
+        </view>
+        <view class="directory-results" aria-label="平台商品目录">
+          <view wx:for="{{directory.sections}}" wx:for-item="section" wx:key="anchor" class="directory-section">
+            <view class="directory-card-list">
+              <view wx:for="{{section.items}}" wx:key="key" class="directory-card" data-key="{{item.key}}" bindtap="onViewDirectoryPhoto" hover-class="directory-card-pressed">
+                <view class="directory-photo" data-key="{{item.key}}" catchtap="onViewDirectoryPhoto" aria-label="查看商品图片">
+                  <image wx:if="{{item.thumbUrl && !brokenImages[item.thumbUrl]}}" class="directory-photo-image" src="{{catalogDisplaySources[item.thumbUrl] || item.thumbUrl}}" mode="aspectFit" lazy-load binderror="onDisplayImageError" data-src="{{item.thumbUrl}}" data-display-src="{{catalogDisplaySources[item.thumbUrl] || item.thumbUrl}}" />
+                  <text wx:else class="directory-photo-failed">照片暂缺</text>
+                </view>
+                <view class="directory-card-info">
+                  <text class="directory-card-name">{{item.displayName}}</text>
+                  <view class="directory-card-meta">
+                    <text class="directory-card-spec" wx:if="{{item.spec}}">{{item.spec}}<text wx:if="{{item.recommendedPrice && !item.selected}}" class="directory-recommended-price"> · 建议 ¥{{item.recommendedPrice}}</text></text>
+                    <view class="directory-card-actions">
+                      <button wx:if="{{item.referenceOnly}}" class="directory-card-action" data-key="{{item.key}}" catchtap="onViewDirectoryPhoto"><text class="directory-action-face">资料</text></button>
+                      <button wx:else class="directory-card-action {{item.selected ? 'directory-action-added' : ''}}" aria-label="{{item.selected ? '已加入本站，查看商品' : '选用商品'}}" data-key="{{item.key}}" catchtap="onUseDirectoryItem" disabled="{{saving || uploading}}">
+                        <text class="directory-action-face">{{item.selected ? '已加入' : '选用'}}</text>
+                      </button>
+                    </view>
+                  </view>
+                </view>
+              </view>
+            </view>
+          </view>
+          <view class="empty directory-empty" wx:if="{{!directory.visible.length}}">
+            <text>{{directory.total ? '没有商品符合这些筛选' : '商品库暂无可选商品'}}</text>
+            <button wx:if="{{directoryKeyword || directoryFilters.packaging || directory.selected.length}}" class="directory-clear" bindtap="onClearDirectoryFilters">清除筛选</button>
+          </view>
+        </view>
       </view>
-      <view class="thumb placeholder" wx:else><text>暂无图片</text></view>
-
-      <view class="info">
-        <view class="name-row">
-          <text class="name">{{item.displayName}}</text>
-          <text class="tag off" wx:if="{{item.status === 0 || item.status === 2}}">{{item.status === 2 ? '已停售' : '已停用'}}</text>
-          <text class="tag on" wx:if="{{item.selected && item.enabled === 1 && item.status !== 0 && item.status !== 2}}">已上架</text>
-          <text class="tag off" wx:if="{{item.selected && item.enabled !== 1 && item.status !== 0 && item.status !== 2}}">未上架</text>
-          <text class="tag platform" wx:if="{{!item.ownerStationId}}">平台</text>
-          <text class="tag mine" wx:if="{{item.ownerStationId}}">自定义</text>
-          <text class="tag submit" wx:if="{{item.submission}}">上报·{{item.submission.statusText}}</text>
+    </block>
+    <block wx:else>
+    <view class="card inventory-product-card {{cardMenuId === item.id ? 'inventory-menu-open' : ''}} {{lastStockUpdatedId === item.id ? 'inventory-updated' : ''}}" wx:for="{{viewList}}" wx:key="id" data-item="{{item}}" data-id="{{item.id}}" bindtap="onOpenSetting">
+      <view class="inventory-product-photo">
+        <image wx:if="{{item.imageUrl && !brokenImages[item.imageUrl]}}" src="{{catalogDisplaySources[item.imageUrl] || item.imageUrl}}" binderror="onDisplayImageError" data-src="{{item.imageUrl}}" data-display-src="{{catalogDisplaySources[item.imageUrl] || item.imageUrl}}" mode="aspectFit" />
+        <view wx:else class="inventory-bottle" aria-label="暂无商品照片"></view>
+      </view>
+      <view class="inventory-product-body">
+        <view class="inventory-product-head">
+          <view class="inventory-product-ident">
+            <view class="inventory-name-line"><view class="inventory-status-dot {{item.enabled === 1 && item.status === 1 ? (item.stockView ? item.stockView.band : 'unknown') : 'inactive'}}" aria-hidden="true"></view><text class="inventory-product-name">{{item.displayName}}</text></view>
+            <view class="inventory-spec-row">
+              <text class="inventory-product-spec">{{item.spec || item.brand || item.categoryLabel}}{{item.status === 2 ? ' · 已停售' : (item.status === 0 ? ' · 已停用' : (item.enabled !== 1 ? ' · 未上架' : ''))}}</text>
+              <text class="inventory-promo-detail" wx:if="{{item.selected && item.status === 1 && item.enabled === 1 && (item.promotionActive || item.promotionGroupId || (item.bundleLabels && item.bundleLabels.length))}}">· {{item.promotionGroupId ? item.promotionGroupName || '查看活动' : ((item.bundleLabels && item.bundleLabels.length) ? item.bundleLabels[0] : (item.regularPriceText && item.regularPriceText !== '待核实' ? '日常价 ¥' + item.regularPriceText : '查看活动'))}}</text>
+            </view>
+          </view>
+          <button class="af-action inventory-more-trigger" catchtap="onProductCardMore" data-id="{{item.id}}" aria-label="{{item.displayName + '的更多操作'}}" wx:if="{{item.selected || item.ownerStationId}}">···</button>
         </view>
-        <text class="sub" wx:if="{{item.brand || item.spec}}">{{item.brand}} {{item.spec}}</text>
-        <text class="water-template-hint" wx:if="{{item.imageUrl === templateImage}}">{{imageNotice}}</text>
-        <!-- 2026-10-31：金额缺失时曾显示“¥待核实”或悬空符号；仅已知金额显示货币符。 -->
-        <view class="sub muted"><text>{{item.categoryLabel}}</text><text wx:if="{{item.pricingConfirmed !== 1}}"> · 参考价 {{item.refPriceText && item.refPriceText !== '待核实' ? '¥' + item.refPriceText : '待核实'}}<text wx:if="{{item.deposit > 0 && item.category === 1}}"> · 参考押金 ¥{{item.refDepositText}}</text></text></view>
-
-        <view class="tags">
-          <text class="tag stock" wx:if="{{item.selected}}">库存 {{item.stockText}}</text>
-          <text class="tag price" wx:if="{{item.selected}}">{{item.pricingConfirmed === 1 ? '本站已保存' : '当前使用价'}} {{item.effectivePriceText && item.effectivePriceText !== '待核实' ? '¥' + item.effectivePriceText : '待核实'}}</text>
-          <text class="tag ticket" wx:if="{{item.selected && item.ticketEnabled === 1}}">水票 {{item.ticketPrice == null || item.ticketPrice === '' || item.ticketPrice === '待核实' ? '待核实' : '¥' + item.ticketPrice}}</text>
-          <text class="tag star" wx:if="{{item.selected && item.priorityDisplay === 1}}">优先展示</text>
+        <view class="inventory-key-figures">
+          <view class="inventory-product-price"><text class="inventory-price-value {{item.effectivePriceText && item.effectivePriceText !== '待核实' ? '' : 'inventory-value-unknown'}}">{{item.effectivePriceText && item.effectivePriceText !== '待核实' ? '¥' + item.effectivePriceText : '价格待核实'}}</text>
+            <button wx:if="{{item.selected && item.status === 1 && (item.category === 1 || item.category === 2 || (item.promotionActive || item.promotionGroupId || (item.bundleLabels && item.bundleLabels.length)))}}" class="af-action inventory-promo-chip {{item.enabled === 1 && (item.promotionActive || item.promotionGroupId || (item.bundleLabels && item.bundleLabels.length)) ? 'is-active' : ''}}" catchtap="onOpenQuickPrice" data-id="{{item.id}}" aria-label="{{item.displayName + '的售价与促销'}}">{{item.enabled === 1 && (item.promotionActive || item.promotionGroupId || (item.bundleLabels && item.bundleLabels.length)) ? (item.promotionGroupId ? '混款促销' : (item.bundleLabels && item.bundleLabels.length) ? '多买优惠' : '促销中') : (item.enabled === 1 ? '设促销' : '售价/促销')}} ›</button>
+            <text class="inventory-price-context" wx:elif="{{item.selected && (item.promotionActive || item.pricingConfirmed !== 1)}}">{{item.promotionActive ? '促销价' : '当前使用价'}}</text>
+          </view>
+          <view wx:if="{{item.selected}}" class="inventory-physical {{item.stockView ? item.stockView.band : 'unknown'}}" aria-label="{{'实物库存 ' + (item.stockText || '待核实')}}"><text class="inventory-physical-value {{item.stockView && item.stockView.fill != null ? '' : 'inventory-value-unknown'}}">{{item.stockText || '待核实'}}</text><text class="inventory-unit" wx:if="{{item.stockView && item.stockView.fill != null}}"> 件</text></view>
+        </view>
+        <view wx:if="{{item.selected && item.stockView && item.stockView.fill != null}}" class="inventory-rail {{item.stockView.band}}" aria-hidden="true"><view class="inventory-fill" style="width:{{item.stockView.fill}}%"></view><view class="inventory-hold" wx:if="{{item.stockView.hold != null}}" style="width:{{item.stockView.hold}}%"></view><view class="inventory-marker" style="left:{{item.stockView.marker}}%"></view></view>
+        <view class="inventory-product-bottom">
+          <view class="inventory-quantities" wx:if="{{item.selected && item.status === 1 && item.enabled === 1}}"><text>可接新单 {{item.availableText || '待核实'}}</text><text wx:if="{{item.stockView && item.stockView.exact}}"> · 已预留 {{item.stockView.reserved}}</text><text wx:elif="{{item.stockView && item.stockView.reserved > 0}}"> · 至少预留 {{item.stockView.reserved}}</text><text wx:if="{{item.stockView && item.stockView.band === 'lowStock'}}" class="lowStock"> · 低于预警 {{item.stockView.alert}}</text><text wx:elif="{{item.stockView && item.stockView.band === 'outStock'}}" class="outStock"> · 缺货</text></view>
+          <button wx:if="{{item.selected || item.ownerStationId}}" class="af-action af-action--primary b3-on-open-inventory inventory-replenish {{item.stockView && (item.stockView.band === 'lowStock' || item.stockView.band === 'outStock') ? 'is-urgent' : 'is-regular'}}" catchtap="onOpenInventory" data-item="{{item}}">{{item.status === 1 ? '补货' : '库存'}}</button>
+          <button wx:elif="{{item.status === 1}}" class="af-action af-action--primary b3-on-select-product inventory-replenish" catchtap="onSelectProduct" data-id="{{item.id}}">选用商品</button>
         </view>
       </view>
-        <view class="action">
-          <block wx:if="{{item.status === 0 || item.status === 2}}">
-            <button class="af-action af-action--primary b3-on-open-inventory" wx:if="{{item.selected || item.ownerStationId}}" catchtap="onOpenInventory" data-item="{{item}}" hover-class="af-action--pressed">库存操作</button>
-            <button class="af-action af-action--secondary b3-on-restore-product" wx:if="{{item.ownerStationId}}" catchtap="onRestoreProduct" data-item="{{item}}" disabled="{{saving}}" hover-class="af-action--pressed">恢复商品</button>
-            <button class="af-action af-action--danger-quiet b3-on-request-remove-product" wx:if="{{!item.ownerStationId && item.selected}}" catchtap="onRequestRemoveProduct" data-item="{{item}}" hover-class="af-action--pressed">移除</button>
-          </block>
-          <block wx:else>
-            <button class="af-action af-action--primary b3-on-open-inventory" wx:if="{{item.selected || item.ownerStationId}}" catchtap="onOpenInventory" data-item="{{item}}" hover-class="af-action--pressed">库存操作</button>
-            <button class="af-action af-action--secondary b3-on-select-product" wx:if="{{!item.selected}}" catchtap="onSelectProduct" data-id="{{item.id}}" hover-class="af-action--pressed">选用商品</button>
-            <button class="af-action af-action--secondary b3-on-open-setting" wx:else catchtap="onOpenSetting" data-item="{{item}}" hover-class="af-action--pressed">编辑商品</button>
-            <button class="af-action af-action--secondary" wx:if="{{item.selected}}" catchtap="openPromotion" data-id="{{item.id}}">售价与海报</button>
-            <button class="af-action af-action--danger-quiet b3-on-request-remove-product" wx:if="{{item.selected}}" catchtap="onRequestRemoveProduct" data-item="{{item}}" hover-class="af-action--pressed">移除</button>
-          </block>
+      <view wx:if="{{cardMenuId === item.id}}" class="inventory-card-overlay" catchtap="onCloseProductCardMore">
+        <view class="inventory-card-sheet" catchtap="stopPropagation" aria-label="商品更多操作">
+          <view class="inventory-card-sheet-head"><view class="inventory-product-ident"><text class="inventory-product-name">{{item.displayName}}</text><text class="inventory-product-spec">{{item.spec || item.brand}}</text></view><button class="af-action af-action--quiet" catchtap="onCloseProductCardMore" aria-label="关闭更多操作">关闭</button></view>
+          <scroll-view scroll-y="{{true}}" class="inventory-card-sheet-body">
+            <button wx:if="{{item.status === 1 && item.selected}}" class="af-action af-action--quiet product-price-action" catchtap="onOpenQuickPrice" data-id="{{item.id}}">{{item.firstListing ? '继续上架' : '改售价与促销'}}</button>
+            <button class="af-action af-action--quiet" catchtap="onOpenInventory" data-item="{{item}}" data-mode="check">盘点校正</button>
+            <button wx:if="{{item.status === 1 && item.selected && item.effectivePrice > 0}}" class="af-action af-action--quiet" catchtap="onCardPromotionPoster" data-id="{{item.id}}">商品海报</button>
+            <button wx:if="{{item.status === 1 && item.selected}}" class="af-action af-action--quiet b3-on-open-setting" catchtap="onOpenSetting" data-item="{{item}}">{{item.category === 1 ? '编辑 / 水票 / 上下架' : '编辑 / 上下架'}}</button>
+            <button wx:if="{{item.ownerStationId && item.status !== 1}}" class="af-action af-action--quiet b3-on-restore-product" catchtap="onRestoreProduct" data-item="{{item}}">恢复商品</button>
+            <button wx:if="{{item.selected && (!item.ownerStationId || item.status === 1)}}" class="af-action af-action--danger-quiet b3-on-request-remove-product" catchtap="onRequestRemoveProduct" data-item="{{item}}">{{item.ownerStationId ? '停售' : '移除'}}</button>
+            <view class="inventory-card-secondary" wx:if="{{item.submission || item.promotionGroupId || (item.bundleLabels && item.bundleLabels.length) || item.priorityDisplay === 1 || item.ticketEnabled === 1 || item.imageUrl === templateImage || item.pricingConfirmed !== 1}}">
+              <text wx:if="{{item.submission}}">上报 · {{item.submission.statusText}}</text><text wx:if="{{item.priorityDisplay === 1}}">优先展示</text><text wx:if="{{item.ticketEnabled === 1}}">水票 {{item.ticketPrice == null || item.ticketPrice === '' || item.ticketPrice === '待核实' ? '待核实' : '¥' + item.ticketPrice}}</text>
+              <text wx:if="{{item.promotionGroupId}}">{{item.promotionGroupName || '混款促销'}}</text><text wx:for="{{item.bundleLabels}}" wx:for-item="tierLabel" wx:key="*this">{{tierLabel}}</text>
+              <text wx:if="{{item.pricingConfirmed !== 1}}">参考价 {{item.refPriceText && item.refPriceText !== '待核实' ? '¥' + item.refPriceText : '待核实'}}<text wx:if="{{item.deposit > 0 && item.category === 1}}"> · 参考押金 ¥{{item.refDepositText}}</text></text>
+              <text wx:if="{{item.imageUrl === templateImage}}">{{imageNotice}}</text>
+            </view>
+          </scroll-view>
         </view>
+      </view>
     </view>
 
     <view class="empty" wx:if="{{viewList.length === 0}}"><view class="s-inventory-empty-icon" aria-hidden="true"><view class="s-inventory-empty-box"></view></view>
-      <text wx:if="{{tab === 'mine'}}">暂无自定义商品</text>
+      <text wx:if="{{activeProductFilters.length}}">没有商品符合这些筛选</text>
+      <text wx:elif="{{tab === 'mine'}}">暂无自定义商品</text>
+      <text wx:elif="{{tab === 'selected'}}">本站还没有商品，点上方「添加商品」。</text>
       <text wx:else>没有匹配的商品</text>
+      <button wx:if="{{activeProductFilters.length}}" class="af-action af-action--quiet inventory-empty-reset" bindtap="onClearProductFilters">查看全部</button>
     </view>
+    </block>
   </view>
   <view class="loading" wx:if="{{loading}}">加载中...</view>
-
-  <!-- 模板属于新建入口，主动展开，不在正常目录里重复铺商品。 -->
-  <view class="water-templates" wx:if="{{showWaterTemplates && !loading && !loadError}}">
-    <view class="water-template-heading"><text class="water-template-title">从模板新建</text><button class="af-action af-action--quiet b3-on-toggle-water-templates" bindtap="onToggleWaterTemplates" hover-class="af-action--pressed"><view class="af-action__face">收起</view></button></view>
-    <text class="water-template-hint">选好模板后，按实物填写规格、金额和库存，默认不上架。</text>
-    <view class="water-template-row" wx:for="{{waterTemplates}}" wx:key="id">
-      <image class="water-template-image" wx:if="{{!brokenImages[item.imageUrl]}}" src="{{item.imageUrl}}" mode="aspectFit" binderror="onDisplayImageError" data-src="{{item.imageUrl}}" /><view wx:else class="water-template-image ui-image-fallback">商品示意图暂无法显示</view>
-      <view class="water-template-info">
-        <text class="water-template-name">{{item.name}}</text>
-        <text class="water-template-spec">{{item.spec || '容量待按实物填写'}} / {{item.unit}}</text>
-        <text class="water-template-hint">{{item.imageNotice}}</text>
-      </view>
-      <view class="water-template-actions">
-        <button class="af-entry b3-on-use-water-template" bindtap="onUseWaterTemplate" data-id="{{item.id}}" disabled="{{saving || uploading}}" hover-class="af-action--pressed"><view class="af-entry__body">使用模板</view><text class="af-entry__arrow" aria-hidden="true">›</text></button>
-        <text class="water-template-edit" bindtap="onEditWaterTemplate" data-id="{{item.id}}">按实物修改</text>
-      </view>
+  <button class="product-setup-complete" wx:if="{{tab !== 'all' && moduleSetupReady && !moduleSetupLoading && !moduleSetupError && productSetupRequiredTasks.length && productSetupRequiredPending === 0 && !productSetupGuideExpanded}}" bindtap="onToggleProductSetupGuide">
+    <text>上线准备 · 必填已完成</text>
+    <text class="product-setup-complete-view">查看 ›</text>
+  </button>
+  <view class="product-setup-guide" wx:elif="{{tab !== 'all' && (moduleSetupLoading || moduleSetupError || (moduleSetupReady && moduleSetupTasks.length))}}">
+    <view class="product-setup-guide-head">
+      <view class="product-setup-guide-heading"><text class="product-setup-guide-title">商品库存上线准备</text><text class="product-setup-guide-summary" wx:if="{{moduleSetupReady && !moduleSetupLoading && !moduleSetupError && productSetupRequiredPending !== null && productSetupRequiredTasks.length}}">已完成 {{productSetupRequiredTasks.length - productSetupRequiredPending}}/{{productSetupRequiredTasks.length}} 项必填</text></view>
+      <text class="product-setup-guide-toggle" wx:if="{{moduleSetupReady && !moduleSetupError}}" bindtap="onToggleProductSetupGuide">{{productSetupGuideExpanded ? '收起' : '展开'}}</text>
     </view>
+    <view class="s-setup-track" wx:if="{{moduleSetupReady && !moduleSetupLoading && !moduleSetupError && productSetupRequiredPending > 0 && productSetupRequiredTasks.length}}"><view class="s-setup-progress" style="width:{{(productSetupRequiredTasks.length - productSetupRequiredPending) * 100 / productSetupRequiredTasks.length}}%"></view></view>
+    <view wx:if="{{moduleSetupLoading}}" class="product-setup-guide-loading">正在核对商品与水票设置…</view>
+    <view wx:elif="{{moduleSetupError}}" class="product-setup-guide-error"><text>{{moduleSetupError}}</text><button size="mini" bindtap="refreshModuleSetup" class="af-action af-action--quiet"><view class="af-action__face">重新核对</view></button></view>
+    <block wx:elif="{{productSetupGuideExpanded}}">
+      <block wx:for="{{productSetupRequiredTasks}}" wx:key="key"><view class="product-setup-task" wx:if="{{!item.done}}"><view class="product-setup-task-head"><text class="b3-setup-mark">○</text><text class="product-setup-task-name">{{item.label}}</text><text class="product-setup-state is-pending">待完善</text></view><text class="product-setup-task-copy">{{item.suggestion || item.why}}</text><button data-key="{{item.key}}" bindtap="onModuleSetupTask" class="af-action af-action--quiet"><view class="af-action__face">去上架商品 ›</view></button></view></block>
+      <view class="s-setup-done-toggle" wx:if="{{productSetupRequiredTasks.length > productSetupRequiredPending}}" bindtap="onToggleProductSetupDone">已完成 {{productSetupRequiredTasks.length - productSetupRequiredPending}} 项 · {{productSetupDoneExpanded ? '收起' : '查看'}} ›</view>
+      <block wx:if="{{productSetupDoneExpanded}}"><block wx:for="{{productSetupRequiredTasks}}" wx:key="key"><view class="s-setup-done" wx:if="{{item.done}}"><text aria-label="{{item.label + '，已完成'}}">{{item.label}} ✓</text><button data-key="{{item.key}}" bindtap="onModuleSetupTask" class="af-action af-action--quiet"><view class="af-action__face">查看</view></button></view></block></block>
+      <view class="s-setup-optional" wx:if="{{productSetupOptionalTask}}"><text>水票设置 · 选填</text><button data-key="ticketPackage" bindtap="onModuleSetupTask" class="af-action af-action--quiet"><view class="af-action__face">查看</view></button></view>
+      <button class="af-action af-action--quiet product-setup-refresh" bindtap="refreshModuleSetup"><view class="af-action__face">重新核对</view></button>
+    </block>
   </view>
 
   <view class="product-editor-resume" wx:if="{{productEditorResume && !showEdit}}">
@@ -142,33 +232,73 @@
     <button class="af-action af-action--cancel b3-on-discard-inventory-draft" bindtap="onDiscardInventoryDraft" hover-class="af-action--pressed">丢弃草稿</button>
   </view>
 
-  <view class="b3-create-entries" wx:if="{{!showEdit && !showSetting && !showInventory && !showRecords && !showSubmissions && !showPresetPicker}}">
-    <text class="b3-entry-heading">添加商品</text>
-    <button class="af-entry b3-on-toggle-water-templates" bindtap="onToggleWaterTemplates" disabled="{{loading || !!loadError}}" hover-class="af-action--pressed"><text class="b3-entry-icon" aria-hidden="true">▤</text><view class="af-entry__body">{{showWaterTemplates ? '收起模板' : '从模板新建'}}</view><text class="af-entry__arrow" aria-hidden="true">›</text></button>
-    <button class="af-entry b3-open-add" bindtap="openAdd" hover-class="af-action--pressed"><text class="b3-entry-icon" aria-hidden="true">＋</text><view class="af-entry__body">自定义商品</view><text class="af-entry__arrow" aria-hidden="true">›</text></button>
-  </view>
-
   <!-- 2026-10-26：全部选用商品复用下面的编辑面板；卡片直接提供带确认的移除入口。 -->
 
   <!-- ============ 新建自定义商品 ============ -->
   <!-- 2026-10-26: only one native page-container per page. A second inventory container
        never opened while page-meta still locked scrolling. Both tasks share this host. -->
-  <page-container show="{{showEdit || showInventory || showRecords}}" position="bottom" overlay="{{true}}" close-on-slide-down="{{false}}" duration="{{0}}" custom-style="height:100%;background:transparent;" bindbeforeleave="onProductPanelBeforeLeave" bindclickoverlay="closeProductPanel">
+  <page-container show="{{showEdit || showInventory || showRecords || quickPrice || showPresetPicker || !!archivePhoto}}" position="bottom" overlay="{{true}}" close-on-slide-down="{{false}}" duration="{{0}}" custom-style="height:100%;background:transparent;" bindbeforeleave="onProductPanelBeforeLeave" bindafterleave="onProductPanelAfterLeave" bindclickoverlay="closeProductPanel">
+  <product-promotion-poster wx:if="{{posterProduct}}" product="{{posterProduct}}" station-name="{{posterStationName}}" saved="{{true}}" bindclose="onClosePromotionPoster"/>
+  <view class="product-editor-stage" wx:if="{{quickPrice && !posterProduct}}">
+    <view class="modal-mask product-editor-dismiss-area" catchtouchmove="preventMove" bindtap="closeProductPanel"></view>
+    <view class="modal quick-price-sheet" style="{{quickPriceSheetStyle}}" catchtap="stopPropagation">
+      <view wx:if="{{quickPrice.posterOnly && posterLoading}}" class="quick-price-product">正在读取商品海报…</view>
+      <block wx:else>
+      <view class="ref-sheet-handle" aria-hidden="true"></view>
+      <view class="modal-header">售价与促销</view>
+      <text class="quick-price-product">{{quickPrice.name}} {{quickPrice.spec}}</text>
+      <text class="quick-price-current">{{(quickPrice.legacy ? '原促销价 ' : '单买价 ') + (quickPrice.current && quickPrice.current !== '待核实' ? '¥' + quickPrice.current : '待核实')}}</text>
+      <view class="form-item">
+        <text class="label">日常价（元）</text>
+        <input class="input" type="digit" maxlength="11" adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" placeholder="{{quickPrice.regular || '填写日常价'}}" value="{{quickPrice.value}}" bindinput="onQuickPriceInput" disabled="{{quickPriceSaving || posterLoading || quickPrice.checkValue !== null}}" />
+      </view>
+                  <view class="inventory-price-preview" wx:if="{{!quickPrice.posterOnly}}">
+              <text class="inventory-big">{{quickPrice.previewPrice ? '¥' + quickPrice.previewPrice : '待核实'}}</text><text> 日常售价预览（不含优惠与配送费）</text>
+              <text class="inventory-cost-line">{{quickPrice.recentCostText ? '最近入库约 ¥' + quickPrice.recentCostText + ' / ' + quickPrice.unit : '最近入库成本待核实'}}</text>
+              <text wx:if="{{quickPrice.marginPer}}" class="inventory-cost-line {{quickPrice.belowCost ? 'inventory-error' : ''}}">按最近进价估算：每{{quickPrice.unit}}毛利 ¥{{quickPrice.marginPer}}（{{quickPrice.marginPct}}%）{{quickPrice.belowCost ? ' · 低于进价' : ''}}</text>
+            </view>
+<label wx:if="{{quickPrice.legacy && !quickPrice.promoActive}}" class="quick-promotion-toggle"><text>结束原促销</text><switch checked="{{quickPrice.endLegacy}}" bindchange="onQuickLegacyEnd" disabled="{{quickPriceSaving || posterLoading || quickPrice.checkValue !== null}}" /></label>
+      <text class="product-field-help" wx:if="{{quickPrice.offShelf && !quickPrice.groupId && !quickPrice.promoAvailable}}">这款商品尚未上架，先上架才能参加混款促销。</text>
+      <button wx:if="{{quickPrice.groupId || quickPrice.canStartGroup}}" class="af-action af-action--secondary ref-price-link" bindtap="onOpenGroupPromotions" data-source="price" data-id="{{quickPrice.groupId}}" disabled="{{quickPriceSaving || posterLoading || quickPrice.dirty || quickPrice.checkValue !== null}}"><text>{{quickPrice.groupId ? (quickPrice.groupName || '查看已参加的混款促销') : '用这款新建混款促销'}}</text><text class="ref-price-link__target">{{quickPrice.groupId ? '查看 ›' : '去设置 ›'}}</text></button>
+      <button wx:if="{{quickPrice.category === 1}}" class="af-action af-action--secondary ref-price-link" bindtap="onQuickTicketTiers" disabled="{{quickPriceSaving || posterLoading || quickPrice.dirty || quickPrice.checkValue !== null}}"><text>设置水票套餐</text><text class="ref-price-link__target">去设置 ›</text></button>
+      <block wx:if="{{quickPrice.promoAvailable}}">
+        <label class="quick-promotion-toggle"><text>同款多买优惠</text><switch checked="{{quickPrice.promoActive}}" color="{{appearance === 'dark' ? '#4b92ff' : '#0b5cd5'}}" bindchange="onQuickPromotionSwitch" disabled="{{quickPriceSaving || posterLoading || quickPrice.checkValue !== null}}" /></label>
+        <block wx:if="{{quickPrice.promoActive}}">
+          <text class="product-field-help">{{quickPrice.legacy ? '保存后替换原促销。' : ''}}买到哪一档，本次同款都按该档单价。</text>
+          <view class="bundle-edit-row" wx:for="{{quickPrice.tiers}}" wx:key="key">
+            <label>买满（{{quickPrice.unit}}）<input class="input" type="number" maxlength="10" placeholder="数量" value="{{item.minQty}}" data-field="minQty" data-index="{{index}}" bindinput="onQuickTierEdit" adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" disabled="{{quickPriceSaving || posterLoading || quickPrice.checkValue !== null}}" /></label>
+            <label>每{{quickPrice.unit}}（元）<input class="input" type="digit" maxlength="11" placeholder="单价" value="{{item.unitPrice}}" data-field="unitPrice" data-index="{{index}}" bindinput="onQuickTierEdit" adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" disabled="{{quickPriceSaving || posterLoading || quickPrice.checkValue !== null}}" /></label>
+            <button wx:if="{{quickPrice.tiers.length > 1}}" class="af-action af-action--quiet" data-index="{{index}}" data-action="remove" bindtap="onQuickTierEdit" disabled="{{quickPriceSaving || posterLoading || quickPrice.checkValue !== null}}">移除</button>
+          </view>
+          <button class="af-action af-action--quiet" data-action="add" bindtap="onQuickTierEdit" disabled="{{quickPriceSaving || posterLoading || quickPrice.checkValue !== null}}">＋ 再加一档</button>
+        </block>
+        <text wx:elif="{{quickPrice.wasActive}}" class="product-field-help">保存后恢复日常价。</text>
+      </block>
+      <button wx:if="{{quickPrice.canMakePoster && quickPrice.checkValue === null}}" class="af-action af-action--quiet quick-poster-button" bindtap="onQuickPricePosterTap" loading="{{posterLoading}}" disabled="{{quickPriceSaving || posterLoading}}">{{quickPrice.dirty ? '保存并做海报' : '生成商品海报'}}</button>
+      <text class="quick-price-error" wx:if="{{quickPrice.error}}">{{quickPrice.error}}</text>
+      <view class="modal-footer">
+        <button class="af-action af-action--cancel af-action--form" bindtap="closeProductPanel" disabled="{{quickPriceSaving}}">返回</button>
+        <button class="af-action af-action--primary af-action--grow" bindtap="onSaveQuickPrice" loading="{{quickPriceSaving}}" disabled="{{quickPriceSaving || posterLoading}}">{{quickPrice.checkValue !== null ? '核对售价' : quickPrice.wasActive && !quickPrice.promoActive ? '结束促销' : !quickPrice.wasActive && quickPrice.promoActive ? '开始促销' : '保存售价'}}</button>
+      </view>
+      </block>
+    </view>
+  </view>
   <view class="product-editor-stage" wx:if="{{showEdit}}">
   <view class="modal-mask product-editor-dismiss-area" catchtouchmove="preventMove" bindtap="closeEdit"></view>
-  <view class="modal product-edit-modal" wx:if="{{showEdit}}" style="{{productEditSheetStyle}}" catchtap="stopPropagation">
+  <view class="modal product-edit-modal {{isAdd ? 'product-add-modal' : ''}}" wx:if="{{showEdit}}" style="{{productEditSheetStyle}}" catchtap="stopPropagation">
       <view class="product-edit-header">
         <view class="product-edit-heading">
-        <view class="modal-header">{{isAdd ? '新建自定义商品' : productInactive ? '商品资料' : '编辑商品'}}</view>
+        <view class="modal-header">{{isAdd ? (editTemplateId ? '确认商品' : '自定义商品') : productInactive ? '商品资料' : firstListing ? '首次上架' : '编辑商品'}}</view>
           <button class="af-action af-action--cancel b3-close-edit" bindtap="closeEdit" disabled="{{saving || inboundBusy}}" aria-label="关闭编辑" hover-class="af-action--pressed">关闭 ×</button>
         </view>
-        <text class="modal-sub">{{productInactive ? '商品已停用，资料与价格不可修改；库存请在商品卡片中办理。' : '修改仅在本站生效；库存请在商品卡片中办理。'}}</text>
+        <text class="modal-sub" wx:if="{{!isAdd}}">{{setting.name}}</text>
+        <text class="modal-sub" wx:if="{{productInactive}}">商品已停用，资料与价格不可修改。</text>
       </view>
-      <view class="product-section-nav">
+      <view class="product-section-nav" wx:if="{{!isAdd}}">
+        <button class="af-choice b3-on-product-section-tap {{productEditorSection === 'pricing' ? 'af-choice--selected' : ''}}" data-section="pricing" bindtap="onProductSectionTap" hover-class="af-action--pressed"><view class="af-choice__face">售价与销售</view></button>
         <button class="af-choice b3-on-product-section-tap {{productEditorSection === 'details' ? 'af-choice--selected' : ''}}" data-section="details" bindtap="onProductSectionTap" hover-class="af-action--pressed"><view class="af-choice__face">资料与图片</view></button>
-        <button class="af-choice b3-on-product-section-tap {{productEditorSection === 'pricing' ? 'af-choice--selected' : ''}}" data-section="pricing" bindtap="onProductSectionTap" hover-class="af-action--pressed"><view class="af-choice__face">价格与销售</view></button>
       </view>
-      <scroll-view class="product-edit-body" scroll-y enhanced show-scrollbar scroll-into-view="{{productScrollTarget}}" scroll-with-animation bindscroll="onProductEditorScroll">
+      <scroll-view class="product-edit-body" scroll-y enhanced show-scrollbar scroll-top="{{productEditorScrollTop}}" scroll-into-view="{{productEditorAnchor}}">
         <view class="product-edit-content">
           <view class="ui-state" wx:if="{{productCreationPending}}">
             <text class="ui-state-copy">{{productCreationRecovery.message}}</text>
@@ -176,106 +306,90 @@
             <button wx:else bindtap="onVerifyProductCreation" disabled="{{saving || inboundBusy}}" class="af-action af-action--quiet b3-on-verify-product-creation" hover-class="af-action--pressed"><view class="af-action__face">重新读取商品目录</view></button>
           </view>
           <view class="ui-state" wx:if="{{productSaveError}}"><text class="ui-state-copy">{{productSaveError}}</text></view>
-          <view class="template-edit-note" wx:if="{{editTemplateId}}">
-            <text>已带入名称与图片，规格以实物标签为准；金额和库存由本站填写，默认不上架。</text>
-            <button class="af-action af-action--quiet b3-on-toggle-edit-help" bindtap="onToggleEditHelp" hover-class="af-action--pressed"><view class="af-action__face">{{editHelpExpanded ? '收起说明' : '查看建档说明'}}</view></button>
-            <text class="edit-help-detail" wx:if="{{editHelpExpanded}}">模板图片可更换为实际商品图。</text>
+          <view class="product-template-summary" wx:if="{{isAdd && editTemplateId}}">
+            <image wx:if="{{editForm.imageUrl && !brokenImages[editForm.imageUrl]}}" src="{{catalogDisplaySources[editForm.imageUrl] || editForm.imageUrl}}" data-src="{{editForm.imageUrl}}" data-display-src="{{catalogDisplaySources[editForm.imageUrl] || editForm.imageUrl}}" binderror="onDisplayImageError" mode="aspectFit" />
+            <view><text>已带入模板资料</text><text>{{editForm.spec || '请在下方补充规格'}}</text></view>
           </view>
-
-          <view class="product-edit-group product-edit-group-details">
-          <view class="product-section-heading" id="product-section-details"><text class="product-section-title">商品资料与图片</text></view>
-          <text class="product-field-help" wx:if="{{showSetting}}">{{productInactive ? '公共商品已停用，本站不能恢复公共商品；可在此办理库存。' : (stationImageEditable ? '商品名称、规格等资料由公共模板维护；本站可改售价与销售设置。' : '图片编辑状态未就绪，请重新读取商品；本站售价与销售设置仍可调整。')}}</text>
-          <view class="product-image-section">
-            <view class="modal-img product-edit-image">
-              <image class="preview" wx:if="{{(productImagePreviewUrl || editForm.imageUrl) && !brokenImages[productImagePreviewUrl || editForm.imageUrl]}}" src="{{productImagePreviewUrl || editForm.imageUrl}}" binderror="onDisplayImageError" data-src="{{productImagePreviewUrl || editForm.imageUrl}}" mode="aspectFit" />
-              <view class="preview placeholder" wx:else>
-                <text wx:if="{{productImageBusy || productImageState === 'selecting' || productImageState === 'uploading'}}">正在处理图片</text>
-                <text wx:elif="{{productImagePreviewUrl || editForm.imageUrl}}">图片暂无法显示</text>
-                <text wx:else>暂无商品图片</text>
-              </view>
-            </view>
-            <text class="product-image-status {{productImageState === 'failed' ? 'is-warning' : ''}}" wx:if="{{productImageHint}}">{{productImageHint}}</text>
-            <view class="product-image-actions">
-              <block wx:if="{{!productImageBusy}}">
-                <button class="af-action af-action--quiet b3-on-retry-product-image" wx:if="{{productImageState === 'failed' && productImagePreviewUrl}}" bindtap="onRetryProductImage" disabled="{{productInactive || saving}}" hover-class="af-action--pressed"><view class="af-action__face">重试上传</view></button>
-                <button class="af-action af-action--quiet b3-upload-image" bindtap="uploadImage" disabled="{{productInactive || saving || (showSetting && !stationImageEditable)}}" hover-class="af-action--pressed"><view class="af-action__face">{{productImageState === 'failed' ? '重新选择图片' : editForm.imageUrl ? '更换商品图片' : '上传商品图片'}}</view></button>
-                <button class="af-action af-action--quiet b3-open-preset-picker" bindtap="openPresetPicker" disabled="{{productInactive || saving || (showSetting && !stationImageEditable)}}" hover-class="af-action--pressed"><view class="af-action__face">从图库选择</view></button>
-              </block>
-              <button class="af-action af-action--quiet b3-on-restore-platform-image" wx:if="{{showSetting && (stationImageOverridden || restorePlatformImage || editForm.imageObjectName !== platformImageObjectName)}}" bindtap="onRestorePlatformImage" disabled="{{productInactive || saving || productImageBusy || !stationImageEditable}}" hover-class="af-action--pressed"><view class="af-action__face">恢复公共原图</view></button>
-            </view>
-            <button class="af-action af-action--quiet b3-on-copy-product-image-problem" wx:if="{{productImageState === 'failed'}}" bindtap="onCopyProductImageProblem" hover-class="af-action--pressed"><view class="af-action__face">复制问题信息</view></button>
-            <text class="water-template-hint" wx:if="{{editForm.imageUrl === templateImage}}">{{imageNotice}}</text>
-          </view>
-
-      <view class="form-item">
-        <text class="label">商品名称</text>
-        <input adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" class="input" placeholder="如：农夫山泉18.9L" value="{{editForm.name}}" data-field="name" bindinput="onEditFieldInput"  disabled="{{productInactive || saving || inboundBusy || productCreationPending || showSetting}}" />
+          <view class="product-add-basics" wx:if="{{isAdd || productEditorSection === 'details'}}">
+      <view class="form-item" id="product-add-name">
+        <text class="label">商品名称<text class="product-required" wx:if="{{isAdd}}"> *</text></text>
+        <input adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" class="input" maxlength="100" placeholder="{{showSetting ? setting.templateText.name || '公共模板名称' : '如：农夫山泉18.9L'}}" value="{{editForm.name}}" data-field="name" bindinput="onEditFieldInput" disabled="{{productInactive || saving || inboundBusy || productCreationPending || (showSetting && !setting.templateText)}}" />
       </view>
 
-      <view class="form-row">
-        <view class="form-item half">
-          <text class="label">品牌</text>
-          <input adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" class="input" placeholder="如：农夫山泉" value="{{editForm.brand}}" data-field="brand" bindinput="onEditFieldInput"  disabled="{{productInactive || saving || inboundBusy || productCreationPending || showSetting}}" />
-        </view>
-        <view class="form-item half">
-          <text class="label">规格</text>
-          <input adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" class="input" placeholder="请按实物标签填写净容量" value="{{editForm.spec}}" data-field="spec" bindinput="onEditFieldInput"  disabled="{{productInactive || saving || inboundBusy || productCreationPending || showSetting}}" />
-        </view>
-      </view>
-
-      <view class="form-row">
+<view class="form-row">
         <view class="form-item half">
           <text class="label">类型</text>
-          <picker bindchange="onEditCategoryChange" value="{{editCategoryIndex}}" range="{{categoryNames}}" disabled="{{productInactive || saving || inboundBusy || productCreationPending || showSetting}}">
+          <view class="product-add-kind" wx:if="{{isAdd}}" aria-label="商品类型">
+            <button wx:for="{{categoryNames}}" wx:key="*this" class="af-choice {{editCategoryIndex === index ? 'af-choice--selected' : ''}}" data-index="{{index}}" bindtap="onAddCategoryTap" disabled="{{saving || inboundBusy || productCreationPending}}" aria-pressed="{{editCategoryIndex === index}}"><view class="af-choice__face">{{item}}</view></button>
+          </view>
+          <picker wx:else bindchange="onEditCategoryChange" value="{{editCategoryIndex}}" range="{{categoryNames}}" disabled="{{productInactive || saving || inboundBusy || productCreationPending || showSetting}}">
             <view class="picker-text">{{categoryNames[editCategoryIndex] || '请选择'}}</view>
           </picker>
         </view>
 
       </view>
-
-      <view class="form-item">
-        <text class="label">商品说明</text>
-        <input adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" class="input" placeholder="选填，按实际商品填写" value="{{editForm.description}}" data-field="description" bindinput="onEditFieldInput"  disabled="{{productInactive || saving || inboundBusy || productCreationPending || showSetting}}" />
-      </view>
-
           </view>
-          <view class="product-edit-group product-edit-group-pricing">
-      <view class="product-section-heading" id="product-section-pricing"><text class="product-section-title">售价与销售设置</text></view>
+          <view class="product-edit-group product-edit-group-pricing" wx:if="{{isAdd || productEditorSection === 'pricing'}}">
+      <view class="product-section-heading" id="product-section-pricing"><text class="product-section-title">{{isAdd ? '价格与库存' : '售价与销售设置'}}</text></view>
       <view class="form-row">
-        <view class="form-item half">
-          <text class="label">本站售价(元)</text>
-          <text class="product-field-help" wx:if="{{showSetting && !setting.pricingConfirmed}}">参考价 {{setting.refPriceText && setting.refPriceText !== '待核实' ? '¥' + setting.refPriceText : '待核实'}}</text>
+        <view class="form-item half" id="product-add-price">
+          <text class="label">{{!isAdd && setting.promotionActive ? '日常价（元）' : '售价（元）'}}<text class="product-required" wx:if="{{isAdd}}"> *</text></text>
+          <text class="product-field-help" wx:if="{{!isAdd && setting.promotionGroupName}}">参加「{{setting.promotionGroupName}}」，可在混款促销里调整活动价。</text>
+          <text class="product-field-help" wx:elif="{{!isAdd && setting.hasBundleTiers}}">多买优惠已开启，可在「改售价」调整各档单价。</text>
+          <text class="product-field-help" wx:elif="{{!isAdd && setting.promotionActive}}">原促销价 {{setting.effectivePriceText && setting.effectivePriceText !== '待核实' ? '¥' + setting.effectivePriceText : '待核实'}}</text>
+          <text class="product-field-help" wx:elif="{{editForm.recommendedPrice}}">建议价 ¥{{editForm.recommendedPrice}}，可修改</text>
+          <text class="product-field-help" wx:elif="{{showSetting && !setting.pricingConfirmed}}">参考价 {{setting.refPriceText && setting.refPriceText !== '待核实' ? '¥' + setting.refPriceText : '待核实'}}</text>
           <text class="product-field-help" wx:elif="{{showSetting}}">本站已保存 {{setting.effectivePriceText && setting.effectivePriceText !== '待核实' ? '¥' + setting.effectivePriceText : '待核实'}}</text>
-          <input adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" class="input" type="digit" placeholder="{{showSetting ? '留空保留当前价；0使用商品默认价' : '0.00'}}" value="{{editForm.price}}" data-field="price" bindinput="onEditFieldInput"  disabled="{{productInactive || saving || inboundBusy || productCreationPending}}" />
+          <input adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" class="input" type="digit" placeholder="{{firstListing ? '填写日常售价' : showSetting ? '留空保留原价' : '0.00'}}" value="{{editForm.price}}" data-field="price" bindinput="onEditFieldInput"  disabled="{{productInactive || saving || inboundBusy || productCreationPending}}" />
         </view>
-        <view class="form-item half" wx:if="{{editForm.category === 1}}">
-          <text class="label">押金(元)</text>
-          <text class="product-field-help" wx:if="{{!showSetting}}">请核对桶装商品押金；改为非桶装时不收押金。</text>
-          <text class="product-field-help product-field-help-slot" wx:if="{{showSetting && setting.pricingConfirmed}}">本站已保存 {{setting.effectiveDepositText && setting.effectiveDepositText !== '待核实' ? '¥' + setting.effectiveDepositText : '待核实'}}</text>
-          <text class="product-field-help product-field-help-slot" wx:elif="{{showSetting && setting.hasRefDeposit}}">参考押金 {{setting.refDepositText && setting.refDepositText !== '待核实' ? '¥' + setting.refDepositText : '待核实'}}</text>
-          <view class="product-field-help product-field-help-slot" wx:elif="{{showSetting}}" aria-hidden="true"></view>
-          <input adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" class="input" type="digit" placeholder="{{showSetting ? '留空保留当前押金；0使用商品默认值' : '0'}}" value="{{editForm.deposit}}" data-field="deposit" bindinput="onEditFieldInput"  disabled="{{productInactive || saving || inboundBusy || productCreationPending}}" />
+        <view class="form-item half product-deposit-field" id="product-add-deposit" wx:if="{{editForm.category === 1}}">
+          <text class="label">桶押金（元）<text class="product-required" wx:if="{{isAdd}}"> *</text></text>
+          <text class="product-field-help" wx:if="{{showSetting && setting.pricingConfirmed}}">当前押金 {{setting.effectiveDepositText && setting.effectiveDepositText !== '待核实' ? '¥' + setting.effectiveDepositText : '待核实'}}</text>
+          <input adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" class="input" type="digit" placeholder="{{isAdd ? '填实际押金' : showSetting ? '' : '0'}}" value="{{editForm.deposit}}" data-field="deposit" bindinput="onEditFieldInput"  disabled="{{productInactive || saving || inboundBusy || productCreationPending}}" />
         </view>
 
       </view>
+      <text class="product-field-help" wx:if="{{showSetting && !firstListing}}">填 0 可恢复平台参考值。</text>
+      <text class="product-field-help" wx:if="{{firstListing && !editForm.enabled}}">想在商城销售时，登记库存后打开上架商城。</text>
 
+      <view class="first-listing-stock" wx:if="{{firstListing}}">
+        <text class="label">实物库存</text>
+        <text class="product-field-help">{{setting.quantity == null ? '当前库存待核实' : '当前库存 ' + setting.quantity + ' ' + setting.unit}}</text>
+        <block wx:if="{{inboundRecovery}}">
+          <text class="product-field-help">原入库 {{inboundRecovery.quantity}} 件待核实，请勿另记。</text>
+          <button class="af-action af-action--secondary" bindtap="onRecordInitialStock" disabled="{{saving || inboundBusy}}" loading="{{inboundBusy}}">核对原入库</button>
+        </block>
+        <button wx:elif="{{setting.quantity == null}}" class="af-action af-action--quiet" bindtap="onRefreshInitialStock" disabled="{{saving || inboundBusy}}" loading="{{inboundBusy}}">重新读取库存</button>
+        <block wx:elif="{{setting.quantity === 0 && !firstListingStockSaved}}">
+          <input class="input" type="number" maxlength="10" value="{{stockInput}}" bindinput="onInitialStockInput" placeholder="按实物填写正整数" adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" disabled="{{saving || inboundBusy}}" aria-label="初始实物库存" />
+          <input class="input first-listing-cost" type="digit" maxlength="12" value="{{stockCostInput}}" bindinput="onStockCostInput" placeholder="进货总成本，可不填" adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" disabled="{{saving || inboundBusy}}" aria-label="进货总成本，可不填" />
+          <button class="af-action af-action--secondary" bindtap="onRecordInitialStock" disabled="{{saving || inboundBusy}}" loading="{{inboundBusy}}">登记初始库存</button>
+        </block>
+        <text class="product-field-help" wx:if="{{firstListingNotice}}">{{firstListingNotice}}</text>
+        <text class="product-field-help first-listing-error" wx:if="{{inboundError}}">{{inboundError}}</text>
+      </view>
+      <view class="form-item product-add-initial" id="product-add-quantity" wx:if="{{isAdd}}">
+        <text class="label">初始库存<text class="product-required" wx:if="{{editTemplateId}}"> *</text><text wx:else class="product-add-optional">选填</text></text>
+        <input adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" class="input" type="number" placeholder="{{editTemplateId ? '没有库存填 0' : '按实物填写数量'}}" value="{{editForm.quantity}}" data-field="quantity" bindinput="onEditFieldInput" disabled="{{productInactive || saving || inboundBusy || productCreationPending}}" />
+      </view>
       <view class="switch-row product-display-switches">
         <view class="switch-item">
-          <text class="switch-label">上架商城</text>
+          <view><text class="switch-label">上架商城</text><text class="product-add-optional" wx:if="{{isAdd}}">{{editForm.enabled ? '顾客可见' : '先保存，暂不对顾客展示'}}</text></view>
           <switch checked="{{editForm.enabled}}" bindchange="onEditSwitchChange" data-field="enabled"  disabled="{{productInactive || saving || inboundBusy || productCreationPending}}" />
         </view>
-        <view class="switch-item">
+        <view class="switch-item" wx:if="{{showAdvancedSales}}">
           <text class="switch-label">优先展示</text>
           <switch checked="{{editForm.priorityDisplay}}" bindchange="onEditSwitchChange" data-field="priorityDisplay" disabled="{{productInactive || saving || inboundBusy || productCreationPending}}" />
         </view>
-        <view class="switch-item" wx:if="{{editForm.category !== 3}}">
-          <text class="switch-label">推出水票</text>
+        <view id="editor-ticket-toggle" class="switch-item" wx:if="{{showAdvancedSales && (editForm.category === 1 || (!isAdd && setting.ticketEnabled && editForm.category === 2))}}">
+          <text class="switch-label">{{editForm.category === 1 ? '推出水票' : '保留旧水票设置'}}</text>
           <switch checked="{{editForm.ticketEnabled}}" bindchange="onEditSwitchChange" data-field="ticketEnabled"  disabled="{{productInactive || saving || inboundBusy || productCreationPending}}" />
         </view>
       </view>
       <text class="product-field-help" wx:if="{{editForm.enabled && editForm.category !== 1}}">商品可先保存上架。若配送计费设置了桶数门槛，请在「配送计费」补齐对应金额门槛；上线准备会提示缺项。</text>
       <!-- 档位：与「本站设置」共用同一份行数据（新建商品时用 create 返回的 id 挂上去） -->
-      <view class="pkg-block" wx:if="{{editForm.category !== 3 && editForm.ticketEnabled}}">
+      <button class="af-action af-action--quiet product-advanced" bindtap="onToggleAdvancedSales"><text class="af-action__face">{{showAdvancedSales ? '收起设置' : (editForm.category === 1 || editForm.ticketEnabled ? '水票与展示设置 ›' : '展示设置 ›')}}</text></button>
+      <view class="pkg-block" wx:if="{{showAdvancedSales && editForm.category === 1 && editForm.ticketEnabled}}">
         <text class="product-field-help">开启后请设置票价，可保留已有单张价，也可填写套餐或到「水票档位」设置统一折扣。</text>
         <view class="pkg-head">
           <view class="pkg-title-row">
@@ -309,51 +423,118 @@
 
 
           </view>
-          <view class="product-edit-group product-form-section stock-editor product-initial-stock" wx:if="{{isAdd}}">
-            <view class="product-section-heading"><text class="product-section-title">初始库存</text><text class="product-section-caption">随商品创建保存</text></view>
-            <view class="form-item">
-              <text class="label">现有库存（件）</text>
-              <input adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" class="input" type="number" placeholder="按实物填写；没有库存填 0" value="{{editForm.quantity}}" data-field="quantity" bindinput="onEditFieldInput" disabled="{{productInactive || saving || inboundBusy || productCreationPending}}" />
+          <block wx:if="{{isAdd}}">
+            <button id="product-add-details" class="af-action af-action--quiet product-add-details-toggle" bindtap="onToggleAddDetails" wx:if="{{productImageState !== 'failed' && !productImageBusy}}" aria-expanded="{{showAddDetails}}">{{showAddDetails ? '收起补充资料' : '补充图片、品牌与规格 ›'}}</button>
+          </block>
+          <view class="product-edit-group product-edit-group-details" wx:if="{{isAdd ? (showAddDetails || productImageState === 'failed' || productImageBusy) : productEditorSection === 'details'}}">
+          <view class="product-section-heading" id="product-add-detail-fields"><text class="product-section-title">{{isAdd ? '补充资料' : '商品资料与图片'}}</text></view>
+          <text class="product-field-help" wx:if="{{showSetting}}">{{productInactive ? '公共商品已停用。' : setting.templateText ? '名称和规格仅在本站使用。清空后沿用公共模板。' : '商品名称、规格等资料由公共模板维护。'}}</text>
+          <view class="product-image-section">
+            <view class="modal-img product-edit-image">
+              <image class="preview" wx:if="{{(productImagePreviewUrl || editForm.imageUrl) && !brokenImages[productImagePreviewUrl || editForm.imageUrl]}}" src="{{catalogDisplaySources[productImagePreviewUrl || editForm.imageUrl] || productImagePreviewUrl || editForm.imageUrl}}" binderror="onDisplayImageError" data-src="{{productImagePreviewUrl || editForm.imageUrl}}" data-display-src="{{catalogDisplaySources[productImagePreviewUrl || editForm.imageUrl] || productImagePreviewUrl || editForm.imageUrl}}" mode="aspectFit" />
+              <view class="preview placeholder" wx:else>
+                <text wx:if="{{productImageBusy || productImageState === 'selecting' || productImageState === 'uploading'}}">正在处理图片</text>
+                <text wx:elif="{{productImagePreviewUrl || editForm.imageUrl}}">图片暂无法显示</text>
+                <text wx:else>暂无商品图片</text>
+              </view>
             </view>
+            <text class="product-image-status {{productImageState === 'failed' ? 'is-warning' : ''}}" wx:if="{{productImageHint}}">{{productImageHint}}</text>
+            <view class="product-image-actions">
+              <block wx:if="{{!productImageBusy}}">
+                <button class="af-action af-action--quiet b3-on-retry-product-image" wx:if="{{productImageState === 'failed' && productImagePreviewUrl}}" bindtap="onRetryProductImage" disabled="{{productInactive || saving}}" hover-class="af-action--pressed"><view class="af-action__face">重试上传</view></button>
+                <button class="af-action af-action--quiet b3-upload-image" bindtap="uploadImage" disabled="{{productInactive || saving || (showSetting && !stationImageEditable)}}" hover-class="af-action--pressed"><view class="af-action__face">{{productImageState === 'failed' ? '重新选择图片' : editForm.imageUrl ? '更换商品图片' : '上传商品图片'}}</view></button>
+                <button class="af-action af-action--quiet b3-open-preset-picker" bindtap="openPresetPicker" disabled="{{productInactive || saving || (showSetting && !stationImageEditable)}}" hover-class="af-action--pressed"><view class="af-action__face">从图库选择</view></button>
+              </block>
+              <button class="af-action af-action--quiet b3-on-restore-platform-image" wx:if="{{showSetting && (stationImageOverridden || restorePlatformImage || editForm.imageObjectName !== platformImageObjectName)}}" bindtap="onRestorePlatformImage" disabled="{{productInactive || saving || productImageBusy || !stationImageEditable}}" hover-class="af-action--pressed"><view class="af-action__face">恢复公共原图</view></button>
+            </view>
+            <button class="af-action af-action--quiet b3-on-copy-product-image-problem" wx:if="{{productImageState === 'failed'}}" bindtap="onCopyProductImageProblem" hover-class="af-action--pressed"><view class="af-action__face">复制问题信息</view></button>
+            <text class="water-template-hint" wx:if="{{editForm.imageUrl === templateImage}}">{{imageNotice}}</text>
+          </view>
+
+      <view class="form-row">
+        <view class="form-item half">
+          <text class="label">品牌</text>
+          <input adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" class="input" placeholder="如：农夫山泉" value="{{editForm.brand}}" data-field="brand" bindinput="onEditFieldInput"  disabled="{{productInactive || saving || inboundBusy || productCreationPending || showSetting}}" />
+        </view>
+        <view class="form-item half">
+          <text class="label">规格</text>
+          <input adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" class="input" maxlength="100" placeholder="{{showSetting ? setting.templateText.spec || '公共模板规格' : '请按实物标签填写净容量'}}" value="{{editForm.spec}}" data-field="spec" bindinput="onEditFieldInput" id="product-add-spec" disabled="{{productInactive || saving || inboundBusy || productCreationPending || (showSetting && !setting.templateText)}}" />
+        </view>
+      </view>
+
+      <view class="form-item">
+        <text class="label">商品说明</text>
+        <input adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" class="input" placeholder="选填，按实际商品填写" value="{{editForm.description}}" data-field="description" bindinput="onEditFieldInput"  disabled="{{productInactive || saving || inboundBusy || productCreationPending || showSetting}}" />
+      </view>
+
           </view>
 
         </view>
       </scroll-view>
+      <view wx:if="{{isAdd && addFieldError}}" class="product-add-error" role="alert">{{addFieldError.message}}</view>
       <view class="modal-footer product-edit-footer">
         <button class="af-action af-action--cancel b3-close-edit af-action--form" wx:if="{{!productInactive}}" bindtap="closeEdit" disabled="{{saving}}" hover-class="af-action--pressed">取消</button>
-        <button class="af-action af-action--primary b3-on-save-edit af-action--grow" wx:if="{{!productInactive}}" bindtap="onSaveEdit" loading="{{saving}}" disabled="{{saving || inboundBusy || productCreationPending || productImageBusy || (editForm.ticketEnabled && (pkgLoading || pkgError))}}" hover-class="af-action--pressed">{{saving ? '保存中…' : productCreationPending ? '先完成原建档' : isAdd ? '创建商品' : '保存修改'}}</button>
+        <button class="af-action af-action--primary b3-on-save-edit af-action--grow" wx:if="{{!productInactive}}" bindtap="onProductEditorSubmit" loading="{{saving}}" disabled="{{saving || inboundBusy || productCreationPending || productImageBusy || (firstListing && (!editForm.enabled || !editForm.price || setting.quantity == null || setting.quantity <= 0 || inboundRecovery)) || (editForm.category === 1 && editForm.ticketEnabled && (pkgLoading || pkgError))}}" hover-class="af-action--pressed">{{saving ? '保存中…' : productCreationPending ? '先完成原建档' : isAdd ? (editForm.enabled ? '创建并上架' : '创建商品') : firstListing ? '保存上架' : '保存修改'}}</button>
         <button class="af-action af-action--cancel b3-close-edit af-action--form" wx:else bindtap="closeEdit" disabled="{{saving || inboundBusy}}" hover-class="af-action--pressed">关闭</button>
       </view>
   </view>
   </view>
   <!-- ============ 平台统一图库（选图） ============ -->
-  <!-- 图在**小程序包内**：后端下发路径，前端直接当 src 用，不依赖 COS、不会过期 -->
-  <view class="modal-mask product-preset-mask" wx:if="{{showPresetPicker}}" catchtouchmove="preventMove" bindtap="closePresetPicker">
-    <view class="modal" catchtap="stopPropagation">
-      <view class="modal-header">选择平台图</view>
-      <view class="modal-sub">通用桶装水示意图，可更换为实际商品图</view>
-
-      <view class="preset-loading" wx:if="{{presetLoading}}"><text>加载中...</text></view>
-      <view class="ui-state" wx:elif="{{presetError}}"><text class="ui-state-copy">{{presetError}}</text><button size="mini" bindtap="openPresetPicker" class="af-action af-action--quiet b3-open-preset-picker" hover-class="af-action--pressed"><view class="af-action__face">重新读取图库</view></button></view>
-      <view class="preset-empty" wx:elif="{{presetReady && presetImages.length === 0}}"><text>暂无可选图片</text></view>
-
-      <view class="preset-grid" wx:else>
-        <view
-          class="preset-item {{editForm.imageUrl === item.path ? 'active' : ''}}"
-          wx:for="{{presetImages}}"
-          wx:key="key"
-          data-path="{{item.path}}"
-          data-object-name="{{item.objectName}}"
-          bindtap="onPickPresetImage"
-        >
-          <image class="preset-thumb" wx:if="{{!brokenImages[item.path]}}" src="{{item.path}}" mode="aspectFit" lazy-load binderror="onDisplayImageError" data-src="{{item.path}}" /><view class="preset-thumb ui-image-fallback" wx:else>图片暂无法显示</view>
-          <text class="preset-check" wx:if="{{editForm.imageUrl === item.path}}">已选</text>
+  <view class="modal-mask product-preset-mask" wx:if="{{showPresetPicker}}">
+    <view class="product-preset-dismiss" catchtouchmove="preventMove" bindtap="closePresetPicker"></view>
+    <view class="modal product-preset-sheet" catchtap="stopPropagation">
+      <view class="product-preset-heading">
+        <view class="modal-header">{{presetTemplateMode ? '按图选模板' : '选择商品图'}}</view>
+        <button class="af-action af-action--cancel b3-close-preset-picker" bindtap="closePresetPicker" hover-class="af-action--pressed">关闭</button>
+      </view>
+      <view class="preset-groups">
+        <button wx:for="{{presetGroups}}" wx:key="*this" data-group="{{item}}" bindtap="onPresetGroupChange" class="af-choice {{presetGroup === item ? 'af-choice--selected' : ''}}"><view class="af-choice__face">{{item}}</view></button>
+      </view>
+      <view class="preset-status" wx:if="{{!presetTemplateMode && (presetLoading || presetError)}}">
+        <text>{{presetLoading ? '正在读取平台图片' : presetError}}</text>
+        <button wx:if="{{!presetLoading && presetError}}" bindtap="openPresetPicker" class="af-action af-action--quiet b3-open-preset-picker"><view class="af-action__face">重试</view></button>
+      </view>
+      <scroll-view scroll-y class="preset-scroll">
+        <view class="preset-empty" wx:if="{{!visiblePresetImages.length}}">暂无可选图片</view>
+        <view class="preset-grid" wx:else>
+          <view
+            class="preset-item {{!presetTemplateMode && editForm.imageUrl === item.path ? 'active' : ''}}"
+            wx:for="{{visiblePresetImages}}"
+            wx:key="key"
+            data-key="{{item.key}}"
+            data-path="{{item.path}}"
+            data-object-name="{{item.objectName}}"
+            bindtap="onPickPresetImage"
+          >
+            <image class="preset-thumb" wx:if="{{!brokenImages[item.path]}}" src="{{catalogDisplaySources[item.path] || item.path}}" mode="aspectFit" lazy-load binderror="onDisplayImageError" data-src="{{item.path}}" data-display-src="{{catalogDisplaySources[item.path] || item.path}}" />
+            <view class="preset-thumb ui-image-fallback" wx:else>图片暂无法显示</view>
+            <text class="preset-label" wx:if="{{item.label}}">{{item.label}}</text>
+            <text class="preset-spec" wx:if="{{item.specLabel}}">{{item.specLabel}}</text>
+            <text class="preset-note" wx:if="{{item.note}}">{{item.note}}</text>
+            <button wx:if="{{item.photoCount > 1 && !item.referenceOnly}}" size="mini" class="af-action af-action--quiet" data-key="{{item.key}}" catchtap="openArchivePhotos">{{item.photoCount}} 张图</button>
+            <text class="preset-spec" wx:if="{{item.referenceOnly}}">查看资料 ›</text>
+            <text class="preset-check" wx:if="{{!presetTemplateMode && editForm.imageUrl === item.path}}">已选</text>
+          </view>
         </view>
+      </scroll-view>
+    </view>
+  </view>
+  <view wx:if="{{archivePhoto}}" class="archive-photo-overlay">
+    <view class="modal-mask archive-photo-mask" catchtouchmove="preventMove" bindtap="closeArchivePhotos"></view>
+    <view class="modal product-preset-sheet archive-photo-sheet">
+      <view class="product-preset-heading">
+        <view class="modal-header">{{archivePhoto.name}}</view>
+        <button class="af-action af-action--cancel" bindtap="closeArchivePhotos">关闭</button>
       </view>
-
-      <view class="modal-footer">
-        <button class="af-action af-action--cancel b3-close-preset-picker af-action--form" bindtap="closePresetPicker" hover-class="af-action--pressed">关闭</button>
-      </view>
+      <swiper wx:if="{{archivePhoto.photos.length}}" class="archive-photo-swiper" bindchange="onArchivePhotoChange">
+        <swiper-item wx:for="{{archivePhoto.photos}}" wx:key="url">
+          <image wx:if="{{!brokenImages[item.url]}}" src="{{catalogDisplaySources[item.url] || item.url}}" mode="aspectFit" class="archive-photo-image" binderror="onDisplayImageError" data-src="{{item.url}}" data-display-src="{{catalogDisplaySources[item.url] || item.url}}" />
+          <view wx:else class="archive-photo-unavailable">照片暂时无法显示</view>
+        </swiper-item>
+      </swiper>
+      <text wx:if="{{archivePhoto.photos.length}}" class="preset-note">{{archivePhoto.index + 1}} / {{archivePhoto.photos.length}} · {{archivePhoto.photos[archivePhoto.index].label}}{{archivePhoto.photos.length > 1 ? ' · 左右滑动看图' : ''}}</text>
+      <text wx:if="{{archivePhoto.spec}}" class="directory-archive-spec">{{archivePhoto.spec}}</text>
+      <text wx:if="{{archivePhoto.note}}" class="preset-note">{{archivePhoto.note}}</text>
     </view>
   </view>
   <!-- ============ 独立库存操作面板 ============ -->
@@ -361,11 +542,30 @@
       <view class="modal-mask product-editor-dismiss-area" catchtouchmove="preventMove" bindtap="closeInventory"></view>
       <view class="modal product-edit-modal inventory-sheet" style="{{productEditSheetStyle}}" catchtap="stopPropagation">
         <view class="product-edit-header">
+          <view class="ref-sheet-handle" aria-hidden="true"></view>
           <view class="product-edit-heading">
             <view class="modal-header">商品库存</view>
             <button class="af-action af-action--cancel b3-close-inventory" bindtap="closeInventory" disabled="{{saving || inboundBusy || stockOperationBusy}}" aria-label="关闭库存操作" hover-class="af-action--pressed">关闭 ×</button>
           </view>
-          <view class="inventory-summary"><view><text class="inventory-eyebrow">{{setting.name}}</text><text class="inventory-stock-number">{{setting.quantity == null ? '—' : setting.quantity}}<text> 件</text></text><text class="inventory-stock-label">{{setting.quantity == null ? '库存尚未读取' : '当前实物库存'}}</text><view class="inventory-change-preview" wx:if="{{stockAfterText && !inboundRecovery}}"><text class="inventory-change-label">库存变化预览</text><text class="inventory-change-line">本次预计变化 {{stockDeltaText}}</text><text class="inventory-change-line">调整后库存 {{stockAfterNumber}} 件</text></view></view><button class="af-action af-action--quiet b3-on-filter-records-by-current" bindtap="onFilterRecordsByCurrent" disabled="{{inboundBusy || stockOperationBusy}}" hover-class="af-action--pressed"><view class="af-action__face">查看流水 ›</view></button></view>
+          <view class="inventory-summary">
+            <view class="stock-adjustment">
+              <text class="inventory-eyebrow">{{setting.name}}</text>
+              <text class="inventory-stock-number">{{setting.quantity == null ? '—' : setting.quantity}}<text wx:if="{{setting.quantity != null}}"> 件</text></text>
+              <text class="inventory-stock-label">{{setting.quantity == null ? '库存尚未读取' : '当前实物库存'}}</text>
+              <text class="inventory-stock-label" wx:if="{{setting.stockView && setting.stockView.free != null}}">可接新单 {{setting.stockView.free}} 件<text wx:if="{{setting.stockView.exact}}"> · 已预留 {{setting.stockView.reserved}} 件</text><text wx:elif="{{setting.stockView.reserved > 0}}"> · 至少预留 {{setting.stockView.reserved}} 件</text></text>
+              <view class="inventory-change-preview" wx:if="{{stockAfterText && !inboundRecovery}}">
+                <text class="inventory-change-line">本次预计变化 {{stockDeltaText}}</text>
+                <view class="stock-preview-line">
+                  <view class="stock-rails" aria-hidden="true">
+                    <view class="stock-before" style="width:{{stockBeforePercent}}%"></view>
+                    <view class="stock-after" style="width:{{stockAfterPercent}}%"></view>
+                  </view>
+                  <text class="inventory-change-line">调整后库存 {{stockAfterNumber}} 件</text>
+                </view>
+              </view>
+            </view>
+            <button class="af-action af-action--quiet b3-on-filter-records-by-current" bindtap="onFilterRecordsByCurrent" disabled="{{inboundBusy || stockOperationBusy}}" hover-class="af-action--pressed"><view class="af-action__face">查看流水 ›</view></button>
+          </view>
         </view>
         <scroll-view class="product-edit-body inventory-body" scroll-y enhanced show-scrollbar>
           <view class="inventory-content">
@@ -391,24 +591,28 @@
               </view>
               <text class="product-field-help" wx:if="{{stockMode !== 'in'}}">{{stockMode === 'check' ? '低于订单预留量时校正会被拒绝，请使用下方异常处理。' : '实物剩余总数必须低于当前库存。'}}</text>
               <input adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" class="input" type="number" placeholder="{{stockMode === 'in' ? '本次到货数量' : stockMode === 'check' ? '实盘库存总数' : '实盘剩余总数'}}" value="{{stockInput}}" bindinput="onStockInput" disabled="{{inboundRecovery || saving || inboundBusy || stockOperationBusy || setting.quantity == null}}" />
+              <view wx:if="{{stockMode === 'in' && !inboundRecovery}}" class="inventory-quick-row"><button wx:for="{{[10,20,50,100]}}" wx:key="*this" bindtap="onStockAddQuantity" data-step="{{item}}" class="af-action af-action--quiet" disabled="{{inboundBusy || stockOperationBusy || saving || setting.quantity == null}}">+{{item}}</button></view>
+              <text wx:if="{{stockPreviewError && !inboundRecovery}}" class="inventory-error">{{stockPreviewError}}</text>
               <view wx:if="{{stockMode === 'in'}}" class="inventory-cost-field">
                 <text class="product-field-label">本次进货总成本（选填）</text>
                 <input class="input" type="digit" value="{{stockCostInput}}" bindinput="onStockCostInput" placeholder="不填记为未知；实际零成本填 0" disabled="{{inboundRecovery || saving || inboundBusy || stockOperationBusy}}" adjust-position="{{false}}" bindkeyboardheightchange="onProductKeyboardHeightChange" bindblur="onProductKeyboardBlur" />
-                <text class="product-field-help">填写本次到货总成本；留空不影响入库，成本不完整时仅显示收入。</text>
+                <text class="product-field-help" wx:if="{{stockUnitCost && !inboundRecovery}}">本次约 ¥{{stockUnitCost}} / 件</text>
+                <text class="product-field-help" wx:else>进货成本可留空。</text>
+                <text class="product-field-help" wx:if="{{setting.stockView && setting.recentCostText}}">上次入库约 ¥{{setting.recentCostText}} / 件</text>
               </view>
               <view class="stock-preview" wx:if="{{stockAfterText && inboundRecovery}}"><text>{{stockAfterText}}</text></view>
               <text class="inventory-submit-note">{{stockMode === 'loss' ? '登记前需核对受影响订单并填写原因。' : '商品资料与售价保持不变。'}}</text>
             </view>
             <view class="inventory-loss-entry" wx:if="{{stockMode !== 'loss'}}">
-              <view class="inventory-loss-heading"><text class="inventory-loss-title">异常处理</text><text class="inventory-loss-label">登记短缺 / 报损</text></view>
-              <text class="inventory-loss-copy">实物短缺可能减少订单预留，并影响后续订单处理。登记时会提示受影响订单。</text>
+              <view class="inventory-loss-heading"><text class="inventory-loss-title">异常处理</text></view>
+
               <button class="af-entry b3-on-stock-mode-change" bindtap="onStockModeChange" data-mode="loss" disabled="{{inboundRecovery || saving || inboundBusy || stockOperationBusy}}" hover-class="af-action--pressed"><view class="af-entry__body">登记短缺 / 报损</view><text class="af-entry__arrow" aria-hidden="true">›</text></button>
             </view>
           </view>
         </scroll-view>
         <view class="modal-footer product-edit-footer">
           <button class="af-action af-action--cancel b3-close-inventory af-action--form" bindtap="closeInventory" disabled="{{inboundBusy || stockOperationBusy}}" hover-class="af-action--pressed">关闭</button>
-          <button class="af-action af-action--primary b3-on-submit-stock af-action--grow" bindtap="onSubmitStock" loading="{{inboundBusy || stockOperationBusy}}" disabled="{{saving || inboundBusy || stockOperationBusy || stockConfirmPending || (setting.quantity == null && !inboundRecovery)}}" hover-class="af-action--pressed">{{stockMode === 'in' ? (inboundRecovery ? '继续原入库' : '确认入库') : stockMode === 'loss' ? '核对影响并登记' : '确认盘点数量'}}</button>
+          <button class="af-action af-action--primary b3-on-submit-stock af-action--grow" bindtap="onSubmitStock" loading="{{inboundBusy || stockOperationBusy}}" disabled="{{saving || inboundBusy || stockOperationBusy || stockConfirmPending || (!inboundRecovery && (setting.quantity == null || stockPreviewError))}}" hover-class="af-action--pressed">{{stockMode === 'in' ? (inboundRecovery ? '继续原入库' : '确认入库') : stockMode === 'loss' ? '核对影响并登记' : '确认盘点数量'}}</button>
         </view>
       </view>
     </view>
@@ -417,28 +621,41 @@
     <view class="modal inventory-records-sheet" catchtap="stopPropagation">
       <view class="records-heading"><view><view class="modal-header">库存流水</view><text class="records-subtitle">按时间查看实物库存变化</text></view><button class="af-action af-action--cancel b3-close-records" bindtap="closeRecords" hover-class="af-action--pressed">关闭 ×</button></view>
 
-      <view class="filter-row">
+      <view class="filter-row inventory-records-scope">
         <text class="filter-chip" wx:if="{{recordsFilterName}}">
           {{recordsFilterName}}
           <text class="filter-clear" catchtap="onClearRecordsFilter">×</text>
         </text>
-        <text class="filter-hint" wx:else>本站全部商品（编辑商品时可只看单品）</text>
+        <text class="filter-hint" wx:else>本站全部商品</text>
       </view>
 
+      <view class="inventory-record-filters">
+        <view class="inventory-record-types" aria-label="流水类型">
+          <button wx:for="{{recordTypes}}" wx:key="key" bindtap="onRecordType" data-type="{{item.key}}" class="af-choice {{recordType === item.key ? 'af-choice--selected' : ''}}"><view class="af-choice__face">{{item.label}}</view></button>
+        </view>
+        <view class="inventory-record-dates">
+          <picker mode="date" value="{{recordSince}}" bindchange="onRecordDate" data-field="recordSince" aria-label="开始日期"><view class="inventory-record-date">{{recordSince || '开始日期'}}<text>⌄</text></view></picker>
+          <text class="inventory-record-dash">至</text>
+          <picker mode="date" value="{{recordUntil}}" bindchange="onRecordDate" data-field="recordUntil" aria-label="结束日期"><view class="inventory-record-date">{{recordUntil || '结束日期'}}<text>⌄</text></view></picker>
+          <button wx:if="{{recordSince || recordUntil}}" bindtap="onClearRecordDates" class="af-action af-action--quiet inventory-record-reset">清除</button>
+        </view>
+      </view>
+      <text wx:if="{{recordDateError}}" class="inventory-error">{{recordDateError}}</text>
       <view class="ui-state" wx:if="{{recordsError}}"><text class="ui-state-copy">{{recordsError}}</text><button size="mini" bindtap="loadRecords" class="af-action af-action--quiet b3-load-records" hover-class="af-action--pressed"><view class="af-action__face">重新读取流水</view></button></view>
-      <scroll-view class="records inventory-records-body" scroll-y enhanced show-scrollbar wx:elif="{{recordsReady && !recordsLoading}}">
-        <view class="record inventory-record {{item.direction}}" wx:for="{{records}}" wx:key="id">
+      <scroll-view class="records inventory-records-body" scroll-y enhanced show-scrollbar wx:if="{{recordsReady}}">
+        <view wx:for="{{recordGroups}}" wx:for-item="group" wx:key="day">
+          <view class="inventory-day inventory-record-day"><text>{{group.day}}</text><text>入 {{group.inQty}} · 出 {{group.outQty}}（已加载）</text></view>
+        <view class="record inventory-record {{item.direction}}" wx:for="{{group.rows}}" wx:key="id">
           <view class="record-main">
             <text class="record-product">{{item.productText}}</text>
-            <text class="record-meta">{{item.timeText}} · {{item.refText}}</text>
+            <text class="record-meta"><text wx:if="{{item.timeText}}">{{item.timeText}}</text><text wx:if="{{item.refText}}"> · {{item.refText}}</text></text>
           </view>
-          <view class="record-change"><text class="record-type">{{item.typeText}}</text><text class="record-delta {{item.delta > 0 ? 'plus' : 'minus'}}">{{item.deltaText}}<text> 件</text></text></view>
-          <view class="record-detail"><text>{{item.note || '已登记库存变化'}}</text><text>{{item.resultText}}</text></view>
+          <view class="record-change"><text class="record-type">{{item.typeText}}</text><text class="record-delta {{item.delta > 0 ? 'plus' : item.delta < 0 ? 'minus' : 'neutral'}}">{{item.deltaText}}<text> 件</text></text></view>
+          <view class="record-detail"><text wx:if="{{item.note}}" class="record-reason">{{item.note}}</text><text class="record-result">{{item.resultText}}</text></view>
         </view>
-        <view class="empty" wx:if="{{records.length === 0}}"><text>暂无流水</text></view>
-        <view class="load-more" wx:if="{{records.length >= recordsLimit}}" bindtap="onLoadMoreRecords">
-          <text>加载更多（当前 {{records.length}} 条）</text>
         </view>
+        <view class="empty" wx:if="{{!recordGroups.length && !recordDateError}}"><text>已加载记录中无匹配流水</text></view>
+        <button class="load-more af-action af-action--quiet" wx:if="{{records.length >= recordsLimit && recordsLimit < 1000}}" bindtap="onLoadMoreRecords" loading="{{recordsLoading}}" disabled="{{recordsLoading}}">加载更多（已读取 {{records.length}} 条）</button>
       </scroll-view>
       <view class="loading" wx:elif="{{recordsLoading}}">正在读取库存流水…</view>
 
@@ -473,23 +690,4 @@
   </view>
 
 </view>
-<business-dialog id="business-dialog" />
-
-<view wx:if="{{promotionVisible}}" class="promotion-overlay">
-  <scroll-view scroll-y="true" class="promotion-sheet">
-    <view class="promotion-head"><text>本站售价与海报</text><button size="mini" bindtap="closePromotion">关闭</button></view>
-    <block wx:if="{{promotionDraft}}">
-      <text class="promotion-name">{{promotionDraft.name}} {{promotionDraft.spec}}</text>
-      <text class="promotion-note">当前售价 ¥{{promotionDraft.current}} · 日常价 ¥{{promotionDraft.regular}}</text>
-      <label class="promotion-field"><text>新日常价（留空保持）</text><input type="digit" maxlength="11" value="{{promotionDraft.value}}" data-field="value" bindinput="editPromotion" disabled="{{promotionBusy || promotionDraft.checkValue !== null}}" placeholder="大于零，最多两位小数"/></label>
-      <view class="promotion-field"><text>本站零售促销</text><switch checked="{{promotionDraft.promoActive}}" bindchange="switchPromotion" disabled="{{promotionBusy || promotionDraft.checkValue !== null}}"/></view>
-      <label wx:if="{{promotionDraft.promoActive}}" class="promotion-field"><text>促销价</text><input type="digit" maxlength="11" value="{{promotionDraft.promoValue}}" data-field="promoValue" bindinput="editPromotion" disabled="{{promotionBusy || promotionDraft.checkValue !== null}}" placeholder="低于日常价"/></label>
-      <text class="promotion-note">促销只改变本站零售价格，不改水票、押金或已下订单。</text>
-      <button bindtap="savePromotion" loading="{{promotionBusy}}" disabled="{{promotionBusy}}">{{promotionDraft.checkValue !== null ? '核对保存结果' : '保存售价'}}</button>
-      <button bindtap="promotionPoster" disabled="{{promotionBusy}}">{{promotionDraft.checkValue !== null ? '核对后生成海报' : '保存并做海报'}}</button>
-    </block>
-    <text wx:if="{{promotionError}}" class="promotion-error">{{promotionError}}</text>
-    <button wx:if="{{!promotionDraft && !promotionBusy}}" bindtap="retryPromotionRead">重新读取商品</button>
-    <product-promotion-poster wx:if="{{posterProduct}}" product="{{posterProduct}}" station-name="{{posterStationName}}" saved="{{true}}" bind:close="closePromotionPoster"/>
-  </scroll-view>
-</view>
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

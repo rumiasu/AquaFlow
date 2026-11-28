@@ -7,6 +7,8 @@ const ticketExitRecovery = require('../../../utils/ticket-exit-recovery')
 const { positiveId, readPage } = require('../../../utils/business-history-page')
 const recoveryKey = s => 'refusal-recovery:STAFF:' + s.staffId + ':' + s.stationId
 const sectionLabels = { stock: '缺货待补', returns: '退桶与退款', recoveries: '返还款', barrels: '净桶交接', refusals: '拒付核实', tickets: '原款水票批次' }
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
   data: { loading: false, error: '', stock: [], returns: [], refusals: [], recoveries: [], barrels: [], tickets: [], stationId: null,
     ready: {}, errors: {}, counts: {}, limit: 200, focusSection: '', activeSection: 'all', waitingTabs: [{ key: 'all', label: '全部' }, { key: 'stock', label: '缺货' }, { key: 'returns', label: '退桶退款' }, { key: 'refusals', label: '拒付核实' }, { key: 'recoveries', label: '返还款' }, { key: 'barrels', label: '净桶交接' }], selectedRefusal: null, refusalAction: '',
@@ -14,14 +16,19 @@ Page({
     ticketOpen: false, ticketLoading: false, ticketBusy: false, ticketError: '', ticketRecovery: null, ticketRecoveryError: '', refusalScope: 'ACTIVE', refusalNextBeforeId: null, refusalOrderId: null, refusalSearch: '', refusalSearchError: '', refusalLoading: false, refusalMoreError: '' },
   onLoad(options) {
     const section = options && options.section
-    this.setData({ focusSection: ['stock', 'returns', 'recoveries', 'barrels'].includes(section) ? section : '', activeSection: ['stock', 'returns', 'recoveries', 'barrels'].includes(section) ? section : 'all' })
-    if (options && positiveId(options.orderId)) this.setData({ refusalOrderId: String(options.orderId), refusalSearch: String(options.orderId) })
+    const focusSection = ['stock', 'returns', 'recoveries', 'barrels', 'refusals'].includes(section) ? section : ''
+    this.setData({ focusSection, activeSection: focusSection || 'all' })
+    if (options && positiveId(options.orderId)) {
+      const orderId = String(options.orderId)
+      this.setData({ refusalOrderId: orderId, refusalSearch: orderId, refusalScope: section === 'refusals' ? 'ALL' : 'ACTIVE' })
+    }
   },
   onWaitingSection(e) {
     const key = e.currentTarget.dataset.key
     if (this.data.waitingTabs.some(tab => tab.key === key)) this.setData({ activeSection: key })
   },
   onShow() {
+    appearance.show(this)
     this._refusalEpoch = (this._refusalEpoch || 0) + 1
     const app = getApp()
     const user = app.globalData.userInfo || {}
@@ -40,12 +47,12 @@ Page({
     try {
       const id = wx.getStorageSync(recoveryKey(this.refusalSession()))
       if (id && !positiveId(id)) throw new Error('上次办理订单编号无法识别，请联系负责人核实')
-      if (id) this.setData({ refusalOrderId: String(id), refusalSearch: String(id) })
+      if (id && !this.data.refusalOrderId) this.setData({ refusalOrderId: String(id), refusalSearch: String(id) })
     } catch (err) { this._recoveryError = err.message || '上次办理记录未能核对' }
     return this.loadData()
   },
-  onHide() { this._ticketSeq = (this._ticketSeq || 0) + 1; this._refusalEpoch = (this._refusalEpoch || 0) + 1; this._loadSeq = (this._loadSeq || 0) + 1 },
-  onUnload() { this.onHide() },
+  onHide() { appearance.hide(this); this._ticketSeq = (this._ticketSeq || 0) + 1; this._refusalEpoch = (this._refusalEpoch || 0) + 1; this._loadSeq = (this._loadSeq || 0) + 1 },
+  onUnload() { appearance.hide(this); this.onHide() },
   async loadData() {
     const seq = this._loadSeq = (this._loadSeq || 0) + 1
     this._refusalReadSeq = (this._refusalReadSeq || 0) + 1

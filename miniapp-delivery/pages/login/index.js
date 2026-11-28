@@ -1,7 +1,6 @@
 const { showBusinessModal } = require('../../utils/business-dialog')
-const { wxLoginStaff, testLogin } = require('../../api/auth')
+const { wxLoginStaff, testLogin, testRegister } = require('../../api/auth')
 const { UserInfoKey } = require('../../utils/constant')
-const { STORAGE_KEYS } = require('../../utils/storage-keys')
 const { isTestLoginClientEnv } = require('../../config/api')
 const agreementApi = require('../../api/agreements')
 const { drafts, validCatalog, loginEvidence, find } = require('../../utils/agreements')
@@ -14,15 +13,20 @@ function testLoginMessage(error) {
     ? message : '测试登录未完成，请重试'
 }
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
   onBrandWordmarkError() { this.setData({ brandWordmarkFailed: true }) },
+  onStaffLoginArtError() { this.setData({ staffLoginArtFailed: true }) },
   data: {
     brandWordmarkFailed: false,
+    staffLoginArtFailed: false,
     loading: false,
     agreementCatalog: drafts,
     agreementNotice: drafts.notice,
     // 仅开发/体验版显示账号表单，是否能登录仍由服务端决定。
     showTestLogin: false,
+    showTestRegistration: false,
     testAccount: '',
     testPassword: ''
   },
@@ -50,15 +54,17 @@ Page({
   // 2026-10-07：原协议名没有处理器；公开阅读仅导航，不触发登录或记录同意。
   // 原生请求未完成时保留锁，打开后待返回 onShow 再释放，避免连续 tap 堆叠页面。
   onShow() {
+    appearance.show(this)
     if (this._agreementUnloaded) return
     this._agreementHidden = false
     this.loadAgreements()
     if (this._agreementFlight && this._agreementFlight.finished) this._agreementFlight = null
   },
 
-  onHide() { this._agreementHidden = true; this.clearTestPassword() },
+  onHide() { appearance.hide(this); this._agreementHidden = true; this.clearTestPassword() },
 
   onUnload() {
+    appearance.hide(this)
     this._agreementHidden = true
     this._agreementUnloaded = true
     this.clearTestPassword()
@@ -88,21 +94,8 @@ Page({
   },
 
   checkAutoLogin() {
-    const token = wx.getStorageSync(STORAGE_KEYS.ACCESS_TOKEN)
-    if (!token) return
-    // V1 关键：绝不能直接跳首页！必须先经过 routeByRole 做身份+绑定状态判定
-    //   例如旧 token 对应的角色是 UNSELECTED → 必须回到角色选择
-    //   站长未建站 → 去 create-station
-    //   配送员未绑定 → 去 apply-bind / bind-wait
-    try {
-      const raw = wx.getStorageSync(STORAGE_KEYS.USER_INFO) || {}
-      app.setLoginState({
-        accessToken: token,
-        refreshToken: wx.getStorageSync(STORAGE_KEYS.REFRESH_TOKEN),
-        ...raw
-      })
-    } catch (e) { /* ignore */ }
-    app.routeByRole(false)
+    // App.onLaunch restores once. A cleared session must never be revived by a page.
+    if (app.hasLoginSession && app.hasLoginSession()) return app.routeByRole(false)
   },
 
   // 微信一键登录：wx.login 静默拿 code → 后端换 openid → 已绑定员工直接登录
@@ -149,21 +142,32 @@ Page({
 
   onTestAccountInput(e) { this.setData({ testAccount: e.detail.value }) },
   onTestPasswordInput(e) { this.setData({ testPassword: e.detail.value }) },
+  onToggleTestRegistration() {
+    if (this.data.loading || !this.data.showTestLogin) return
+    this.setData({ showTestRegistration: !this.data.showTestRegistration, testPassword: '' })
+  },
   clearTestPassword() {
     const pending = this._testLoginFlight
     this._testLoginFlight = null
-    this.setData(pending ? { testPassword: '', loading: false } : { testPassword: '' })
+    const cleared = { testPassword: '' }
+    this.setData(pending ? { ...cleared, loading: false } : cleared)
   },
 
   // 不保存密码；离页后丢弃迟到结果，避免旧身份覆盖新的微信登录。
-  async onTestLogin() {
+  onTestLogin() { return this.submitTestAccount(false) },
+  onTestRegister() { return this.submitTestAccount(true) },
+  async submitTestAccount(registering) {
     if (this.data.loading || this._loginComplete || !this.data.showTestLogin || !isTestLoginClientEnv()) return
     const account = (this.data.testAccount || '').trim(), password = this.data.testPassword || ''
     if (!account || !password) { wx.showToast({ title: '请输入测试账号和密码', icon: 'none' }); return }
+    if (registering && (!/^[A-Za-z0-9._-]{3,48}$/.test(account) || password.length < 8 || !password.trim())) {
+      wx.showToast({ title: '账号用3至48位字母或数字，密码至少8位', icon: 'none' })
+      return
+    }
     const flight = this._testLoginFlight = {}
     this.setData({ loading: true, testPassword: '' })
     try {
-      const res = await testLogin(account, password)
+      const res = registering ? await testRegister(account, password) : await testLogin(account, password)
       if (this._testLoginFlight !== flight || this._agreementHidden || this._agreementUnloaded) return
       if (!res || res.code !== 0 || !res.data || !res.data.accessToken) throw new Error(res && res.message || '测试登录失败，请重试')
       if (res.data.userType !== 'staff') throw new Error('请使用员工测试账号')
@@ -178,6 +182,7 @@ Page({
   },
   handleLoginSuccess(data) {
     const payload = data || {}
+    if (typeof payload.accessToken !== 'string' || !payload.accessToken.trim()) throw new Error('登录未完成，请重新登录')
     const u = app.setLoginState(payload)
     console.log('[login] state:', { needsRole: !!u.needSelectRole, hasStation: !!u.stationId })
 

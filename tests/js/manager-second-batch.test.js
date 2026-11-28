@@ -19,17 +19,19 @@ async function test(name, fn) { try { await fn(); passed++; console.log('PASS ' 
   function tiers(get) {
     return loadPage('miniapp-delivery/pages/station-mgmt/ticket-packages/index.js', { wx: createWx(), app: app(), stubs: { 'utils/request': { get } } })
   }
-  const products = [{ id: 41, name: '同名水', spec: '18.9L', imageUrl: 'synthetic-image' }, { id: 42, name: '同名水', spec: '500ml', brand: '测试' }]
+  const products = [{ id: 41, category: 1, name: '同名水', spec: '18.9L', imageUrl: 'synthetic-image' },
+    { id: 42, category: 1, name: '同名水', spec: '16.8L', brand: '测试' },
+    { id: 43, category: 2, name: '同名水', spec: '500ml' }]
   await test('tier entry selects the product from URL and preserves server unit price', async () => {
     const requests = [], page = tiers(async url => { requests.push(url); return { data: url.includes('sale-by-station') ? products : [{ id: 7, qty: 10, price: 83, unitPrice: 8.3, status: 1 }] } })
     page.onLoad({ productId: '42' }); page.setData({ stationId: 1 }); await page.loadProducts()
-    assert.equal(page.data.productId, '42'); assert.equal(page.data.productSpec, '500ml')
+    assert.equal(page.data.productId, '42'); assert.equal(page.data.productSpec, '16.8L')
     assert.ok(requests.some(u => u.endsWith('productId=42')))
     assert.equal(page.data.packages[0].unitPrice, 8.3)
   })
   await test('search separates same-name products by spec and keeps station discount separate', async () => {
     const page = tiers(async () => ({ data: products }))
-    await page.loadProducts(); page.onProductSearch(ev('', '500ml'))
+    await page.loadProducts(); assert(!page.data.products.some(p => p.id === 43)); page.onProductSearch(ev('', '16.8L'))
     assert.deepEqual(page.data.visibleProducts.map(p => p.id), [42]); assert.ok(page.data.products.every(p => !p.unified))
   })
   await test('failed image becomes a stable fallback rather than retrying a broken URL', async () => {

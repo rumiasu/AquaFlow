@@ -1,11 +1,13 @@
 package com.example.aquaflow.service.impl;
 
 import com.example.aquaflow.entity.OrderItem;
+import com.example.aquaflow.entity.Address;
 import com.example.aquaflow.exception.BusinessException;
 import com.example.aquaflow.entity.OrderTemplate;
 import com.example.aquaflow.entity.OrderTemplateItem;
 import com.example.aquaflow.entity.Orders;
 import com.example.aquaflow.mapper.OrderItemMapper;
+import com.example.aquaflow.mapper.AddressMapper;
 import com.example.aquaflow.mapper.OrderMapper;
 import com.example.aquaflow.mapper.OrderTemplateItemMapper;
 import com.example.aquaflow.mapper.OrderTemplateMapper;
@@ -31,6 +33,9 @@ public class OrderTemplateServiceImpl implements OrderTemplateService {
 
     @Autowired
     private OrderItemMapper orderItemMapper;
+
+    @Autowired
+    private AddressMapper addressMapper;
 
     @Override
     public OrderTemplate getQuickOrder(Long customerId, Long stationId) {
@@ -62,6 +67,12 @@ public class OrderTemplateServiceImpl implements OrderTemplateService {
     @Override
     @Transactional
     public OrderTemplate save(Long customerId, OrderTemplate template, Long stationId) {
+        if (template.getAddressId() != null) {
+            Address address = addressMapper.getById(template.getAddressId());
+            if (address == null || !customerId.equals(address.getCustomerId())) {
+                throw new BusinessException("请重新选择收货地址");
+            }
+        }
         template.setCustomerId(customerId);
         template.setStationId(stationId);
         template.setUpdateTime(LocalDateTime.now());
@@ -124,13 +135,14 @@ public class OrderTemplateServiceImpl implements OrderTemplateService {
     @Transactional
     public OrderTemplate setFromOrder(Long customerId, Long orderId, Long stationId) {
         Orders order = orderMapper.getById(orderId);
-        if (order == null || !order.getCustomerId().equals(customerId)) {
+        if (order == null || !customerId.equals(order.getCustomerId()) || !stationId.equals(order.getStationId())) {
             throw new BusinessException("订单不存在");
         }
 
         OrderTemplate template = new OrderTemplate();
         template.setCustomerId(customerId);
         template.setStationId(stationId);
+        template.setAddressId(order.getAddressId());
         template.setName(null);
         // customer_note 是明确的下单快照；历史混合 special_note 无法安全拆分，不能复制到客户模板。
         template.setSpecialNote(order.getCustomerNote());

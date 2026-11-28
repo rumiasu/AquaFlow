@@ -38,7 +38,9 @@ public interface BarrelReturnDetailMapper {
     int confirmCustomer(@Param("id") Long id,@Param("version") int version);
 
     // 2026-10-08：免费原安排不强迫再点确认；收费仍须本人授权，不补写确认时间。
-    @Update("update barrel_return_detail d join barrel_return_arrangement a on a.record_id=d.record_id set d.status='RECEIVED',d.received_barrels=d.required_barrels,d.received_time=now(),d.refund_due_time=date_add(now(),interval 24 hour) where d.record_id=#{id} and d.status='APPROVED' and ((d.pickup_fee=0 and a.requires_confirmation=0) or (d.customer_confirmed_time is not null and a.confirmed_version=a.version))")
+    String ARRANGEMENT_CONFIRMED = "((d.pickup_fee=0 and a.requires_confirmation=0) or (d.customer_confirmed_time is not null and a.confirmed_version=a.version))";
+
+    @Update("update barrel_return_detail d join barrel_return_arrangement a on a.record_id=d.record_id set d.status='RECEIVED',d.received_barrels=d.required_barrels,d.received_time=now(),d.refund_due_time=date_add(now(),interval 24 hour) where d.record_id=#{id} and d.status='APPROVED' and " + ARRANGEMENT_CONFIRMED)
     int receive(@Param("id") Long id);
 
     @Update("update barrel_return_detail set pickup_mode=#{mode},companion_order_id=#{order},pickup_fee=0,fee_payment_id=null,status='APPLIED',approved_time=null,customer_confirmed_time=null where record_id=#{id} and status in ('APPLIED','APPROVED')")

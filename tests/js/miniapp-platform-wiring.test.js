@@ -93,7 +93,7 @@ function main() {
     [{ role: 'DELIVERY', staffId: 9, bindingStatus: 'PENDING', stationId: null }, '/pages/bind-wait/index'],
     [{ role: 'DELIVERY', staffId: 9, bindingStatus: 'PENDING_UNBIND', stationId: 2 }, '/pages/bind-wait/index'],
     [{ role: 'DELIVERY', staffId: 9, bindingStatus: 'BOUND', stationId: 2 }, '/pages/home/index'],
-    [{ role: 'STATION_MANAGER', staffId: 9, stationId: 2 }, '/pages/home/index']
+    [{ role: 'STATION_MANAGER', staffId: 9, stationId: 2 }, '/pages/coordination/index']
   ]
   for (const [identity, target] of cases) test('actual employee login routes ' + identity.role + '/' + (identity.bindingStatus || identity.stationId || 'new'), () => {
     const wx = platform('miniapp-delivery'); let app
@@ -102,7 +102,7 @@ function main() {
     const file = path.join(ROOT, 'miniapp-delivery/app.js'); delete require.cache[require.resolve(file)]; require(file)
     const login = loadPage('miniapp-delivery/pages/login/index.js', { wx, app, stubs: { 'api/auth': {} } })
     login.handleLoginSuccess({ accessToken: 'synthetic-access', refreshToken: 'synthetic-refresh', ...identity })
-    const expected = target === '/pages/home/index'
+    const expected = ['/pages/home/index', '/pages/coordination/index'].includes(target)
       ? [{ type: 'reLaunch', url: '/pages/login/index' }, { type: 'switchTab', url: target }]
       : [{ type: 'reLaunch', url: target }]
     assert.deepEqual(wx.__calls.nav, expected)

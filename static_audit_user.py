@@ -16,6 +16,7 @@
 import os
 import re
 import sys
+from pathlib import Path
 
 APP = sys.argv[1] if len(sys.argv) > 1 else "miniapp-user"
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), APP)
@@ -49,11 +50,13 @@ def strip_wxml_comments(src):
     return re.sub(r"<!--[\s\S]*?-->", "", src)
 
 
-def depth_of(js_path):
-    rel = os.path.relpath(os.path.dirname(js_path), ROOT).replace("\\", "/")
-    if rel == ".":
-        return 0
-    return len(rel.split("/"))
+def relative_module_exists(directory, request):
+    base = os.path.join(directory, request)
+    candidates = [base] if os.path.splitext(base)[1] else [
+        base + ".js", base + ".json", os.path.join(base, "index.js")
+    ]
+    root = Path(ROOT).resolve()
+    return any(Path(file).resolve().is_relative_to(root) and os.path.isfile(file) for file in candidates)
 
 
 # 1) require 相对路径层级
@@ -68,11 +71,9 @@ for dirpath, _, files in os.walk(ROOT):
             src = strip_js_comments(open(p, encoding="utf-8", errors="ignore").read())
         except Exception:
             continue
-        for m in re.finditer(r"require\((['\"])((?:\.\./)+)([^'\"]*)", src):
-            ups = m.group(2).count("../")
-            d = depth_of(p)
-            if ups != d:
-                issues_require.append((os.path.relpath(p, ROOT), ups, d, m.group(0)))
+        for m in re.finditer(r"""\brequire\s*\(\s*(['"])(\.{1,2}/[^'"]+)\1\s*\)""", src):
+            if not relative_module_exists(dirpath, m.group(2)):
+                issues_require.append((os.path.relpath(p, ROOT), m.group(2)))
 
 # 2) wxml 里调用 Page 方法 / 全局对象
 for dirpath, _, files in os.walk(ROOT):
@@ -102,12 +103,12 @@ for dirpath, _, files in os.walk(ROOT):
             issues_api.append((os.path.relpath(p, ROOT), m.group(0)))
 
 print("=" * 90)
-print("[%s] 1) require 相对路径层级不匹配（会导致整页空白）" % APP)
+print("[%s] 1) require 引用缺失或超出小程序目录（会导致整页空白）" % APP)
 print("=" * 90)
 if not issues_require:
     print("  无")
 for x in issues_require:
-    print(f"  {x[0]}\n     写的 ../ 个数={x[1]}  应为={x[2]}   {x[3]}")
+    print(f"  {x[0]}  ->  {x[1]}")
 
 print("\n" + "=" * 90)
 print("[%s] 2) wxml 使用了全局对象（Math/Date/JSON 等，小程序模板不支持）" % APP)

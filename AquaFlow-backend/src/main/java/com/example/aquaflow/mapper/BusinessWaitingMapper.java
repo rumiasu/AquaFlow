@@ -6,29 +6,38 @@ public interface BusinessWaitingMapper {
     /** 精确定位原申请仍按本站过滤，不能用历史列表上限判断申请不存在。 */
     @Select("select * from barrel_record where id=#{record} and station_id=#{station} and type=2")
     com.example.aquaflow.entity.BarrelRecord returnRecord(@Param("record") Long record, @Param("station") Long station);
-    /** 2026-10-08：按稳定编号遍历退还申请，未交接 APPROVED 不再依赖全部桶流水的最近500条。 */
-    @Select("<script>select r.* from barrel_record r left join barrel_return_detail d on d.record_id=r.id"
-            + " where r.station_id=#{station} and r.type=2"
-            + "<if test='active'> and (d.status in ('APPLIED','APPROVED','RECEIVED') or (d.record_id is null"
-            + " and (r.status in (1,2) or (r.status=3 and r.refund_paid_time is null))))</if>"
+    String RETURN_APPLICATIONS_FROM = " from barrel_record r left join barrel_return_detail d on d.record_id=r.id"
+            + " left join barrel_return_arrangement a on a.record_id=d.record_id where r.station_id=#{station} and r.type=2";
+    String RETURN_REVIEW = "d.station_id=r.station_id and d.status='APPLIED'";
+    String RETURN_HANDOVER = "((d.record_id is null and r.status=1) or (d.station_id=r.station_id and d.status='APPROVED' and "
+            + BarrelReturnDetailMapper.ARRANGEMENT_CONFIRMED + "))";
+    String RETURN_REFUND = "d.station_id=r.station_id and d.status='RECEIVED'";
+    String RETURN_DELAYED = "((" + RETURN_REVIEW + " and r.create_time<date_sub(now(),interval 2 hour)) or (" + RETURN_REFUND + "))";
+    String RETURN_STAGE_FILTER = "<choose>"
+            + "<when test=\"scope == 'REVIEW'\"> and " + RETURN_REVIEW + "</when>"
+            + "<when test=\"scope == 'HANDOVER'\"> and " + RETURN_HANDOVER + "</when>"
+            + "<when test=\"scope == 'ACTIVE'\"> and (d.status in ('APPLIED','APPROVED','RECEIVED') or (d.record_id is null"
+            + " and (r.status in (1,2) or (r.status=3 and r.refund_paid_time is null))))</when>"
+            + "</choose>";
+    /** 分页清单和本站阶段提醒使用同一筛选。 */
+    @Select("<script>select r.*" + RETURN_APPLICATIONS_FROM + RETURN_STAGE_FILTER
             + "<if test='before != null'> and r.id &lt; #{before}</if> order by r.id desc limit #{limit}</script>")
     List<com.example.aquaflow.entity.BarrelRecord> returnApplications(@Param("station") Long station,
-            @Param("before") Long before, @Param("active") boolean active, @Param("limit") int limit);
+            @Param("before") Long before, @Param("scope") String scope, @Param("limit") int limit);
+
     /** 未安装新模型的库仍可遍历原退桶申请；不查询不存在的明细表。 */
     @Select("<script>select r.* from barrel_record r where r.station_id=#{station} and r.type=2"
-            + "<if test='active'> and (r.status in (1,2) or (r.status=3 and r.refund_paid_time is null))</if>"
+            + "<if test=\"scope == 'HANDOVER'\"> and r.status=1</if>"
+            + "<if test=\"scope == 'ACTIVE'\"> and (r.status in (1,2) or (r.status=3 and r.refund_paid_time is null))</if>"
             + "<if test='before != null'> and r.id &lt; #{before}</if> order by r.id desc limit #{limit}</script>")
     List<com.example.aquaflow.entity.BarrelRecord> legacyReturnApplications(@Param("station") Long station,
-            @Param("before") Long before, @Param("active") boolean active, @Param("limit") int limit);
+            @Param("before") Long before, @Param("scope") String scope, @Param("limit") int limit);
     // 2026-10-02：列表曾混入已结案历史、且上限被当总数。列表/COUNT 共用谓词，
     // 当前站必须有下一步办理责任；不能按“两站之一”把对方责任也报成本站待办。
     int WAITING_LIMIT = 200;
     String STOCK_FROM = " from orders o join inventory_reservation r on r.order_id=o.id and r.status=1"
             + " where coalesce(o.delivery_station_id,o.station_id)=#{station} and o.status in (1,2)"
             + " and (o.payment_status=2 or o.payment_method=2 or exists(select 1 from order_ticket_payment tp where tp.order_id=o.id and tp.cash_method=2 and tp.state='HELD')) and r.need_qty>r.reserved_qty";
-    String RETURNS_FROM = " from barrel_return_detail d join barrel_record r on r.id=d.record_id"
-            + " where r.station_id=#{station} and d.station_id=r.station_id and r.type=2"
-            + " and ((d.status='APPLIED' and r.create_time<date_sub(now(),interval 2 hour)) or d.status='RECEIVED')";
     String RECOVERY_FROM = " from inter_station_recovery r where r.status='PENDING' and"
             + " ((r.from_station_id=#{station} and r.sender_confirmed_time is null)"
             + " or (r.to_station_id=#{station} and r.sender_confirmed_time is not null))";
@@ -54,10 +63,14 @@ public interface BusinessWaitingMapper {
     @Select("select r.id as recordId,r.customer_id as customerId,d.status,d.refund_due_time as refundDueTime,"
             + "d.approved_time as approvedTime,r.deposit_refund-coalesce((select sum(pay.amount) from barrel_return_payout pay where pay.record_id=r.id),0) as refundAmount,r.station_id as responsibleStationId,"
             + "coalesce(d.received_time,r.create_time) as waitingSinceTime,"
-            + "case when d.status='RECEIVED' and d.refund_due_time<now() then 1 else 0 end as overdue" + RETURNS_FROM
+            + "case when d.status='RECEIVED' and d.refund_due_time<now() then 1 else 0 end as overdue" + RETURN_APPLICATIONS_FROM
+            + " and " + RETURN_DELAYED
             + " order by waitingSinceTime,r.id limit " + WAITING_LIMIT)
     List<Map<String,Object>> delayedReturns(Long station);
-    @Select("select count(*) as returnsTotal,coalesce(sum(d.status='RECEIVED'),0) as returnRefund" + RETURNS_FROM)
+    @Select("select coalesce(sum(" + RETURN_DELAYED + "),0) as returnsTotal,"
+            + "coalesce(sum(" + RETURN_REVIEW + "),0) as barrelReturn,"
+            + "coalesce(sum(" + RETURN_HANDOVER + "),0) as returnHandover,"
+            + "coalesce(sum(" + RETURN_REFUND + "),0) as returnRefund" + RETURN_APPLICATIONS_FROM)
     Map<String,Object> countWaitingReturns(Long station);
     @Select("select r.order_id as orderId,r.from_station_id as fromStationId,r.to_station_id as toStationId,"
             + "r.amount,r.status,r.sender_confirmed_time as senderConfirmedTime,#{station} as responsibleStationId,"

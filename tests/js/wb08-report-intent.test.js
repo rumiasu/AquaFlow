@@ -31,9 +31,10 @@ function fixture(kind = 'detail', options = {}) {
   }
   delete require.cache[require.resolve(path.join(sourceRoot, 'miniapp-delivery/utils/delivery-problem.js'))]
   function pageOf(type, actor = app, id = 20) {
-    const page = loadPage(path.join(sourceRoot, 'miniapp-delivery/pages/' + (type === 'detail' ? 'order/detail.js' : 'home/index.js')),
+    const page = loadPage(path.join(sourceRoot, 'miniapp-delivery/pages/' + (type === 'complete' ? 'order/complete.js' : type === 'detail' ? 'order/detail.js' : 'home/index.js')),
       { wx, app: actor, stubs: { 'api/delivery': api, 'utils/request': { get: async () => ({ code: 0, data: [] }) }, 'utils/tabbar': { syncTabBar() {} } } })
-    if (type === 'detail') page.setData({ orderId: id, order: { ...order, id }, loading: false, hasMoreActions: true })
+    if (type === 'complete') page.setData({ orderId: id })
+    else if (type === 'detail') page.setData({ orderId: id, order: { ...order, id }, loading: false, hasMoreActions: true })
     else page.setData({ currentOrderId: id, deliveringOrders: [{ ...order, id }], deliveredUnpaidOrders: [], loading: false })
     return page
   }
@@ -131,6 +132,31 @@ for (const malformed of [null, {}, { id: 71, orderId: 21 }, { id: true, orderId:
     assert.ok(!t.wx.__calls.toast.some(value => value.title.startsWith('已记录反馈')))
   })
 }
+test('partial cash on arrival validates the ticket remainder and keeps the order unpaid through a lost response', async () => {
+  const t = fixture('complete', { send: ({ accept, number }) => {
+    const receipt = accept()
+    if (number === 1) throw Object.assign(new Error('timeout'), { resultUnknown: true })
+    return receipt
+  } })
+  Object.assign(t.order, { paymentMethod: 3, collectAmount: '6.00', totalAmount: '48.25', hasOrderBarrelPurchase: true })
+  await t.page.loadOrder(20)
+  const enter = amount => t.page.onPartialCashInput({ detail: { value: amount } })
+  t.page.onOpenPartialCash()
+  for (const amount of ['0', '6', '10', '2.005']) {
+    enter(amount); await t.page.onReportPartialCash()
+  }
+  assert.equal(t.requests.length, 0)
+  enter('2'); await t.page.onReportPartialCash()
+  assert.equal(t.page.data.partialCashRetry, true)
+  assert.equal(t.page.data.partialCashSent, '')
+  await t.page.onReportPartialCash()
+  assert.equal(t.requests.length, 2); assert.deepStrictEqual(t.requests[0], t.requests[1])
+  assert.equal(t.requests[0].body.note, '2.00'); assert.equal(t.requests[0].body.reasonKey, 'partial_cash')
+  assert.equal(t.records.size, 1)
+  assert.equal(t.page.data.partialCashSent, '2.00')
+  assert.equal(t.page.data.collected, false); assert.equal(t.page.data.completionBlocked, true)
+  assert.equal(t.sheets.length + t.modals.length, 0)
+})
 test('unknown report survives unload, ordinary token renewal and home/detail reentry', async () => {
   const t = fixture('detail', { send: ({ number, accept }) => { const value = accept(); if (number === 1) throw Object.assign(Error('timeout'), { requestMayHaveOccurred: true }); return value } })
   const first = await submit(t); await first.pending; t.page.onUnload(); t.app.globalData.accessToken = 'renewed'

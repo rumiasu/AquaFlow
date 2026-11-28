@@ -1,4 +1,4 @@
-<view class="container">
+<view class="approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-form">
   <view class="settings-section-nav"><button wx:for="{{settingsSections}}" wx:key="target" data-target="{{item.target}}" bindtap="onSettingsSection" class="af-choice b3-on-settings-section" hover-class="af-action--pressed"><view class="af-choice__face">{{item.label}}</view></button></view>
 
   <!--
@@ -30,10 +30,11 @@
         wx:key="value"
         bindtap="onPickStatus"
         data-value="{{item.value}}"
-      ><view class="af-choice__face"><text class="option-name">{{item.name}}</text>
+      ><view class="af-choice__face"><icon name="{{item.value === 1 ? 'building' : item.value === 4 ? 'truck' : 'notice'}}" size="23px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /><text class="option-name">{{item.name}}</text>
         <text class="option-desc">{{item.desc}}</text></view></view>
     </view>
 
+    <view class="approved-status-preview">
     <view class="field">
       <text class="label">给顾客的留言（最多 100 字）</text>
       <textarea
@@ -56,7 +57,9 @@
       <text class="preview-label">{{effectLabel}}</text>
       <text class="preview-text">{{effectText}}</text>
     </view>
+    </view>
 
+    <text class="card-sub" wx:if="{{statusLoaded && current.operatingStatus === 3 && (hoursDirty || hoursSaving || hoursResultUnknown)}}">{{hoursSaving ? '营业时间正在保存，完成后再开始营业。' : (hoursResultUnknown ? '营业时间保存结果尚未核实，须先重新核对。' : '营业时间和配送承诺有修改，须另行保存后再开始营业。')}}</text>
     <button class="af-action af-action--primary b3-on-save-status af-action--block" bindtap="onSaveStatus" loading="{{saving}}" disabled="{{saving || loading || !statusLoaded || picked === 2 || (current.operatingStatus === 3 && picked !== 1)}}" hover-class="af-action--pressed">{{current.operatingStatus === 3 ? '保存并开始营业' : '保存营业状态'}}</button>
   </view>
 
@@ -66,10 +69,10 @@
       <text class="badge badge-off">每天</text>
     </view>
     <view class="hours-grid">
-      <picker mode="time" value="{{hoursDraft.opensAt}}" disabled="{{hoursSaving || loading}}" data-field="opensAt" bindchange="onHoursChange">
+      <picker mode="time" value="{{hoursDraft.opensAt}}" disabled="{{hoursSaving || hoursVerifying || loading || (current.operatingStatus === 3 && saving)}}" data-field="opensAt" bindchange="onHoursChange">
         <view class="hours-time"><text>开门</text><text class="hours-value">{{hoursDraft.opensAt}} ›</text></view>
       </picker>
-      <picker mode="time" value="{{hoursDraft.closesAt}}" disabled="{{hoursSaving || loading}}" data-field="closesAt" bindchange="onHoursChange">
+      <picker mode="time" value="{{hoursDraft.closesAt}}" disabled="{{hoursSaving || hoursVerifying || loading || (current.operatingStatus === 3 && saving)}}" data-field="closesAt" bindchange="onHoursChange">
         <view class="hours-time"><text>打烊</text><text class="hours-value">{{hoursDraft.closesAt}} ›</text></view>
       </picker>
     </view>
@@ -77,15 +80,16 @@
     <view class="hours-rule" wx:for="{{deliveryRules}}" wx:key="field">
       <view class="hours-rule-copy"><text class="label">{{item.label}}</text><text>{{item.start}}</text></view>
       <view class="hours-limit">
-        <input type="{{hoursUnit[item.field] === 1 ? 'digit' : 'number'}}" maxlength="5" value="{{hoursInput[item.field]}}" disabled="{{hoursSaving || loading}}" data-field="{{item.field}}" bindinput="onHoursChange" aria-label="{{item.label}}的配送时限" />
-        <picker mode="selector" range="{{durationUnits}}" value="{{hoursUnit[item.field]}}" disabled="{{hoursSaving || loading}}" data-field="{{item.field}}" bindchange="onHoursUnitChange">
+        <input type="{{hoursUnit[item.field] === 1 ? 'digit' : 'number'}}" maxlength="5" value="{{hoursInput[item.field]}}" disabled="{{hoursSaving || hoursVerifying || loading || (current.operatingStatus === 3 && saving)}}" data-field="{{item.field}}" bindinput="onHoursChange" aria-label="{{item.label}}的配送时限" />
+        <picker mode="selector" range="{{durationUnits}}" value="{{hoursUnit[item.field]}}" disabled="{{hoursSaving || hoursVerifying || loading || (current.operatingStatus === 3 && saving)}}" data-field="{{item.field}}" bindchange="onHoursUnitChange">
           <view class="hours-unit" aria-label="切换{{item.label}}的时限单位">{{durationUnits[hoursUnit[item.field]]}}内 ▾</view>
         </picker>
       </view>
     </view>
     <text class="card-sub">打烊后仍接单。货到付款从下单起算，预付订单从支付成功起算。</text>
     <text class="hours-error" wx:if="{{hoursError}}">{{hoursError}}</text>
-    <button class="af-action af-action--primary af-action--block" bindtap="onSaveHours" loading="{{hoursSaving}}" disabled="{{hoursSaving || loading || !statusLoaded || !hoursDirty}}" hover-class="af-action--pressed">保存营业时间和配送承诺</button>
+    <button wx:if="{{hoursResultUnknown}}" class="af-action af-action--quiet" bindtap="onReviewHours" loading="{{hoursVerifying}}" disabled="{{hoursVerifying || hoursSaving || loading}}" hover-class="af-action--pressed">重新核对营业时间</button>
+    <button class="af-action af-action--primary af-action--block" bindtap="onSaveHours" loading="{{hoursSaving}}" disabled="{{hoursSaving || hoursVerifying || loading || !statusLoaded || !hoursDirty || (current.operatingStatus === 3 && saving)}}" hover-class="af-action--pressed">保存营业时间和配送承诺</button>
   </view>
   <!-- ============ 公告 ============ -->
   <view class="card" id="status-notices">
@@ -150,4 +154,4 @@
     </view>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

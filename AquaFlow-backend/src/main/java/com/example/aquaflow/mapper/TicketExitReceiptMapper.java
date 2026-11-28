@@ -9,7 +9,7 @@ public interface TicketExitReceiptMapper {
      * 可退批次：同一原购票款可多次退出（部分退出后售后回补再退）。
      * 累计已退数量/金额达到原款上限即不再出现；退款金额按累计值封顶，最后一张补齐尾差。
      */
-    @Select("select p.id paymentId,p.customer_id customerId,c.name customerName,pr.name productName,p.payment_method paymentMethod, "
+    @Select("select p.id paymentId,p.customer_id customerId,c.name customerName,coalesce(pr.name,p.note) productName,p.payment_method paymentMethod, "
         + "sum(l.remain_qty) remainingQty,coalesce(e.refunded_qty,0) refundedQty,coalesce(e.refunded_amount,0) refundedAmount, "
         + "case when coalesce(e.refunded_qty,0)+sum(l.remain_qty)>=p.ticket_qty "
         + "then greatest(0,p.amount-coalesce(e.refunded_amount,0)) "

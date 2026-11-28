@@ -1,16 +1,21 @@
-<view class="guest-guide">
-  <text class="guest-guide-title">先看看有哪些水站</text>
-  <text class="guest-guide-hint">登录并选择水站后，可查看本站商品与价格。</text>
-  <button class="guest-guide-browse" wx:if="{{!open}}" bindtap="open">查看水站</button>
+<view class="guest-guide {{appearance === 'dark' ? 'guest-guide-night' : ''}}">
+  <privacy-popup />
+  <text class="guest-guide-title">查找附近水站</text>
+  <text class="guest-guide-hint">用当前位置查附近水站，配送按收货地址确认。</text>
+  <button class="guest-guide-browse" wx:if="{{!open}}" bindtap="open">一键定位</button>
   <block wx:else>
-    <view class="guest-guide-head"><text>可选水站</text><button class="guest-guide-close" bindtap="close">收起</button></view>
-    <station-discovery-scope active="{{open}}" scope="{{scope}}" bind:scopechange="onScopeChange" bind:locationstart="onLocationStart" bind:locationend="onLocationEnd" />
-    <text class="guest-guide-state" wx:if="{{loading}}">正在加载水站…</text>
+    <view class="guest-guide-head"><text>附近水站</text><button class="guest-guide-close" bindtap="close">收起</button></view>
+    <text class="guest-guide-state" wx:if="{{locating}}">正在获取当前位置…</text>
+    <view class="guest-guide-state" wx:elif="{{locationError}}">
+      <text>暂时无法获取位置，可登录后填写收货地址。</text>
+      <button class="guest-guide-retry" bindtap="locate">重新定位</button>
+    </view>
+    <text class="guest-guide-state" wx:elif="{{loading}}">正在查找水站…</text>
     <view class="guest-guide-state" wx:elif="{{error}}">
       <text>水站列表暂未加载，请重试</text>
       <button class="guest-guide-retry" bindtap="retry">重新加载</button>
     </view>
-    <text class="guest-guide-state" wx:elif="{{scopeReady && stations.length === 0}}">所选范围内暂无可选水站，可换个位置或城市再试。</text>
+    <text class="guest-guide-state" wx:elif="{{scopeReady && stations.length === 0}}">当前位置附近暂未找到水站。可登录后按收货地址查看。</text>
     <scroll-view wx:elif="{{stations.length > 0}}" class="guest-guide-list" scroll-y="true">
       <view class="guest-guide-row" wx:for="{{stations}}" wx:key="id">
         <text class="guest-guide-name">{{item.name}}</text>
@@ -18,5 +23,5 @@
       </view>
     </scroll-view>
   </block>
-  <button class="guest-guide-login {{stations.length ? 'guest-guide-login-ready' : ''}}" bindtap="login">登录后选择水站</button>
+  <button class="guest-guide-login {{open && !locating && !loading ? 'guest-guide-login-ready' : ''}}" bindtap="login">登录订水</button>
 </view>

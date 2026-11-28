@@ -1,10 +1,11 @@
 <page-meta page-style="{{showReturnModal ? 'overflow: hidden;' : ''}}"></page-meta>
 <text class="companion-orders-loading" wx:if="{{!showReturnModal && companionOrdersLoading}}" aria-role="status">正在读取可选送水订单…</text>
-<view class="container barrel-assets-page">
-  <asset-station-view compact="{{true}}" id="asset-station-view" station-id="{{viewStationId}}" station-name="{{stationName}}" status-text="{{viewStationStatusText}}" order-station-name="{{orderStationName}}" busy="{{submitting || recoveringPurchase}}" bind:change="onAssetStationChange" />
+<view class="approved-ui container barrel-assets-page customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-wallet">
+  <asset-station-view appearance="{{appearance}}" compact="{{true}}" id="asset-station-view" station-id="{{viewStationId}}" station-name="{{stationName}}" status-text="{{viewStationStatusText}}" order-station-name="{{orderStationName}}" busy="{{submitting || recoveringPurchase}}" bind:change="onAssetStationChange" />
   <loading wx:if="{{loading}}"></loading>
 
   <block wx:else>
+    <text class="stale-note" wx:if="{{orderAssetNotice}}">{{orderAssetNotice}}</text>
     <text class="stale-note" wx:if="{{refreshing}}">正在重新核对，以下为上次读取的信息…</text>
     <text class="stale-note" wx:if="{{summaryStale || holdingsStale || recordsStale}}">部分内容未更新，暂显示上次记录。重新加载后可办理退还。</text>
     <!-- [2026-09-20] 部分桶接口失败时的提示：没有它，失败渲染出来的「权益 0 · 占用 0」
@@ -20,6 +21,7 @@
          文案与样式照抄 pages/deposit/records（同一条提示条，保持一致）。 -->
     <view class="stats-card" wx:if="{{summary}}">
       <view class="stat-col stat-physical">
+        <image class="physical-asset-art" src="/assets/ui/commercial/water-barrel.webp" mode="aspectFit" aria-hidden="true" />
         <text class="stat-label">我的桶</text>
         <view class="stat-value-row">
           <text class="stat-number">{{summary.rightBuckets == null ? '—' : summary.rightBuckets}}</text>
@@ -28,7 +30,14 @@
         <text class="stat-link" wx:if="{{summary.independentRights && summary.availableRights != null}}">当前可用 {{summary.availableRights}} 个</text>
       </view>
       <view class="stat-divider"></view>
-      <view class="stat-col stat-money" bindtap="onDepositRecords">
+      <view class="stat-col {{summary.owedBuckets > 0 ? 'stat-owed' : 'stat-neutral'}}">
+        <text class="stat-label">欠桶</text>
+        <view class="stat-value-row">
+          <text class="stat-number {{summary.owedBuckets > 0 ? 'owed' : ''}}">{{summary.owedBuckets == null ? '—' : summary.owedBuckets}}</text>
+          <text class="stat-unit">个</text>
+        </view>
+      </view>
+      <view class="stat-col stat-money" bindtap="onDepositRecords" aria-role="button">
         <!--
           「押金余额」不是「押金」也不是「可退押金」（docs/design/29 §7）：
           这个数是 customer_deposit_account.balance，回答"现在账上还有多少"，
@@ -37,18 +46,10 @@
         -->
         <text class="stat-label">押金余额</text>
         <view class="stat-value-row">
-          <text class="stat-number deposit">{{summary.depositBalance == null ? '—' : '¥' + summary.depositBalance}}</text>
+          <text class="stat-number deposit customer-metric">{{summary.depositBalance == null ? '—' : '¥' + summary.depositBalance}}</text>
         </view>
         <!-- 余额只回答"现在多少"，流水才回答"为什么变"（退桶/丢桶赔偿/调整都只在这里看得见） -->
         <text class="stat-link">押金流水 ›</text>
-      </view>
-      <view class="stat-divider"></view>
-      <view class="stat-col {{summary.owedBuckets > 0 ? 'stat-owed' : 'stat-neutral'}}">
-        <text class="stat-label">欠桶</text>
-        <view class="stat-value-row">
-          <text class="stat-number {{summary.owedBuckets > 0 ? 'owed' : ''}}">{{summary.owedBuckets == null ? '—' : summary.owedBuckets}}</text>
-          <text class="stat-unit">个</text>
-        </view>
       </view>
     </view>
 
@@ -84,10 +85,10 @@
       </view>
 
       <view class="bucket-list" wx:if="{{customerBarrelAsset.length > 0}}">
-        <view class="bucket-item asset-bucket-item" wx:for="{{customerBarrelAsset}}" wx:key="productId">
+        <view class="bucket-item asset-bucket-item" id="barrel-product-{{item.productId}}" wx:for="{{customerBarrelAsset}}" wx:key="productId">
           <view class="bucket-info">
             <image class="asset-product-photo" wx:if="{{item.assetImageUrl && !item.assetImageFailed}}" src="{{item.assetImageUrl}}" mode="aspectFit" binderror="onAssetPhotoError" data-id="{{item.productId}}" data-src="{{item.assetImageUrl}}" />
-            <view class="asset-product-photo asset-photo-placeholder" wx:else><icon name="barrel" size="40px" color="#387A78" /></view>
+            <view class="asset-product-photo asset-photo-placeholder" wx:else><icon name="barrel" size="40px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" /></view>
             <view class="bucket-detail">
               <text class="bucket-id">{{item.productName || '商品名称待确认'}}</text><text class="bucket-spec">{{item.displaySpec}}</text>
               <text class="bucket-time" wx:if="{{!item.independentRights}}">我的桶 {{item.assetQty}} 个<text wx:if="{{item.inTransitQty > 0}}"> · 此前配送中 {{item.inTransitQty}} 个</text> · 欠桶 {{item.owedQty}} 个</text>
@@ -96,6 +97,7 @@
               <text class="asset-deposit-standard">{{item.deposit == null ? '每桶押金待确认' : '每桶押金标准 ¥' + item.deposit}}</text>
               <view class="bucket-detail-toggle" data-id="{{item.productId}}" bindtap="onToggleBarrelDetail" hover-class="bucket-detail-pressed">{{expandedProductId === item.productId ? '收起明细' : '查看桶账明细'}} ›</view>
               <view class="bucket-account-detail" wx:if="{{expandedProductId === item.productId}}">
+                <button wx:if="{{!refreshing && !summaryFailed && !holdingsFailed && (item.independentRights ? item.availableRights : item.occupiedQty) > 0}}" class="af-action af-action--quiet" data-product-id="{{item.productId}}" bindtap="onShowReturnModal">申请退还这款 ›</button>
                 <text>借还记录数量 {{item.occupiedQty}} 个 · 欠桶 {{item.owedQty}} 个</text>
                 <text>数量根据押金与借还记录汇总，并非实物盘点。</text>
                 <text wx:if="{{item.independentRights}}">当前可用数量已扣除订单和退还申请占用。</text>
@@ -109,7 +111,7 @@
       <!-- 空态：原文「暂无长期桶资产」同样是建模语言；改成顾客视角的一句话 -->
       <view class="local-empty" wx:elif="{{holdingsFailed}}"><text>商品桶账暂未加载，请重新加载</text></view>
       <view class="local-empty" wx:else>
-        <view class="empty-barrel-icon"><icon name="barrel" size="38px" color="#1264D6" /></view>
+        <view class="empty-barrel-icon"><icon name="barrel" size="38px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" /></view>
         <text>该站暂无桶账记录</text>
         <block wx:if="{{!needLogin && viewStationId && !summaryFailed && !refreshing && !loadError}}">
           <text class="empty-next-note">订水使用当前下单水站{{orderStationName ? '（' + orderStationName + '）' : '，请在订水页确认'}}；查看资产不会更改下单水站。</text>
@@ -124,14 +126,14 @@
     <view class="section">
       <view class="section-header">
         <text class="section-title">办理与历史记录</text>
-        <button class="af-action af-action--quiet" bindtap="onToggleRecords"><text class="af-action__face">{{showAllRecords ? '收起历史' : '查看全部'}}</text></button>
+        <button class="af-action af-action--quiet" bindtap="onToggleRecords" aria-expanded="{{showAllRecords}}"><text class="af-action__face">{{showAllRecords ? '收起历史' : '查看全部'}}</text></button>
       </view>
       <text class="local-empty" wx:if="{{!showAllRecords && !processingRecordsCount && !recordsFailed}}">暂无待办理记录</text>
       <view class="bucket-list" wx:if="{{records.length > 0}}">
         <view id="return-record-{{item.id}}" class="bucket-item barrel-record" wx:for="{{records}}" wx:key="id" wx:if="{{showAllRecords || item.returnDetail.status === 'APPLIED' || item.returnDetail.status === 'APPROVED' || item.returnDetail.status === 'RECEIVED' || item.refundProgress.remaining > 0 || item.refundProgress.verified === false || (item.type === 2 && !item.returnDetail && item.status !== 3 && item.status !== 4)}}">
           <view class="record-header">
             <view class="bucket-info">
-              <view class="bucket-icon"><icon name="barrel" size="40rpx" color="#1677FF" /></view>
+              <view class="bucket-icon"><icon name="barrel" size="40rpx" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" /></view>
               <view class="bucket-detail">
                 <!-- ⚠️ BarrelRecord 没有 barrelNo 字段，原写法 item.barrelNo || ('桶号 #' + item.id)
                      永远走兜底分支，把流水主键当成"桶号"报给客户（假桶号）。
@@ -221,7 +223,7 @@
         <text class="form-label">预计退回</text>
         <view class="preview-row" bindtap="refreshPreview">
           <text class="preview-placeholder" wx:if="{{previewing}}">计算中...</text>
-          <text class="preview-amount" wx:elif="{{previewReady && preview && !preview.blocked}}">¥{{preview.refundAmount}}</text>
+          <text class="preview-amount customer-metric" wx:elif="{{previewReady && preview && !preview.blocked}}">¥{{preview.refundAmount}}</text>
           <text class="preview-placeholder" wx:else>{{previewHint || '请选择商品和数量'}} · 点击重新试算</text>
         </view>
       </view>
@@ -256,13 +258,13 @@
       <view class="preview-storage" wx:if="{{preview && preview.storageQty > 0}}">
         <text>{{summary.independentRights ? '另有待领取或暂存的桶' : '另有空桶寄存在水站'}} {{preview.storageQty}} 个；本次应交桶数量以批准安排为准</text>
       </view>
-      <view class="preview-hint" wx:if="{{summary.independentRights && previewReady && preview && !preview.blocked && preview.requiredBarrels != null}}"><text>本次预计交回 {{preview.requiredBarrels}} 个桶，最终数量以提交后的申请记录为准。</text></view>
+      <view class="preview-hint" wx:if="{{summary.independentRights && previewReady && preview && !preview.blocked && preview.requiredBarrels != null}}"><text>{{preview.requiredBarrels === 0 ? '本次无需交桶。' : '本次预计交回 ' + preview.requiredBarrels + ' 个桶。'}}</text></view>
 
       <view class="form-row">
         <text class="form-label">备注</text>
         <input class="note-input" placeholder="如：搬家、换地址等" value="{{returnForm.note}}" bindinput="onReturnNoteInput" disabled="{{submitting || pendingReturn}}"></input>
       </view>
-      <view class="form-row" wx:if="{{summary.independentRights}}" bindtap="onPickupMode"><text>交接方式：{{returnForm.pickupModeText || '到店办理'}} ›</text></view>
+      <view class="form-row" wx:if="{{summary.independentRights && previewReady && preview && !preview.blocked && (preview.requiredBarrels == null || preview.requiredBarrels > 0)}}" bindtap="onPickupMode"><text>交接方式：{{returnForm.pickupModeText || '到店办理'}} ›</text></view>
       <!-- [2026-10-09] 原提示把免费原安排也说成必须确认，与已有办理闸门相矛盾；
            只同步提示，确认条件见 docs/design/35，保留原样式和事件。 -->
       <button class="af-action af-action--quiet" wx:if="{{summary.independentRights}}" bindtap="onToggleReturnRules"><text class="af-action__face">{{showReturnRules ? '收起办理规则' : '查看办理规则'}}</text></button>
@@ -270,13 +272,13 @@
     </view>
 
     <view class="modal-footer">
-      <view class="af-action af-action--cancel af-action--form" bindtap="onCloseReturnModal">
+      <button class="af-action af-action--cancel af-action--form" bindtap="onCloseReturnModal" disabled="{{submitting}}">
         <text>取消</text>
-      </view>
-      <view class="af-action af-action--primary af-action--form af-action--grow {{submitting || (!pendingReturn && (loading || refreshing || summaryFailed || holdingsFailed || previewing || !previewReady)) ? 'is-disabled' : ''}}" bindtap="onSubmitReturn">
+      </button>
+      <button class="af-action af-action--primary af-action--form af-action--grow" loading="{{submitting}}" disabled="{{submitting || (!pendingReturn && (loading || refreshing || summaryFailed || holdingsFailed || previewing || !previewReady))}}" bindtap="onSubmitReturn">
         <text>{{submitting ? '提交中...' : (pendingReturn ? '原样重试' : '提交申请')}}</text>
-      </view>
+      </button>
     </view>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

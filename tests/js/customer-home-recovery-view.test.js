@@ -37,6 +37,21 @@ const visible = page => renderElements(pageTree, page.data, { includeText: true 
 const hasClass = (page, cls) => visible(page).some(n => n.className.split(/\s/).includes(cls))
 const texts = page => visible(page).map(n => n.text || '').join('\n')
 
+test('ready catalog and checkout do not wait for a completed-order lookup', async () => {
+  const history = deferred()
+  const t = fixture({ orders: async query => query.status === 4 ? history.promise : ok([]) })
+  const read = t.page.loadData()
+  try {
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(t.page.data.catalogState, 'ready')
+    assert.equal(t.page.data.loading, false)
+    assert(hasClass(t.page, 'checkout'))
+  } finally {
+    history.resolve(ok([]))
+    await read
+  }
+})
+
 test('actual WXML has legal branches and reserves the whole menu navigation region', () => {
   validateConditionalSiblings(tree)
   const t = fixture(); t.wx.getWindowInfo = () => ({ statusBarHeight: 47, windowWidth: 390 })
@@ -68,7 +83,7 @@ test('catalog success-empty, error, malformed and available responses stay disti
 test('no station shows its own Chinese entry without address, fake products or checkout', () => {
   const t = fixture(); t.page.setData({ productsView: [water], state: 'ready', barrelVisible: true })
   t.page.showNoStation()
-  assert(hasClass(t.page, 'station-welcome')); assert(texts(t.page).includes('先选择为你送水的水站'))
+  assert(hasClass(t.page, 'station-welcome')); assert(texts(t.page).includes('选择送水的水站'))
   for (const cls of ['addr', 'shop-sec', 'checkout']) assert(!hasClass(t.page, cls), cls)
   assert.equal(t.page.data.currentStationId, null); assert.deepStrictEqual(t.carts[1], { 10: 2 })
 })

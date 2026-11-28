@@ -1,0 +1,11 @@
+<template name="colleaguePicker">
+  <view wx:if="{{colleaguePickerOpen}}" class="colleague-scrim" catchtap="closeColleaguePicker">
+    <view class="colleague-panel" catchtap="onColleaguePanelTap" aria-role="dialog" aria-label="{{colleaguePickerTitle || '选择接手同事'}}">
+      <text class="colleague-title">{{colleaguePickerTitle || '选择接手同事'}}</text>
+      <scroll-view scroll-y class="colleague-list">
+        <button wx:for="{{colleagueNames}}" wx:key="*this" class="af-action af-action--quiet colleague-name" data-index="{{index}}" bindtap="onPickColleague">{{item}}</button>
+      </scroll-view>
+      <button class="af-action af-action--cancel" bindtap="closeColleaguePicker">取消</button>
+    </view>
+  </view>
+</template>

@@ -1,3 +1,4 @@
+@import "../../../styles/commercial-review.wxss";
 .page { padding: 24rpx;
   background: var(--bg-color);
   min-height: 100vh;
@@ -84,6 +85,18 @@ button:not(.af-action):not(.af-choice).view-tab.active { color:var(--primary-col
 .account-page .record.af-entry { gap:12px; min-height:52px; border-bottom:1px dashed var(--af2-line); }
 .account-page .record .af-entry__body { display:flex; flex:1; min-width:0; align-items:flex-start; flex-direction:column; gap:4px; }
 .account-page .record .af-entry__title { color:var(--af2-ink); font-size:15px; font-weight:600; overflow-wrap:anywhere; }
-.account-page .record-status { color:var(--af2-primary); font-size:12px; }
+.account-page .record-status { color:var(--spring-link); font-size:12px; }
 .account-page .record .af-entry__arrow { flex:none; color:var(--af2-muted); }
 .account-page #request-detail,.lv2-account .lv2-request-result { border-top:4px solid var(--af2-primary); }
+
+.lv2-account .card { background:var(--spring-card); border:1px solid var(--spring-line); border-radius:4px; }
+.lv2-account .title { color:var(--spring-ink); font-size:19px; font-weight:500; }
+.lv2-account .account-process { padding:12px 6px; background:var(--spring-soft); }
+.lv2-account .account-process-number { color:var(--spring-card); background:var(--spring-jade); border-radius:50%; font-variant-numeric:tabular-nums; }
+.lv2-account .lv2-request-impact { background:var(--spring-warn-bg); color:var(--spring-warn); padding:12px; border-radius:4px; }
+.lv2-account .record { border-bottom:1px solid var(--spring-line); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .account-process { background: var(--spring-soft); border-radius: 8px; }
+.approved-ui .view-tabs { border-radius: 8px; background: var(--spring-card); }
+.approved-ui .card { box-shadow: none; border-radius: 8px; }

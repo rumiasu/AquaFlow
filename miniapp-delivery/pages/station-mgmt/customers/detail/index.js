@@ -7,6 +7,8 @@ const returnIntent = require('../../../../utils/return-empty-intent')
 const { get: httpGet, post: httpPost, del: httpDel } = require('../../../../utils/request')
 const privilegesPath = (customerId) => `/api/manager/customers/${customerId}/privileges`
 
+const appearance = require('../../../../utils/spring-appearance')
+
 Page({
   data: {
     loading: true,
@@ -19,6 +21,7 @@ Page({
     // 同时放行配送员，所以这里再判一次角色：非站长不请求、不渲染该区块，
     // 否则配送员进来会看到一条与页面无关的"权限不足"，容易被当成页面故障。
     canViewAssets: false,
+    barrelAccountMode: false,
     assets: null,
     assetsError: '',
     assetsLoading: false,
@@ -52,7 +55,9 @@ Page({
     this._openReturnRequested = options.action === 'return-empty'
     const id = options.id
     const canViewAssets = app.isStationManager()
-    this.setData({ id, canViewAssets })
+    const barrelAccountMode = canViewAssets && options.action === 'barrel-account'
+    this.setData({ id, canViewAssets, barrelAccountMode })
+    if (barrelAccountMode && typeof wx.setNavigationBarTitle === 'function') wx.setNavigationBarTitle({ title: '客户桶账' })
     this._customerOwner = this.customerContext()
     this._customerInitialShow = true
     return this.refreshCustomerData()
@@ -60,10 +65,18 @@ Page({
 
   onRetryProfile() { return this.loadProfile(this.data.id) },
 
+  onShowFullCustomer() {
+    if (this.data.barrelAccountMode && this.currentCustomerContext(this._customerOwner)) {
+      this.setData({ barrelAccountMode: false, recordsExpanded: false })
+      if (typeof wx.setNavigationBarTitle === 'function') wx.setNavigationBarTitle({ title: '客户详情' })
+    }
+  },
+
   onShow() {
+    appearance.show(this)
     this._returnHidden = false
     if (this._customerOwner && !this.currentCustomerContext(this._customerOwner)) {
-      this.setData({ loading: false, profile: null, assets: null, canViewAssets: false,
+      this.setData({ loading: false, profile: null, assets: null, canViewAssets: false, barrelAccountMode: false,
         assetsLoading: false, privileges: [], privilegesLoading: false, showReturnEmpty: false,
         error: '登录身份或水站已变化，请退出本页后重新进入' })
       return
@@ -78,10 +91,11 @@ Page({
     if (this._customerOwner) return this.refreshCustomerData()
   },
   onHide() {
+    appearance.hide(this)
     this._returnHidden = true
     for (const key of ['_profileReadSeq', '_assetReadSeq', '_privilegeReadSeq']) this[key] = (this[key] || 0) + 1
   },
-  onUnload() { this._returnDisposed = true; this.onHide() },
+  onUnload() { appearance.hide(this); this._returnDisposed = true; this.onHide() },
 
   customerContext() {
     const app = getApp(), data = app.globalData, user = data.userInfo || {}
@@ -320,6 +334,9 @@ Page({
     // 改成"展开/收起切换的是两个现成数组"，模板里只做取值。
     a.recordsPreview = a.records.slice(0, this.data.recordsPreviewCount)
     a.hasMoreRecords = a.records.length > this.data.recordsPreviewCount
+    a.barrelRecords = a.records.filter(record => record.category === 'BARREL')
+    a.barrelRecordsPreview = a.barrelRecords.slice(0, this.data.recordsPreviewCount)
+    a.hasMoreBarrelRecords = a.barrelRecords.length > this.data.recordsPreviewCount
     return a
   },
 

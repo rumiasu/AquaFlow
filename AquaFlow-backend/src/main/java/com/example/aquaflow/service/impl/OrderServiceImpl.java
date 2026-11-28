@@ -370,6 +370,7 @@ public class OrderServiceImpl implements OrderService {
         // 缓存每个商品的 product/inventory 供后续扣库存使用
         Map<Long, Product> productCache = new HashMap<>();
         Map<Long, Inventory> invCache = new HashMap<>();
+        Map<Long,Integer> quantities = new HashMap<>();
         List<OrderCreateResult.ShortageItem> shortages = new java.util.ArrayList<>();
 
         // ===== 第一遍: 校验 + 计算金额 + 收集库存不足 (不扣库存) =====
@@ -434,22 +435,16 @@ public class OrderServiceImpl implements OrderService {
             // 注意「统一折扣」只是**买票时的定价规则**，它不改变"票进哪个账户"：
             // 票永远进这一款水自己的账户（2026-09-20 产品拍板：只抵那款水）。
             if (Integer.valueOf(PayMethod.TICKET).equals(dto.getPaymentMethod())) {
-                boolean ticketEnabled = inv.getTicketEnabled() != null && Integer.valueOf(1).equals(inv.getTicketEnabled());
-                BigDecimal stTicketPrice = inv.getTicketPrice();
-                boolean hasPrice = stTicketPrice != null && stTicketPrice.compareTo(BigDecimal.ZERO) > 0;
-                boolean customOk = ticketTierService.usesCustomTicket(product, inv);
-                boolean unifiedOk = !customOk
-                        && BarrelScope.isBarrel(product)
-                        && ticketAccountService.unifiedDiscountConfigured(stationId);
-                if (!customOk && !unifiedOk) {
+                boolean redeemable = BarrelScope.isBarrel(product)
+                        ? inv.getPromotionGroupId() != null || ticketTierService.usesCustomTicket(product, inv) || ticketAccountService.unifiedDiscountConfigured(stationId)
+                            || ticketTierService.hasLegacyTickets(dto.getCustomerId(), stationId, product)
+                        : ticketTierService.hasLegacyTickets(dto.getCustomerId(), stationId, product);
+                if (!redeemable) {
                     throw new BusinessException("商品「" + inv.displayName(product) + "」未开通水票支付");
                 }
             }
 
-            // 与结算页报价共用同一套单价算法（水票支付用站级水票价，其余用零售价）
-            BigDecimal unitPrice = PriceUtil.calcUnitPrice(product, inv, dto.getPaymentMethod());
-            BigDecimal itemSubtotal = unitPrice.multiply(BigDecimal.valueOf(item.getQuantity()));
-            waterAmount = waterAmount.add(itemSubtotal);
+            quantities.put(item.getProductId(), item.getQuantity());
 
             // [2026-09-19] 押金只对桶装水收（判据唯一实现在 util/BarrelScope）：
             // 桶装水不在此处按件收，只在下面按"缺桶数"收 extraDeposit；非桶装（瓶装水/一次性桶/饮水器）
@@ -464,6 +459,15 @@ public class OrderServiceImpl implements OrderService {
         // ===== 库存不足且未确认 → 返回 needConfirm, 不创建订单 =====
         if (!shortages.isEmpty() && !Boolean.TRUE.equals(dto.getConfirmShortage())) {
             return OrderCreateResult.needConfirm(shortages);
+        }
+
+        Map<Long,Long> pricingQuantities = PriceUtil.retailPricingQuantities(invCache, productCache, quantities);
+        Map<Long,BigDecimal> unitPrices = new HashMap<>();
+        for (var item : dto.getItems()) {
+            Long id = item.getProductId();
+            BigDecimal price = PriceUtil.calcUnitPrice(productCache.get(id), invCache.get(id), dto.getPaymentMethod(), pricingQuantities.get(id));
+            unitPrices.put(id, price);
+            waterAmount = waterAmount.add(price.multiply(BigDecimal.valueOf(item.getQuantity())));
         }
 
         List<com.example.aquaflow.service.OrderBarrelPurchaseService.Line> purchasePlan = barrelPolicy.isEnabled()
@@ -642,7 +646,7 @@ public class OrderServiceImpl implements OrderService {
         for (OrderCreateDTO.OrderItemDTO item : dto.getItems()) {
             Product product = productCache.get(item.getProductId());
             Inventory inv = invCache.get(item.getProductId());
-            BigDecimal unitPrice = PriceUtil.calcUnitPrice(product, inv, dto.getPaymentMethod());
+            BigDecimal unitPrice = unitPrices.get(item.getProductId());
             // [2026-09-19] 明细押金快照：桶装水在 extraDeposit 里按缺桶数统一收，明细记 0（[DEF-2]：
             // 0 视为"无快照"，退押金时回退到押金条上的买入价）；非桶装本来就不收押金 → 同样记 0。
             // 于是这个字段现在**恒为 0**，留着是因为 BarrelLedgerService.depositByProduct 会读它做兜底。

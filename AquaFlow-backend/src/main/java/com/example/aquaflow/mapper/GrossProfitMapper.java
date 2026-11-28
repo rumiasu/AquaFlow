@@ -14,6 +14,14 @@ public interface GrossProfitMapper {
     String REFUND_WATER = "(select coalesce(sum(-coalesce(r.water_amount,0)),0) from payment_record r where r.order_id=o.id and r.status=3 and r.amount<0 and r.payment_method<>3)";
     String REFUND_CONSUMPTION = "(select coalesce(sum(-(r.amount-coalesce(r.barrel_deposit,0))),0) from payment_record r where r.order_id=o.id and r.status=3 and r.amount<0 and r.payment_method<>3)";
     String SERVICE_RETAINED = "(" + REFUND_CONSUMPTION + "-" + REFUND_WATER + " < o.delivery_fee+o.floor_fee)";
+    // 正常购票批次在确认收款的同一事务建成。全退会改付款行的 update_time，
+    // 仍可从唯一且同客户、站、商品及张数的原购票批次核对入账时间。
+    String TICKET_CREDITED_AT = "(select case when count(*)=1 then min(l.create_time) end from ticket_lot l"
+            + " where l.payment_record_id=p.id and l.customer_id=p.customer_id and l.station_id=p.station_id"
+            + " and l.product_id=p.ticket_water_type_id and l.qty=p.ticket_qty"
+            + " and l.source_type=1 and l.price_source=1 and l.is_migrated=0"
+            + " and (p.create_time is null or l.create_time>=p.create_time))";
+    String TICKET_RECEIPT_AT = "coalesce(" + TICKET_CREDITED_AT + ",case when p.status=2 then p.update_time end)";
 
     /**
      * 设置某商品在本站的进货成本价。
@@ -76,8 +84,8 @@ public interface GrossProfitMapper {
      *
      * <p>口径三条：① 只认 {@code order_id IS NULL}（在线购票那种无订单流水，见 design/19、design/20 §7）；
      * ② 只认 {@code status = 2 已收款}（站长确认收款才算真的收了钱）；
-     * ③ 时间窗按 {@code update_time}（= 确认收款那一刻；该列是 ON UPDATE CURRENT_TIMESTAMP），
-     * <b>不是</b> {@code create_time}（那是客户提交申请的时间）。</p>
+     * ③ 时间窗按原购票入账凭据。无批次的已付旧行沿用确认收款的更新时间；
+     * 已退款旧行缺原批次日期时，仅标记可能涉及的期间待核对。</p>
      *
      * <p>⚠️ 已知边界：票的面值里可能含押金（票可抵整单），而押金是负债不是收入 ——
      * 本版不拆这一层（要拆得逐单回溯票抵明细），所以站长看到的是"票的实收总额"。</p>
@@ -86,7 +94,8 @@ public interface GrossProfitMapper {
      * {@link #grossProfitByProduct} 的订单侧明细**按商品合并**（评审问题 6），
      * 而"本期只卖了票、还没兑票"的商品在订单侧根本不出行，没有名字就没法显示。</p>
      */
-    @Select("<script>select p.ticket_water_type_id as productId, "
+    @Select("<script>select productId,max(productName) productName,sum(ticketRevenue) ticketRevenue,sum(ticketReceiptCount) ticketReceiptCount "
+            + "from (select p.ticket_water_type_id as productId, "
             + "       max(pr.name) as productName, "
             + "       round(coalesce(sum(case when p.status=2 then p.amount <if test='refundSchema'>-coalesce((select sum(x.amount) from ticket_exit_refund x where x.original_payment_id=p.id),0)</if> else 0 end), 0), 2) as ticketRevenue, "
             + "       count(case when p.amount > 0 then 1 end) as ticketReceiptCount "
@@ -96,12 +105,26 @@ public interface GrossProfitMapper {
             // A fully refunded original receipt still identifies ticket activity; its income remains zero.
             + "   and p.order_id is null and (p.status = 2 or (p.status = 3 and p.amount > 0)) "
             + "   and p.ticket_water_type_id is not null "
-            + "   and p.update_time >= #{start} and p.update_time &lt; #{endExclusive} "
-            + " group by p.ticket_water_type_id</script>")
+            + "   and " + TICKET_RECEIPT_AT + " >= #{start} and " + TICKET_RECEIPT_AT + " &lt; #{endExclusive} "
+            + " group by p.ticket_water_type_id union all "
+            + "select g.product_id,max(g.product_name),sum(g.quantity*g.unit_price-g.refunded_amount),count(*) "
+            + "from ticket_group_item g join payment_record p on p.id=g.payment_id "
+            + "where p.station_id=#{stationId} and p.status in (2,3) and g.credited_at>=#{start} and g.credited_at &lt; #{endExclusive} "
+            + "group by g.product_id) receipts group by productId</script>")
     List<Map<String, Object>> ticketPurchaseRevenueByProduct(@Param("stationId") Long stationId,
                                                              @Param("start") java.time.LocalDateTime start,
                                                              @Param("endExclusive") java.time.LocalDateTime endExclusive,
                                                              @Param("refundSchema") boolean refundSchema);
+
+    /** 未能取到原收款日的旧退票，仅影响与申请至最后更新时间重叠的期间。 */
+    @Select("select exists(select 1 from payment_record p where p.station_id=#{stationId}"
+            + " and p.order_id is null and p.ticket_water_type_id is not null and p.status=3 and p.amount>0"
+            + " and (p.create_time is null or p.create_time<#{endExclusive})"
+            + " and (p.update_time is null or p.update_time>=#{start})"
+            + " and " + TICKET_CREDITED_AT + " is null)")
+    int hasRefundedTicketWithUnknownReceiptDate(@Param("stationId") Long stationId,
+                                                 @Param("start") java.time.LocalDateTime start,
+                                                 @Param("endExclusive") java.time.LocalDateTime endExclusive);
 
     default List<Map<String,Object>> ticketPurchaseRevenueByProduct(Long stationId, java.time.LocalDateTime start,
                                                                   java.time.LocalDateTime endExclusive) {

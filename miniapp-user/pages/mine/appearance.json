@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "外观设置",
+  "usingComponents": {
+    "spring-appearance": "/components/SpringAppearance/index"
+  }
+}

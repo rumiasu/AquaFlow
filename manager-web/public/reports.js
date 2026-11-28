@@ -20,26 +20,49 @@ export async function profit(context) {
 }
 
 export async function receivables(context) {
-  const {api,openOrder,current,container} = context;
+  const {api,openOrder,current,container,user} = context;
   const {show,listen,submit} = screen(context);
   const path = '/api/manager/receivables';
+  const epoch = api.epoch, actor = String(user.staffId ?? user.id), station = String(user.stationId);
+  const sameSession = () => current() && api.epoch === epoch && !!api.tokens &&
+    String(user.staffId ?? user.id) === actor && String(user.stationId) === station;
+  let revision = 0, openingOrder = false;
   async function load() {
+    const turn = ++revision;
     const summary = await api.get(path);
+    if (!sameSession() || turn !== revision) return;
     const customers = rows(summary.customers);
     show(`<section class="panel">${facts([['待收合计',money(summary.outstandingAmount)],['逾期金额',money(summary.overdueAmount)]])}</section>` +
       table(['客户','待收','逾期','最早应付日','操作'],customers.map(row => [esc(row.customerName),money(row.outstandingAmount),money(row.overdueAmount),esc(row.earliestDueDate?.slice(0,10)),
         positive(row.customerId) ? `<button data-receivable="${row.customerId}">核对订单</button>` : '待核实'])));
     listen('[data-receivable]','click',button => detail(customers.find(row => String(row.customerId) === button.dataset.receivable)));
   }
-  async function detail(customer) {
+  async function detail(customer, selection = new Map()) {
+    if (!sameSession()) return;
+    const turn = ++revision;
+    // 2026-11-20: a return restores intent, never a cached permission or amount.
+    const me = await api.get('/api/auth/me');
+    if (!sameSession() || turn !== revision) return;
+    if (me.userType !== 'staff' || !['manager','STATION_MANAGER'].includes(me.role) ||
+        String(me.staffId ?? me.id) !== actor || String(me.stationId) !== station) {
+      api.clear(); context.onSessionLost?.('水站或账号已变化，请重新登录'); return;
+    }
     const orders = rows(await api.get(params(`${path}/orders`,{customerId:customer.customerId})));
+    if (!sameSession() || turn !== revision) return;
     const canCollect = row => positive(row.orderId) && Number(row.customerId) === Number(customer.customerId) && row.canRegisterCash === true &&
       row.paymentStatus === 1 && row.settlementStatus === 1 && [1,2,3,4].includes(row.status) && /^\d+(\.\d{1,2})?$/.test(String(row.totalAmount));
+    const restored = new Set(orders.filter(row => canCollect(row) && selection.get(String(row.orderId)) === String(row.totalAmount)).map(row => String(row.orderId)));
+    const removed = selection.size - restored.size;
     show(`<button id="receivable-back">返回台账</button><button id="receivable-terms">账期与信用风险</button><div id="credit-terms"></div><h2>${esc(customer.customerName)}的待收订单</h2><form id="receivable-collect">` +
-      table(['选择','订单','金额','应付日','收款方式','操作'],orders.map(row => [canCollect(row) ? `<input type="checkbox" aria-label="选择订单 ${row.orderId}" name="orders" value="${row.orderId}">` : '—',
+      table(['选择','订单','金额','应付日','收款方式','操作'],orders.map(row => [canCollect(row) ? `<input type="checkbox" aria-label="选择订单 ${row.orderId}" name="orders" value="${row.orderId}" ${restored.has(String(row.orderId)) ? 'checked' : ''}>` : '—',
         esc(row.orderNo ?? row.orderId),money(row.totalAmount),esc(row.dueDate?.slice(0,10)),`${esc(row.collectionMethodText)}${canCollect(row) ? '' : `<br>${esc(row.collectionBlockReason)}`}`,
         row.canViewOrder === true && positive(row.orderId) ? `<button type="button" data-receivable-order="${row.orderId}">查看订单</button>` : '—'])) +
       (orders.some(canCollect) ? '<div class="actions"><button>登记所选现金已收</button></div>' : '') + '</form>');
+    if (removed) {
+      const note = document.createElement('p'); note.className = 'notice'; note.setAttribute('role','status');
+      note.textContent = '有 ' + removed + ' 笔原选订单的金额或可登记状态已变化，已取消勾选，请重新核对。';
+      container.prepend(note);
+    }
     listen('#receivable-back','click',load);
     listen('#receivable-terms','click',async button => {
       const root = `/api/manager/customers/${customer.customerId}`;
@@ -57,8 +80,28 @@ export async function receivables(context) {
         if (await submit(`${root}/credit-terms/recalculate`,'POST',undefined,`按当前账期重算 ${customer.customerName} 的未结挂账单应付日？`)) await detail(customer);
       });
     });
-    listen('[data-receivable-order]','click',button => openOrder(button.dataset.receivableOrder,() => detail(customer)));
+    listen('[data-receivable-order]','click',async button => {
+      if (openingOrder || !sameSession()) return;
+      openingOrder = true;
+      const navigation = ++revision;
+      // 2026-11-20: a row-only lock allowed A/B reads and edited selections to race.
+      // Freeze this source screen until the one read succeeds or fails; never freeze other routes.
+      const controls = [...container.querySelectorAll('input, button')].map(node => [node,node.disabled]);
+      try {
+      const selectedIds = new Set(new FormData(container.querySelector('#receivable-collect')).getAll('orders'));
+      const selection = new Map(orders.filter(row => selectedIds.has(String(row.orderId)) && canCollect(row)).map(row => [String(row.orderId),String(row.totalAmount)]));
+      // FormData excludes disabled inputs: capture intent before applying the read lock.
+      controls.forEach(([node]) => { node.disabled = true; });
+      await openOrder(button.dataset.receivableOrder,() => detail(customer, selection),{
+        readOnly:true, canShow:() => sameSession() && navigation === revision
+      });
+      } finally {
+        openingOrder = false;
+        if (sameSession() && navigation === revision) controls.forEach(([node,disabled]) => { if (node.isConnected) node.disabled = disabled; });
+      }
+    });
     listen('#receivable-collect','submit',async form => {
+      if (openingOrder) return;
       const ids = [...new Set(new FormData(form).getAll('orders'))];
       const selected = ids.map(id => orders.find(row => String(row.orderId) === id));
       if (!selected.length || selected.some(row => !row || !canCollect(row))) throw new Error('请核对要登记的订单');

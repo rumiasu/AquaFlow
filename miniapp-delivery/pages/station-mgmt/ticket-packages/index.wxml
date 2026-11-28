@@ -1,7 +1,7 @@
 <!-- 站长端「水票档位」：给本站**某款水**挂价目表（10 张 / 20 张 / 100 张各卖多少钱），
      外加一个站级的「统一折扣」（买多少张打几折，价格按各款水自己的价现算）。
      规格见 docs/design/19 与 docs/design/26 §26.11。均价由服务端算并快照，本页只展示服务端返回的值。 -->
-<view class="page">
+<view class="delivery-ref approved-ui page spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-stock">
   <view class="settings-section-nav"><button wx:for="{{settingsSections}}" wx:key="target" data-target="{{item.target}}" disabled="{{!productId && item.target !== 'ticket-products'}}" bindtap="onSettingsSection" class="af-choice b3-on-settings-section" hover-class="af-action--pressed"><view class="af-choice__face">{{item.label}}</view></button></view>
 
 
@@ -23,7 +23,7 @@
     <view class="hint warning" wx:if="{{productSelectionError}}">{{productSelectionError}}</view>
     <view class="hint warning" wx:if="{{productLoadError}}">{{productLoadError}}<button class="af-action af-action--quiet b3-load-products" bindtap="loadProducts" disabled="{{productsLoading || saving}}" hover-class="af-action--pressed"><view class="af-action__face">重新加载商品</view></button></view>
     <view class="compact-state" wx:elif="{{productsLoading}}">正在读取商品…</view>
-    <view class="compact-state" wx:elif="{{!products.length}}">本站还没有上架商品，可先设置站级统一折扣。</view>
+    <view class="compact-state" wx:elif="{{!products.length}}">本站还没有上架循环桶商品，可先设置站级统一折扣。</view>
   </view>
 
   <block wx:if="{{productId}}">
@@ -55,21 +55,21 @@
     </view>
 
     <!-- ===== 某款水的定制档位列表 ===== -->
-    <view class="card" wx:if="{{!isUnified}}">
+    <view class="card approved-ticket-table" wx:if="{{!isUnified}}">
       <view class="card-title">本站该商品的档位（{{packages.length}} 个）</view>
       <view class="empty" wx:if="{{!loading && !packageLoadError && !packages.length}}">尚未设置套餐，可在下方新增。</view>
-      <view class="row" wx:for="{{packages}}" wx:key="id">
+      <view class="approved-ticket-columns" wx:if="{{packages.length}}"><text>张数</text><text>总价</text><text>单价</text></view>
+      <view class="row approved-ticket-row" wx:for="{{packages}}" wx:key="id">
         <view class="row-main">
-          <view class="row-between">
-            <text class="row-title">{{item.qty}} 张 · ¥{{item.price}}</text>
-            <text class="row-amount">每张 ¥{{item.unitPrice}}</text>
+          <view class="approved-ticket-columns">
+            <text>{{item.qty}} 张</text><text>¥{{item.price}}</text><text>¥{{item.unitPrice}}／张</text>
           </view>
           <text class="row-sub">
             {{item.title ? item.title + ' · ' : ''}}{{item.statusText}}
             <text wx:if="{{item.saveText}}"> · {{item.saveText}}</text>
           </text>
         </view>
-        <view class="actions">
+        <view class="actions approved-ticket-actions">
           <button class="af-action af-action--quiet b3-on-edit-tier" bindtap="onEditTier" data-id="{{item.id}}" disabled="{{saving || loading || packageLoadError}}" hover-class="af-action--pressed"><view class="af-action__face">编辑</view></button>
           <button class="af-action af-action--secondary b3-on-toggle-status" bindtap="onToggleStatus" data-id="{{item.id}}" disabled="{{saving || loading || (!isUnified && (productsLoading || productLoadError || productSelectionError)) || packageLoadError}}" hover-class="af-action--pressed">{{item.status === 1 ? '下架' : '上架'}}</button>
           <button class="af-action af-action--danger-quiet b3-on-delete" bindtap="onDelete" data-id="{{item.id}}" disabled="{{saving || loading || (!isUnified && (productsLoading || productLoadError || productSelectionError)) || packageLoadError}}" hover-class="af-action--pressed">删除</button>
@@ -90,14 +90,14 @@
             <text class="preset-sub">按各款水的价折算</text></view></view>
         </view>
         <view class="hint">
-          平台给的是建议折扣，改完点下面的「保存」才生效。
+          可按本站情况调整，保存后生效。
         </view>
       </block>
-      <view class="empty" wx:else>暂时取不到预设，直接填张数与折扣也可以。</view></block>
+      <view class="empty" wx:else>建议折扣暂未读到，可以直接填写张数和折扣。</view></block>
     </view>
 
     <view class="card" id="ticket-edit">
-      <button class="af-action af-action--quiet b3-on-toggle-tier-editor" bindtap="onToggleTierEditor" hover-class="af-action--pressed"><view class="af-action__face">{{editingTierId ? '编辑现有档位' : '新增档位'}} · {{!editorCollapsed && (editorExpanded || formDirty || (!packages.length && !discounts.length)) ? '收起保留输入' : formDirty ? '继续填写草稿' : '展开'}}</view></button><view wx:if="{{!editorCollapsed && (editorExpanded || formDirty || (!packages.length && !discounts.length))}}">
+      <button class="af-action af-action--secondary b3-on-toggle-tier-editor approved-add-tier" bindtap="onToggleTierEditor" hover-class="af-action--pressed">{{!editorCollapsed && (editorExpanded || formDirty || (!packages.length && !discounts.length)) ? '收起保留输入' : editingTierId ? '编辑现有档位' : formDirty ? '继续填写草稿' : '＋ 新增档位'}}</button><view wx:if="{{!editorCollapsed && (editorExpanded || formDirty || (!packages.length && !discounts.length))}}">
       <view class="field quantity-field">
         <view class="quantity-label"><text class="field-label">张数</text><text class="field-note">1–5000张，整数</text></view>
         <integer-stepper value="{{form.qty}}" min="{{1}}" max="{{5000}}" step="{{1}}" label="档位张数" placeholder="如 10" disabled="{{saving}}" bind:change="onQtyChange" />
@@ -138,14 +138,14 @@
     <button class="af-entry b3-on-ticket-purchase-history" bindtap="onTicketPurchaseHistory" disabled="{{saving}}" hover-class="af-action--pressed"><view class="af-entry__body">查看购票收款记录 ›</view><text class="af-entry__arrow" aria-hidden="true">›</text></button>
   </view>
 
-  <page-container show="{{showProductPicker}}" position="bottom" overlay="{{true}}" close-on-slide-down="{{false}}" duration="{{0}}" custom-style="height:84%;background:#fff;border-radius:16rpx 16rpx 0 0;overflow:hidden;" bindbeforeleave="onCloseProductPicker" bindclickoverlay="onCloseProductPicker">
+  <page-container show="{{showProductPicker}}" position="bottom" overlay="{{true}}" close-on-slide-down="{{false}}" duration="{{0}}" custom-style="height:84%;background:{{appearance === 'dark' ? '#17202e' : '#ffffff'}};border-radius:16rpx 16rpx 0 0;overflow:hidden;" bindbeforeleave="onCloseProductPicker" bindclickoverlay="onCloseProductPicker">
     <view class="product-picker">
       <view class="picker-header"><text class="picker-title">选择适用商品</text><button class="af-action af-action--cancel b3-on-close-product-picker" bindtap="onCloseProductPicker" aria-label="关闭商品选择" hover-class="af-action--pressed">×</button></view>
       <view class="picker-search-wrap"><input class="product-search" value="{{productKeyword}}" bindinput="onProductSearch" bindconfirm="hideKeyboard" confirm-type="done" placeholder="搜索名称、品牌或规格" aria-label="搜索商品" /></view>
       <view class="picker-status" wx:if="{{productsLoading}}">正在读取商品…</view>
       <view class="picker-status warning" wx:elif="{{productLoadError}}">{{productLoadError}}<button class="af-action af-action--quiet b3-load-products" bindtap="loadProducts" hover-class="af-action--pressed"><view class="af-action__face">重新加载商品</view></button></view>
-      <view class="picker-status" wx:elif="{{!products.length}}">本站还没有上架商品。</view>
-      <view class="picker-status" wx:elif="{{!visibleProducts.length}}">没有匹配商品，请换个关键词。</view>
+      <view class="picker-status" wx:elif="{{!products.length}}">本站还没有上架循环桶商品。</view>
+      <view class="picker-status" wx:elif="{{!visibleProducts.length}}">没找到这款商品，可换个名称查找。</view>
       <scroll-view class="picker-list" scroll-y="{{true}}" wx:else>
         <button class="af-choice b3-on-choose-product {{pendingProductId === item.id + '' ? 'option-selected' : ''}}" wx:for="{{visibleProducts}}" wx:key="id" data-id="{{item.id}}" bindtap="onChooseProduct" aria-label="{{item.name}} {{item.spec}}" hover-class="af-action--pressed"><view class="af-choice__face"><image class="product-thumb" wx:if="{{item.imageUrl && !item.imageFailed}}" src="{{item.imageUrl}}" mode="aspectFill" binderror="onProductImageError" data-id="{{item.id}}" />
           <view class="product-thumb thumb-fallback" wx:else>水</view>
@@ -157,11 +157,12 @@
   </page-container>
   <view class="card">
     <view class="card-title">档位赠一次配送费抵扣</view>
-    <view class="hint">默认关闭。选定档位每次成功购票赠一次配送费抵扣，多份合购也仅赠一次；须使用该次购买的水票，不抵楼层费。设置变更不影响已发放的抵扣。</view>
+    <view class="hint">默认关闭。顾客在这个档位买票，可获一次配送费抵扣，多份合购也只赠一次。抵扣需搭配这次购买的票使用。已发放的抵扣仍按原规则使用。</view>
+    <view class="approved-floor-fee-note"><icon name="notice" size="16px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /><text>楼层费另付。</text></view>
     <view class="hint" wx:if="{{deliveryOffersLoading}}">正在核对档位…</view>
     <view class="hint warning" wx:elif="{{deliveryOffersError}}">{{deliveryOffersError}}<button class="af-action af-action--quiet" bindtap="loadDeliveryOffers"><text class="af-action__face">重新核对</text></button></view>
     <view class="hint" wx:elif="{{!deliveryOffers.length}}">先保存生效的商品套餐或统一折扣档，再配置赠送。</view>
     <view class="row" wx:for="{{deliveryOffers}}" wx:key="index"><view class="row-main"><text>{{item.label}}</text><text class="hint">{{item.enabled ? '赠一次配送费抵扣' : '不赠送'}}</text></view><button class="af-action af-action--quiet" data-index="{{index}}" disabled="{{deliveryOfferSaving || saving}}" bindtap="onToggleDeliveryOffer"><text class="af-action__face">{{item.enabled ? '关闭' : '开启'}}</text></button></view>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

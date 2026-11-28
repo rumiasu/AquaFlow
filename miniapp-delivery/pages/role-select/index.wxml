@@ -1,32 +1,84 @@
-<view class="container b2-page b2-d04 af2-page lv2-page lv2-role">
+<view class="approved-ui container b2-page b2-d04 af2-page lv2-page lv2-role spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
   <view class="header">
     <text class="title">选择员工身份</text>
-    <text class="subtitle">按本次工作职责继续</text>
+    <text class="subtitle">请选择你在艾泉的工作身份，完成建站或入站申请后即可使用对应功能。</text>
   </view>
 
-  <view class="role-list">
-    <view class="role-card af-entry af-entry--feature station-manager {{selecting ? 'busy' : ''}}" bindtap="onSelectStationManager">
-      <view class="lv2-role-icon"><icon name="building" size="32px" color="#244F82" variant="duotone" fill-color="#DCEAFF" /></view>
-      <view class="role-info">
-        <text class="role-name">我是站长</text>
-        <text class="role-desc">创建水站 · 管理订单与员工</text>
-      </view>
-      <text class="role-arrow">›</text>
+  <view class="role-banner">
+    <image wx:if="{{!bannerImageFailed}}" binderror="onBannerImageError" src="/assets/ui/commercial/dashboard-water.png" mode="aspectFit" aria-hidden="true" />
+    <view wx:else class="role-banner-fallback" aria-hidden="true"><icon name="shop" size="32px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /></view>
+    <view>
+      <text class="role-banner-title">水站工作台</text>
+      <text class="role-banner-caption">站长管理 · 配送员履约</text>
     </view>
+  </view>
 
-    <view class="role-card af-entry af-entry--feature delivery {{selecting ? 'busy' : ''}}" bindtap="onSelectDelivery">
-      <view class="lv2-role-icon"><icon name="user" size="32px" color="#244F82" variant="duotone" fill-color="#DCEAFF" /></view>
-      <view class="role-info">
-        <text class="role-name">我是配送员</text>
-        <text class="role-desc">加入水站 · 审批后接单配送</text>
+  <view class="role-list" aria-role="radiogroup" aria-label="员工身份">
+    <button class="role-card af-entry station-manager {{chosenRole === 'STATION_MANAGER' ? 'role-selected' : ''}} {{selecting ? 'busy' : ''}}" data-role="STATION_MANAGER" bindtap="onChooseRole" aria-role="radio" aria-checked="{{chosenRole === 'STATION_MANAGER'}}" disabled="{{selecting}}">
+      <view class="role-card-heading">
+        <icon name="shop" size="28px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" aria-hidden="true" />
+        <text class="role-name">我是站长</text>
+        <view class="role-choice-dot" aria-hidden="true">
+          <icon wx:if="{{chosenRole === 'STATION_MANAGER'}}" name="check" size="14px" color="{{appearance === 'dark' ? '#19342E' : '#FFFFFF'}}" />
+        </view>
       </view>
-      <text class="role-arrow">›</text>
+      <view class="role-fact">
+        <text class="role-fact-label">主要权限</text>
+        <text class="role-desc">管理水站、订单与员工</text>
+      </view>
+      <view class="role-fact">
+        <text class="role-fact-label">下一步</text>
+        <text class="role-desc">创建水站</text>
+      </view>
+    </button>
+
+    <button class="role-card af-entry delivery {{chosenRole === 'DELIVERY' ? 'role-selected' : ''}} {{selecting ? 'busy' : ''}}" data-role="DELIVERY" bindtap="onChooseRole" aria-role="radio" aria-checked="{{chosenRole === 'DELIVERY'}}" disabled="{{selecting}}">
+      <view class="role-card-heading">
+        <icon name="truck" size="29px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" variant="duotone" fill-color="transparent" aria-hidden="true" />
+        <text class="role-name">我是配送员</text>
+        <view class="role-choice-dot" aria-hidden="true">
+          <icon wx:if="{{chosenRole === 'DELIVERY'}}" name="check" size="14px" color="{{appearance === 'dark' ? '#19342E' : '#FFFFFF'}}" />
+        </view>
+      </view>
+      <view class="role-fact">
+        <text class="role-fact-label">主要权限</text>
+        <text class="role-desc">接单配送、更新配送状态</text>
+      </view>
+      <view class="role-fact">
+        <text class="role-fact-label">下一步</text>
+        <text class="role-desc">申请加入水站，由站长审核</text>
+      </view>
+    </button>
+  </view>
+
+  <view class="role-process">
+    <text class="role-process-title">身份生效流程</text>
+    <view class="role-steps">
+      <view class="role-step">
+        <view class="role-step-icon"><icon name="bill" size="23px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" aria-hidden="true" /></view>
+        <text>选择身份</text>
+        <text>确定并继续</text>
+      </view>
+      <text class="role-step-arrow" aria-hidden="true">→</text>
+      <view class="role-step">
+        <view class="role-step-icon"><icon name="check" size="23px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" aria-hidden="true" /></view>
+        <text>创建水站或</text>
+        <text>等待站长审核</text>
+      </view>
+      <text class="role-step-arrow" aria-hidden="true">→</text>
+      <view class="role-step">
+        <view class="role-step-icon"><icon name="user" size="23px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" aria-hidden="true" /></view>
+        <text>身份生效</text>
+        <text>开始工作</text>
+      </view>
     </view>
   </view>
 
   <view class="footer-tip">
-    <text>选择身份只是登记意向，建站或绑定获批后才生效。</text>
-    <help-tip title="更换身份" text="生效前可返回重选；生效后请联系管理员。" />
+    <text>水站建好或入站申请通过后，身份就生效。</text>
+    <help-tip title="更换身份" text="生效前可返回重选。生效后如需更换，请联系管理员。" />
   </view>
+  <text class="role-error" wx:if="{{roleError}}" aria-role="alert">{{roleError}}</text>
+  <button class="af-action af-action--primary af-action--block role-continue" bindtap="onContinueRole" disabled="{{!chosenRole || selecting}}" loading="{{selecting}}">确定并继续</button>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

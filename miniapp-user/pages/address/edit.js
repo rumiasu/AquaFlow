@@ -4,6 +4,7 @@ const { getAddressDetail, getAddresses, createAddress, updateAddress } = require
 const { validateForm, rules } = require('../../utils/validator')
 const { getCustomerId, captureSession, isCurrentSession } = require('../../utils/token')
 // 与首页/列表/下单页共用同一份地址解析逻辑（含直辖市修正），避免各自维护导致数据再次污染
+const firstAddress = require('../../utils/first-checkout-address')
 const { parseRegion } = require('../../utils/address')
 
 // One authorized list read before retrying an unacknowledged create. It confirms that the desired
@@ -40,6 +41,7 @@ function addressCreateIntent(customerId, form) {
   return { slot, key, retry: false }
 }
 
+const appearance = require('../../utils/spring-appearance')
 
 Page({
   data: {
@@ -52,6 +54,7 @@ Page({
     saveMessage: '',
     saveUnknown: false,
     saveSucceeded: false,
+    checkoutSource: '',
     locationMessage: '',
     locating: false,
     submitting: false,
@@ -79,6 +82,7 @@ Page({
   onLoad(options = {}) {
     if (typeof wx.setNavigationBarTitle === 'function') wx.setNavigationBarTitle({ title: options.id ? '编辑地址' : '新增地址' })
     this._savedForm = JSON.stringify(this.data.formData)
+    if (!options.id && options.firstCheckout) this.setData({ checkoutSource: firstAddress.bindEditor(options.firstCheckout, this) })
     if (options.id) {
       this.setData({
         isEdit: true,
@@ -91,12 +95,15 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     this._disposed = false
     if (!this.ensurePageSession()) return
     if (this.data.isEdit && !this.data.loaded && !this.data.loading) this.loadAddress(this.data.addressId)
   },
-  onHide() { this._readId = (this._readId || 0) + 1; this.setData({ loading: false }) },
+  onHide() { appearance.hide(this); this._readId = (this._readId || 0) + 1; this.setData({ loading: false }) },
   onUnload() {
+    firstAddress.close(this)
+    appearance.hide(this)
     this._disposed = true
     this._readId = (this._readId || 0) + 1
     this._invalidateLocation()
@@ -105,6 +112,15 @@ Page({
   onRetry() { return this.loadAddress(this.data.addressId) },
   onLogin() { wx.navigateTo({ url: '/pages/login/index' }) },
   onBackToList() {
+    if (this.data.checkoutSource) {
+      if (this._returningToCheckout) return
+      this._returningToCheckout = true
+      wx.navigateBack({ fail: () => {
+        this._returningToCheckout = false
+        this.setData({ saveMessage: '地址已保存，暂未返回。请再点一次返回核对。' })
+      } })
+      return
+    }
     wx.navigateBack({ fail: () => wx.redirectTo({ url: '/pages/address/list' }) })
   },
   isAccessError(error) {
@@ -266,6 +282,15 @@ Page({
     this.setData({ 'formData.label': label }, () => this.updateLeaveWarning())
   },
 
+  onFloorStep(e) {
+    const step = Number(e.currentTarget.dataset.step)
+    const current = this.data.formData.floor
+    if (![1, -1].includes(step) || (step < 0 && (current === '' || Number(current) <= 0))) return
+    const floor = Number(current || 0) + step
+    if (!Number.isSafeInteger(floor) || floor < 0 || floor > 2147483647) return
+    this.onInputChange({ currentTarget: { dataset: { field: 'floor' } }, detail: { value: String(floor) } })
+  },
+
   onDefaultChange(e) {
     if (!this.markInput()) return
     this.setData({ 'formData.isDefault': e.detail.value }, () => this.updateLeaveWarning())
@@ -422,10 +447,10 @@ Page({
       // 电梯三态原样透传：null 表示未确认，不能顺手写成 0
       hasElevator: (formData.hasElevator === null || formData.hasElevator === undefined)
         ? null : formData.hasElevator,
-      isDefault: formData.isDefault ? 1 : 0,
+      isDefault: !this.data.checkoutSource && formData.isDefault ? 1 : 0,
       ...(customerId ? { customerId } : {})
     }
-    let createIntent, previousAddresses, savedBeforeEdit = false
+    let createIntent, previousAddresses, savedAddressId, savedBeforeEdit = false
     try {
       if (isEdit) {
         // 2026-11-01 C-01: explicit CLEAR is separate from legacy null/omission (KEEP).
@@ -445,7 +470,9 @@ Page({
           if (this._disposed || !this.ensurePageSession()) return
           if (!res || res.code != null && res.code !== 0 || !Array.isArray(res.data)) throw new Error('地址簿暂未读到')
           previousAddresses = res.data
-          present = res.data.some(row => sameAddress(row, submitData))
+          const matches = res.data.filter(row => sameAddress(row, submitData))
+          present = matches.length > 0
+          if (matches.length === 1) savedAddressId = Number(matches[0].id)
         }
         if (!present) {
           const response = await createAddress({ ...submitData, idempotencyKey: createIntent.key })
@@ -454,12 +481,20 @@ Page({
           if (!response || response.code != null && response.code !== 0 || !Number.isSafeInteger(Number(id)) || Number(id) < 1)
             throw new Error('尚未收到已保存的地址编号')
           savedBeforeEdit = previousAddresses && previousAddresses.some(row => Number(row.id) === Number(id))
+          if (!savedBeforeEdit) savedAddressId = Number(id)
         }
       }
       if (this._disposed || !this.ensurePageSession()) return
       if (createIntent && wx.getStorageSync(createIntent.slot) === createIntent.key) wx.removeStorageSync(createIntent.slot)
       this._saveCompleted = true
       const cleared = this.clearSavedDraft()
+      if (this.data.checkoutSource) {
+        const useForOrder = firstAddress.saved(this, savedAddressId)
+        this.setData({ saveSucceeded: true, saveMessage: useForOrder
+          ? '地址已保存，即将返回核对订单。' : '地址已保存，请返回重新核对本单地址。' }, () => this.updateLeaveWarning())
+        if (useForOrder) this.onBackToList()
+        return
+      }
       this.setData({ saveSucceeded: true, saveMessage: savedBeforeEdit ? '这次地址已保存过，后来有修改。请以地址簿中的记录为准。'
         : cleared ? '地址已保存，即将返回地址列表。' : '地址已保存，草稿尚未确认清除。' }, () => this.updateLeaveWarning())
       wx.showToast({ title: savedBeforeEdit ? '请核对地址簿' : '地址已保存', icon: savedBeforeEdit ? 'none' : 'success' })

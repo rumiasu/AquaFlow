@@ -1,6 +1,6 @@
-<view class="scope-card {{compact ? 'scope-card--compact' : ''}}">
+<view class="scope-card {{appearance === 'dark' ? 'scope-night' : ''}} {{compact ? 'scope-card--compact' : ''}}">
   <view class="scope-row af-entry" bindtap="openPicker" aria-role="button" aria-label="切换资产查看水站" aria-disabled="{{busy}}">
-    <icon class="scope-symbol" name="home" size="24px" color="#1F5EA8" />
+    <icon class="scope-symbol" name="home" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#1F5EA8'}}" />
     <view class="scope-main">
       <text class="scope-caption">资产水站</text>
       <text class="scope-name">{{stationName || (stationId ? '资产水站名称待核实' : '请选择资产水站')}}</text>
@@ -13,7 +13,7 @@
   </button>
 </view>
 <view class="picker-mask" wx:if="{{open}}" bindtap="close"></view>
-<view class="picker" wx:if="{{open}}" catchtap="stopPropagation">
+<view class="picker {{appearance === 'dark' ? 'scope-night' : ''}}" wx:if="{{open}}" catchtap="stopPropagation">
   <view class="picker-head"><text>选择资产水站</text><button class="picker-close af-action af-action--quiet" bindtap="close"><view class="af-action__face">关闭</view></button></view>
   <!-- 2026-10-26：归属规则保留在选站时阅读，避免两段说明在每个资产页压过真实数值。 -->
   <view class="picker-scope">

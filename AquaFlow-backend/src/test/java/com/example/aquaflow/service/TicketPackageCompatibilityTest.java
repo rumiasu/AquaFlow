@@ -21,7 +21,9 @@ class TicketPackageCompatibilityTest {
         p.setQty(qty);p.setPrice(new BigDecimal("8.00"));p.setUnitPrice(new BigDecimal("8.00"));p.setStatus(status);p.setSort(0);return p;
     }
     @BeforeEach void setup() {
-        packages=mock(TicketPackageMapper.class);inventory=mock(InventoryMapper.class);service=new TicketPackageService(packages,inventory);
+        packages=mock(TicketPackageMapper.class);inventory=mock(InventoryMapper.class);ProductMapper products=mock(ProductMapper.class);
+        Product water=new Product();water.setId(5L);water.setCategory(1);water.setStatus(1);when(products.getById(5L)).thenReturn(water);
+        service=new TicketPackageService(packages,inventory,products);
         when(inventory.getByStationAndProductForUpdate(1L,5L)).thenReturn(new Inventory());
         when(inventory.updateTicketPrice(eq(1L),eq(5L),any())).thenReturn(1);when(packages.update(any())).thenReturn(1);
         one=tier(77,1,1);when(packages.getById(77L)).thenReturn(one);when(packages.getByIdForUpdate(77L)).thenReturn(one);
@@ -61,7 +63,7 @@ class TicketPackageCompatibilityTest {
         ProductMapper products=mock(ProductMapper.class);StationTicketDiscountMapper discounts=mock(StationTicketDiscountMapper.class);
         TicketTierService tiers=new TicketTierService();ReflectionTestUtils.setField(tiers,"ticketPackageMapper",packages);
         ReflectionTestUtils.setField(tiers,"inventoryMapper",inventory);ReflectionTestUtils.setField(tiers,"productMapper",products);ReflectionTestUtils.setField(tiers,"stationTicketDiscountMapper",discounts);
-        Product product=new Product();product.setId(5L);product.setCategory(2);Inventory inv=new Inventory();inv.setStationId(1L);inv.setEnabled(1);inv.setTicketEnabled(1);inv.setTicketPrice(new BigDecimal("8.00"));
+        Product product=new Product();product.setId(5L);product.setCategory(1);product.setStatus(1);Inventory inv=new Inventory();inv.setStationId(1L);inv.setEnabled(1);inv.setTicketEnabled(1);inv.setTicketPrice(new BigDecimal("8.00"));
         when(products.getById(5L)).thenReturn(product);when(inventory.getByStationAndProduct(1L,5L)).thenReturn(inv);when(packages.listOnShelf(1L,5L)).thenReturn(List.of());
         assertTrue(tiers.customerTiers(1L,5L).isEmpty());
         assertEquals("RETAIL",tiers.customerTiers(1L,5L,true).get(0).get("source"));

@@ -29,6 +29,8 @@
 
 临时账号实际配置为 `TEST_LOGIN_ENABLED` 与 `TEST_LOGIN_ACCOUNTS_JSON`（每个获准账号含 `passwordHash` 等绑定信息），不存在独立 `TEST_LOGIN_PASSWORD` 属性；默认关闭。完整语义以 `.env.example`、`TemporaryTestLogin` 和当前启动校验为准，不将明文密码写入交付包。
 
+体验版也支持邀请码注册测试账号。先对试用库应用 v102，再配置 `TEST_LOGIN_ENABLED=true`、`TEST_REGISTRATION_ENABLED=true`，保留 `PAYMENT_TEST_MODE=true`。在微信云托管配置彼此不同的 `TEST_CUSTOMER_REGISTRATION_CODE` 和 `TEST_MANAGER_REGISTRATION_CODE`，各使用至少 12 位的随机值。每个邀请码只可成功注册一次，发给下一名测试者前更换该角色的值。顾客注册后进入顾客端首页。站长注册时创建并绑定一座以「测试 ·」开头的新水站，随后进入员工端工作台。关闭测试登录会停用已签发的测试会话。
+
 未付微信或水票订单在无活跃原款凭据且仍待配送时，按 `app.order.wechat-pay-timeout-minutes`（保留旧键名，默认30分钟）自动取消并释放库存/桶容量；现金货到付款、已付单及有待核实原款的单不自动取消。水票仍在支付时扣减，不在建单时扣票。
 
 以下是旧基线构建诊断资料，保留用于查已有包的权限/传输问题，不再作为当前测试付款的手工准备要求。

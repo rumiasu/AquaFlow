@@ -35,10 +35,11 @@ public interface StaffPayrollMapper {
      * 游标仅是读取边界，station_id 必须始终取登录站别，不按游标所属站改变权限。
      */
     @Select("<script>select * from staff_payroll where station_id = #{stationId} "
+            + "<if test='status != null'>and status = #{status} </if>"
             + "<if test='beforeId != null'>and id &lt; #{beforeId} </if>"
             + "order by id desc limit #{limit}</script>")
     List<StaffPayroll> listByStation(@Param("stationId") Long stationId, @Param("limit") int limit,
-                                    @Param("beforeId") Long beforeId);
+                                    @Param("beforeId") Long beforeId, @Param("status") Integer status);
 
     /**
      * 「我的工资」自助查询：只按 staff_id（理由同 {@code StaffEarningMapper.listByStaff} ——

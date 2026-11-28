@@ -13,14 +13,15 @@ function failureView(error) {
   return { denied: denied || login, text: denied ? '当前账号无权查看或修改收货地址，请使用客户账号登录。'
     : login ? '登录状态已失效，请重新登录后查看地址。' : '地址未能读取，请检查网络后重试。' }
 }
+const appearance = require('../../utils/spring-appearance')
 
 Page({
   data: { loading: true, loaded: false, loadError: '', accessDenied: false, addresses: [], from: '',
     mutationPending: false, actionMessage: '', actionUnknown: false },
   onLoad(options) { this.setData({ from: options && options.from || '' }) },
   onShow() { appearance.show(this); this._disposed = false; this.loadAddresses() },
-  onHide() { this._readId = (this._readId || 0) + 1; this.setData({ loading: false }) },
-  onUnload() { this._disposed = true; this._readId = (this._readId || 0) + 1 },
+  onHide() { appearance.hide(this); this._readId = (this._readId || 0) + 1; this.setData({ loading: false }) },
+  onUnload() { appearance.hide(this); this._disposed = true; this._readId = (this._readId || 0) + 1 },
   onPullDownRefresh() { return this.loadAddresses().finally(() => wx.stopPullDownRefresh()) },
   onRetry() { return this.loadAddresses() },
   onLogin() { wx.navigateTo({ url: '/pages/login/index' }) },

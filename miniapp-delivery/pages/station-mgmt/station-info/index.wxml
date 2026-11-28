@@ -1,18 +1,30 @@
 <import src="../../../templates/setup-module-tasks.wxml" />
 <!-- 水站资料、地址和位置由同一次保存提交。 -->
-<view class="container">
+<view class="approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-form">
   <view class="settings-section-nav"><button wx:for="{{settingsSections}}" wx:key="target" data-target="{{item.target}}" bindtap="onSettingsSection" class="af-choice b3-on-settings-section" hover-class="af-action--pressed"><view class="af-choice__face">{{item.label}}</view></button></view>
 
   <template is="setupModuleTasks" data="{{tasks:moduleSetupTasks,loading:moduleSetupLoading,ready:moduleSetupReady,error:moduleSetupError}}" />
   <!-- 隐私授权弹窗：本页用 wx.chooseLocation 选水站坐标，必须渲染（原因见 components/PrivacyPopup/index.js 文件头） -->
-  <privacy-popup />
+  <privacy-popup appearance="{{appearance}}" />
 
   <view class="loading" wx:if="{{loading}}">加载中…</view>
 
   <view class="ui-state" wx:elif="{{loadError}}"><text class="ui-state-title">水站资料加载失败</text><text class="ui-state-copy">{{loadError}}</text><button size="mini" bindtap="onRetry" class="af-action af-action--quiet b3-on-retry" hover-class="af-action--pressed"><view class="af-action__face">重新读取资料</view></button></view>
   <block wx:elif="{{origin}}">
-    <view class="draft-status" wx:if="{{infoDraftAvailable}}"><text>有上次未保存的资料输入。</text><button bindtap="onRestoreInfoDraft" class="af-action af-action--quiet b3-on-restore-info-draft" hover-class="af-action--pressed"><view class="af-action__face">恢复原输入</view></button><button bindtap="onDiscardInfoDraft" class="af-action af-action--cancel b3-on-discard-info-draft" hover-class="af-action--pressed">放弃旧草稿</button></view>
+    <view class="draft-status" wx:if="{{infoDraftAvailable}}"><text>上次修改的水站资料还没保存。</text><button bindtap="onRestoreInfoDraft" class="af-action af-action--quiet b3-on-restore-info-draft" hover-class="af-action--pressed"><view class="af-action__face">继续填写</view></button><button bindtap="onDiscardInfoDraft" class="af-action af-action--cancel b3-on-discard-info-draft" hover-class="af-action--pressed">放弃草稿</button></view>
     <text class="draft-status" wx:if="{{infoDraftStatus}}">{{infoDraftStatus}}</text>
+    <view class="card approved-station-map" id="setup-station-position">
+      <view class="card-title-row"><icon name="location" size="23px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /><text class="card-title">地图地址核对</text></view>
+      <view wx:if="{{coord.lat !== null && coord.lng !== null && coordinateMode !== 'CLEAR'}}" class="approved-map-frame">
+        <map latitude="{{coord.lat}}" longitude="{{coord.lng}}" scale="16" enable-scroll="{{false}}" enable-zoom="{{false}}" />
+        <cover-view class="approved-map-pin">●</cover-view>
+      </view>
+      <text class="field-hint" wx:if="{{coordinateMode === 'SET'}}">已选择地图位置，保存后地址与位置一起生效。</text>
+      <text class="field-hint" wx:elif="{{coordinateMode === 'CLEAR'}}">主要地址已手动修改，保存时会清除原地图位置；也可重新选点。</text>
+      <text class="field-hint" wx:elif="{{coord.lat !== null && coord.lng !== null}}">当前地址已有地图位置；修改主要地址会清除旧位置。</text>
+      <text class="field-hint" wx:else>未设置地图位置，无法计算配送距离。</text>
+      <button class="af-action af-action--secondary b3-on-pick-coordinates" bindtap="onPickCoordinates" loading="{{coordSaving}}" disabled="{{saving || coordSaving}}">选择地图位置</button>
+    </view>
     <!-- ============ 基本资料 ============ -->
     <view class="card" id="info-basics">
       <view class="card-title-row">
@@ -31,15 +43,10 @@
                disabled="{{saving}}" value="{{form.phone}}" bindinput="onPhoneInput" />
       </view>
 
-      <view class="field" id="setup-station-position">
+      <view class="field">
         <text class="field-label">水站位置</text>
         <textarea class="field-textarea" placeholder="选择地图位置，或手动填写主要地址" maxlength="200"
                   disabled="{{saving || coordSaving}}" value="{{form.address}}" bindinput="onAddressInput" />
-        <text class="field-hint" wx:if="{{coordinateMode === 'SET'}}">已选择地图位置，保存后地址与位置一起生效。</text>
-        <text class="field-hint" wx:elif="{{coordinateMode === 'CLEAR'}}">主要地址已手动修改，保存时会清除原地图位置；也可重新选点。</text>
-        <text class="field-hint" wx:elif="{{coord.lat !== null && coord.lng !== null}}">当前地址已有地图位置；修改主要地址会清除旧位置。</text>
-        <text class="field-hint" wx:else>未设置地图位置，无法计算配送距离。</text>
-        <button class="af-action af-action--secondary b3-on-pick-coordinates" bindtap="onPickCoordinates" loading="{{coordSaving}}" disabled="{{saving || coordSaving}}">选择地图位置</button>
       </view>
       <view class="field">
         <text class="field-label">补充门牌</text>
@@ -57,4 +64,4 @@
   </block>
 
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

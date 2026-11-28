@@ -1,6 +1,6 @@
 const { captureSubmittedCart, consumeSubmittedCart } = require('../../utils/submitted-cart')
 const { showBusinessModal } = require('../../utils/business-dialog')
-const { getProductDetail } = require('../../api/product')
+const { getProductDetail, getStationProducts } = require('../../api/product')
 const { getOrderDetail } = require('../../api/order')
 const { getAddresses } = require('../../api/address')
 const { getBarrelSummary, getBarrelSummaryByType } = require('../../api/barrel')
@@ -8,17 +8,32 @@ const { getTicketAccounts } = require('../../api/ticket')
 const { createOrder, createPayment } = require('../../api/order')
 const { getQuote } = require('../../api/payment')
 const { getStationPublicPhone, getStationStatus } = require('../../api/station')
+const { getTemplates } = require('../../api/template')
 const { submitEnterpriseApply, getMyEnterpriseApplies } = require('../../api/enterprise')
 const { stationStorage, payMethodStorage, selectedAddressStorage, deliveryAddressStorage } = require('../../utils/storage')
 const { resolveStationId } = require('../../utils/station')
 const { getCustomerId, captureSession, isCurrentSession } = require('../../utils/token')
 const { simulationAllowed } = require('../../utils/payment-channel')
+const firstAddress = require('../../utils/first-checkout-address')
 const { formatAddress } = require('../../utils/address')
 const { itemUnit } = require('../../utils/order-item-view')
+const { retailOffer, promotionGroupCounts } = require('../../utils/quantity-promotion')
 const orderIntent = require('../../utils/orderIntent')
 const { createOrderResultNavigator } = require('../../utils/order-result-navigation')
 const { errorText } = require('./visual')
+const appearance = require('../../utils/spring-appearance')
+const motion = require('../../utils/spring-motion')
 const app = getApp()
+
+function retailLines(products) {
+  const groupCounts = promotionGroupCounts(products, p => p.quantity)
+  return products.map(product => {
+    const quantity = product.quantity
+    const offer = retailOffer(product, quantity, groupCounts)
+    const subtotal = (Number(offer.displayPrice) || 0) * quantity
+    return { ...product, ...offer, subtotal, subtotalText: subtotal.toFixed(2) }
+  })
+}
 
 // 快捷短语只编辑原备注；按完整分句匹配，避免把“不要放门口”当作已选。
 const QUICK_NOTES = ['放门口', '到前电话', '请勿按门铃']
@@ -97,6 +112,7 @@ const RECENT_ORDER_KEY = 'recentOrder.v1'
 
 Page({
   data: {
+    appearance: 'light', appearancePreference: 'system', springMotion: 'light', springVisible: false,
     loading: true,
     items: [],
     products: [],
@@ -124,6 +140,7 @@ Page({
     totalAmount: 0,
     // 水站营业状态提示（软状态）：有值时页面顶部显示横幅，**不阻断下单**
     stationStatusHint: '',
+    stationDeliveryHours: null,
     totalWaterCostText: '0.00',
     extraDepositAmountText: '',
     totalAmountText: '0.00',
@@ -207,13 +224,26 @@ Page({
     // 收货地址**没加载出来**的原因（空串 = 拉到了）。与"确实没有地址"分开：
     // 两者都让 address 为空，但一句"请选择配送地址"会把接口失败说成用户没设地址。
     addressLoadError: '',
-    addressLoading: false
+    addressLoading: false,
+    hasExistingOrderAddresses: false
   },
 
   onLoad(options) {
     this._sourceCart = !!options && (options.source === 'cart' || options.cartOrigin === '1')
     if (!app.globalData.isLogin) {
       wx.redirectTo({ url: '/pages/login/index' })
+      return
+    }
+    this._ticketRedemption = options.source === 'ticket' ? captureSession() : null
+    if (this._ticketRedemption) {
+      if (![options.stationId,options.productId].every(id => /^[1-9]\d*$/.test(String(id)) && Number.isSafeInteger(Number(id)))) {
+        this.setData({ loading: false, checkoutOriginError: '水票商品或水站信息不完整，请返回水票明细。' })
+        return
+      }
+      this.setData({ selectedMethod: 3 })
+    }
+    if (options.templateId != null && ![options.templateId, options.stationId].every(value => Number.isSafeInteger(Number(value)) && Number(value) > 0)) {
+      this.setData({ loading: false, checkoutOriginError: '清单或水站信息不完整，请返回重新打开。' })
       return
     }
 
@@ -242,7 +272,7 @@ Page({
     if (!stationId) {
       stationId = stationStorage.getId()
     }
-    if (stationId) {
+    if (stationId && !this._ticketRedemption) {
       app.globalData.tempStationId = stationId
     }
     this.setData({ stationId })
@@ -268,6 +298,11 @@ Page({
       return
     }
 
+    if (options.templateId) {
+      this._templateCheckout = { id: Number(options.templateId), stationId, session: captureSession() }
+      this.loadCheckoutTemplate()
+      return
+    }
     if (options.reorderId) {
       this.loadReorder(parseInt(options.reorderId))
       return
@@ -296,6 +331,11 @@ Page({
     }
 
     const addressId = options.addressId ? parseInt(options.addressId) : null
+    this._shopCheckoutSession = options.shopCheckout === '1' && !this._ticketRedemption
+      && (options.source === 'cart' || options.productId) ? captureSession() : null
+    this._checkoutAddressSession = this._shopCheckoutSession
+      || (options.source === '3' && this._sourceCart && !!options.items ? captureSession() : null)
+    this._checkoutOnlyAddressId = options.checkoutAddressOnly === '1' && options.source === '3' && this._sourceCart ? addressId : null
     const specialNote = options.specialNote ? decodeURIComponent(options.specialNote) : ''
     this.setData({ items, note: specialNote, quickNotes: quickNoteOptions(specialNote), _preferAddressId: addressId })
 
@@ -305,16 +345,53 @@ Page({
   },
 
   onShow() {
+    this._addressNavInFlight = false
+    appearance.show(this, { nav: true })
+    motion.show(this)
+    const returning = this._quoteHidden === true
     this._orderNavigationHidden = false
     this._quoteHidden = false
+    if (this.data.checkoutOriginError) return
+    const originSession = this._ticketRedemption || (this._templateCheckout && this._templateCheckout.session)
+    if (originSession && !isCurrentSession(originSession)) {
+      this.invalidateQuote()
+      this.setData({ items: [], products: [], address: null, addressText: '', note: '', loading: false,
+        showUnifiedConfirm: false, showDetailPopup: false, showOfflineConfirm: false, showInTransitReminder: false,
+        checkoutOriginError: this._ticketRedemption ? '登录账号已变化，请从水票明细重新订水。' : '登录账号已变化，请重新打开清单。' })
+      return
+    }
+    if (this._templateCheckout && !this._templateReady) {
+      if (returning) this.loadCheckoutTemplate()
+      return
+    }
+    if (returning && this.data.stationId) this.loadStationStatus(this.data.stationId)
     // 2026-11-04：缓存地址之外，存活页面里的上一登录地址也不能留给新账号报价。
     if (this._addressSession && !isCurrentSession(this._addressSession)) {
+      firstAddress.close(this)
+      this._addressBookEmpty = false
+      this._checkoutOnlyAddressId = null
       this._addressRequestSeq = (this._addressRequestSeq || 0) + 1
       this._addressNeedsReload = true
       this.invalidateQuote()
-      this.setData({ address: null, addressText: '', addressLoadError: '', addressLoading: false, _preferAddressId: null })
+      this.setData({ address: null, addressText: '', addressLoadError: '', addressLoading: false, _preferAddressId: null, hasExistingOrderAddresses: false })
     }
     this._addressSession = captureSession()
+    if (!this.isCurrentAddressCheckout() && this.data.hasExistingOrderAddresses) this.setData({ hasExistingOrderAddresses: false })
+    const resume = firstAddress.take(this, 'shop', this.data.stationId, this.data.items)
+    if (resume && (resume.stale || !this.isCurrentAddressCheckout()
+      || this.data.submitting || this.data.pendingOrderId || this.data.submitState === 'unknown')) {
+      this.invalidateQuote()
+      this.setData({ address: null, addressText: '', addressLoading: false, _preferAddressId: null,
+        checkoutOriginError: '地址已保存，但订单条件已变化，请返回重新核对。' })
+      return
+    }
+    if (resume) {
+      this._checkoutOnlyAddressId = resume.addressId
+      this.setData({ _preferAddressId: resume.addressId })
+      this.loadAddress(resume.addressId)
+      if ((this.data.products || []).length) this.loadBarrel()
+      return
+    }
     // 后台期间作废的读取/确认，回到同一账号后重新核实，避免停在空白加载态。
     if (this._reorderNeedsReload && this._pendingReorder) {
       this._reorderNeedsReload = false
@@ -338,6 +415,10 @@ Page({
   },
 
   onHide() {
+    appearance.hide(this)
+    motion.hide(this)
+    clearTimeout(this._stationHoursTimer)
+    this._stationTimingRead = (this._stationTimingRead || 0) + 1
     this._enterpriseLife = (this._enterpriseLife || 0) + 1
     this._invalidateOrderNavigation()
     this._reorderNeedsReload = !!this._pendingReorder
@@ -358,6 +439,7 @@ Page({
   },
 
   onUnload() {
+    firstAddress.close(this)
     this.onHide()
     this._quoteDestroyed = true
     this.cancelScheduledQuote()
@@ -422,7 +504,7 @@ async loadItemsProducts() {
 }
 
 // 获取站点名称
-    if (app.globalData.tempStationId === effectiveStationId && app.globalData.tempStation) {
+    if (app.globalData.tempStation && String(app.globalData.tempStation.id) === String(effectiveStationId)) {
       effectiveStationName = app.globalData.tempStation.name || ''
     } else {
       const station = stationStorage.get()
@@ -459,8 +541,6 @@ async loadItemsProducts() {
             quantity: it.quantity || 1,
             waterTypeId: d.water_type_id
           }
-          p.subtotal = (parseFloat(p.price) || 0) * (p.quantity || 1)
-          p.subtotalText = p.subtotal.toFixed(2)
           products.push(p)
         } else {
           // HTTP 200 但没 data（业务失败 / 商品已下架）：同样算一件没加载出来，不能当"加载成功且为空"
@@ -480,7 +560,7 @@ async loadItemsProducts() {
       wx.showToast({ title: '部分商品信息没加载出来', icon: 'none' })
     } else this.setData({ productsError: '' })
 
-this.setData({ products, stationName: effectiveStationName, stationNameStationId: effectiveStationId })
+    this.setData({ products: retailLines(products), stationName: effectiveStationName, stationNameStationId: effectiveStationId })
     this.loadStationStatus(effectiveStationId)
     this.syncBarrelSummary()
     this.setData({ productsLoading: false })
@@ -509,17 +589,27 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
    * 且绝不把失败抛出去连累后面的渲染。
    */
   async loadStationStatus(stationId) {
+    clearTimeout(this._stationHoursTimer)
+    const request = this._stationTimingRead = (this._stationTimingRead || 0) + 1
+    const current = () => !this._quoteHidden && request === this._stationTimingRead
+      && String(this.data.stationId) === String(stationId)
     if (!stationId) {
-      this.setData({ stationStatusHint: '' })
+      this.setData({ stationStatusHint: '', stationDeliveryHours: null })
       return
     }
     try {
       const res = await getStationStatus(stationId)
       const d = (res && res.data) || {}
-      this.setData({ stationStatusHint: d.customerHint || '' })
+      if (!current()) return
+      const hours = d.deliveryHours || null
+      this.setData({ stationStatusHint: d.customerHint || '', stationDeliveryHours: hours })
+      if (hours && Number.isFinite(hours.nextChangeMillis) && hours.nextChangeMillis > 0) {
+        this._stationHoursTimer = setTimeout(() => { if (current()) this.loadStationStatus(stationId) }, hours.nextChangeMillis + 100)
+        if (this._stationHoursTimer && this._stationHoursTimer.unref) this._stationHoursTimer.unref()
+      }
     } catch (e) {
       console.warn('[OrderCreate] 取水站营业状态失败（按"无额外提醒"继续）:', e && (e.message || e.errMsg))
-      this.setData({ stationStatusHint: '' })
+      if (current()) this.setData({ stationStatusHint: '', stationDeliveryHours: null })
     }
   },
 
@@ -639,6 +729,56 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
     }
   },
 
+  async loadCheckoutTemplate() {
+    const origin = this._templateCheckout
+    if (!origin || !isCurrentSession(origin.session)) return
+    const seq = this._templateRead = (this._templateRead || 0) + 1
+    const current = () => seq === this._templateRead && !this._quoteDestroyed && !this._quoteHidden && isCurrentSession(origin.session)
+    this.setData({ loading: true, templateNeedsEdit: false })
+    try {
+      if (String(await resolveStationId()) !== String(origin.stationId)) throw new Error('当前水站已变化，请返回重新选择清单。')
+      if (!current()) return
+      const [templates, catalog] = await Promise.all([getTemplates(origin.stationId), getStationProducts(origin.stationId)])
+      if (!current()) return
+      if (!templates || templates.code !== 0 || !Array.isArray(templates.data)
+        || !catalog || catalog.code !== 0 || !Array.isArray(catalog.data)) throw new Error('清单或在售商品暂未读到，请重试。')
+      const row = templates.data.find(t => Number(t.id) === origin.id && Number(t.enabled) === 1
+        && String(t.stationId) === String(origin.stationId))
+      if (!row) throw new Error('清单已停用或移除，请返回查看。')
+      const items = (row.items || []).map(i => ({ productId: Number(i.productId), quantity: Number(i.quantity) }))
+      const onSale = new Set(catalog.data.map(p => Number(p.id)))
+      const invalid = items.find(i => !Number.isSafeInteger(i.productId) || i.productId < 1 || !onSale.has(i.productId) || !Number.isSafeInteger(i.quantity) || i.quantity <= 0)
+      if (invalid || !items.length) {
+        const original = invalid && row.items.find(i => Number(i.productId) === invalid.productId)
+        this.setData({ templateNeedsEdit: true })
+        throw new Error(original && original.productName ? '请重新选择「' + original.productName + '」的商品或数量。' : '请打开清单，重新选择商品和数量。')
+      }
+      this._templateReady = true
+      this.setData({ items, note: row.specialNote || '', quickNotes: quickNoteOptions(row.specialNote),
+        _preferAddressId: row.addressId || null, productsError: '' })
+      await Promise.all([this.loadItemsProducts(), this.loadAddress(row.addressId), this.loadBarrel()])
+    } catch (error) {
+      if (current()) this.setData({ loading: false, productsError: errorText(error, '清单暂未读到，请重试。') })
+    }
+  },
+
+  onEditCheckoutTemplate() {
+    const origin = this._templateCheckout
+    if (!origin || !isCurrentSession(origin.session) || !this.data.templateNeedsEdit) return
+    const channel = this.getOpenerEventChannel && this.getOpenerEventChannel()
+    const reopen = () => wx.redirectTo({ url: '/pages/template/index?editId=' + origin.id })
+    if (!channel || typeof channel.emit !== 'function') { reopen(); return }
+    channel.emit('editOrderTemplate')
+    wx.navigateBack({ fail: reopen })
+  },
+
+  onBackToTemplates() {
+    const pages = getCurrentPages()
+    const reopen = () => wx.redirectTo({ url: '/pages/template/index' })
+    if (pages.length > 1 && pages[pages.length - 2].route === 'pages/template/index') wx.navigateBack({ fail: reopen })
+    else reopen()
+  },
+
   async _doLoadFromOrder(order) {
     let items = []
     if (order.items && order.items.length > 0) {
@@ -672,19 +812,25 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
       && seq === this._addressRequestSeq && isCurrentSession(session)
     this._addressNeedsReload = false
     this.invalidateQuote()
-    this.setData({ addressLoading: true })
+    this._addressBookEmpty = false
+    this.setData({ addressLoading: true, hasExistingOrderAddresses: false })
     try {
       const res = await getAddresses()
       if (!current()) return
       if (!res || (res.code !== undefined && ![0, 200].includes(res.code)) || !Array.isArray(res.data)) throw new Error('收货地址未核实')
       const list = res.data
+      this._addressBookEmpty = list.length === 0
       const hasPreferred = preferId !== null && preferId !== undefined && preferId !== ''
       const addr = hasPreferred ? list.find(a => String(a.id) === String(preferId)) || null
-        : list.find(a => a.isDefault) || list[0] || null
+        : this._templateCheckout ? null : list.find(a => a.isDefault) || list[0] || null
       // 2026-10-11：地址后到曾只 setData，留下无地址报价；地址响应也须防旧请求覆盖新选择。
       this.invalidateQuote()
-      this.setData({ address: addr, addressText: addr ? formatAddress(addr) : '', addressLoadError: '', addressLoading: false })
-      deliveryAddressStorage.remember(addr, session)
+      const addressChoiceHint = this._templateCheckout && !addr
+        ? hasPreferred ? '清单中的地址已移除，请选择配送地址' : '请选择这次送水的地址'
+        : this._checkoutOnlyAddressId && hasPreferred && !addr ? '新地址未能核实，请重新选择' : ''
+      this.setData({ address: addr, addressText: addr ? formatAddress(addr) : '', addressChoiceHint, addressLoadError: '', addressLoading: false,
+        hasExistingOrderAddresses: this.isCurrentAddressCheckout() && list.some(row => row && /^[1-9]\d*$/.test(String(row.id))) })
+      if (!this._checkoutOnlyAddressId || Number(preferId) !== this._checkoutOnlyAddressId) deliveryAddressStorage.remember(addr, session)
       if ((this.data.products || []).length) await this.refreshQuote()
     } catch (error) {
       if (!current()) return
@@ -750,14 +896,10 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
     let qty = products[index].quantity || 1
     if (type === 'add') qty++
     else if (type === 'minus' && qty > 1) qty--
-    products[index].quantity = qty
-    products[index].quantityDraft = String(qty)
-    products[index].quantityError = ''
-    products[index].subtotal = (parseFloat(products[index].price) || 0) * qty
-    products[index].subtotalText = products[index].subtotal.toFixed(2)
+    products[index] = { ...products[index], quantity: qty, quantityDraft: String(qty), quantityError: '' }
 
     const items = products.map(p => ({ productId: p.id, quantity: p.quantity || 1 }))
-    this.setData({ products, items })
+    this.setData({ products: retailLines(products), items })
     this.syncBarrelSummary()
     this.scheduleQuote()
   },
@@ -776,10 +918,8 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
       return
     }
     products[index].quantity = qty
-    products[index].subtotal = (parseFloat(products[index].price) || 0) * qty
-    products[index].subtotalText = products[index].subtotal.toFixed(2)
     const items = products.map(p => ({ productId: p.id, quantity: p.quantity || 1 }))
-    this.setData({ products, items }); this.syncBarrelSummary(); this.scheduleQuote()
+    this.setData({ products: retailLines(products), items }); this.syncBarrelSummary(); this.scheduleQuote()
   },
 
   orderLineEditingLocked() {
@@ -792,7 +932,7 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
   applyCheckoutProducts(products, removedProducts) {
     const items = products.map(p => ({ productId: p.id, quantity: p.quantity || 1 }))
     this.cancelScheduledQuote()
-    this.setData({ products, items, removedProducts })
+    this.setData({ products: retailLines(products), items, removedProducts })
     this.syncBarrelSummary()
     if (products.length) {
       this.scheduleQuote()
@@ -850,9 +990,37 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
   },
 
   onAddressTap() {
+    if (this._quoteHidden || this._quoteDestroyed || this._addressNavInFlight) return
+    this._addressNavInFlight = true
     // 地址选择页现在也允许编辑和删除；返回时重新读取，避免沿用已变化的收货地址。
     this._addressNeedsReload = true
-    wx.navigateTo({ url: '/pages/address/list?from=order' })
+    const openPicker = () => wx.navigateTo({ url: '/pages/address/list?from=order',
+      fail: () => { this._addressNavInFlight = false } })
+    if (this._shopCheckoutSession && isCurrentSession(this._shopCheckoutSession)
+      && this._addressBookEmpty && !this.data.address && !this.data.addressLoadError && !this.data.addressLoading
+      && !this.data.checkoutOriginError && !this.data.submitting
+      && firstAddress.open(this, 'shop', this.data.stationId, this.data.items, openPicker)) return
+    openPicker()
+  },
+
+  isCurrentAddressCheckout() {
+    const stationId = Number(this.data.stationId)
+    return !!this._checkoutAddressSession && isCurrentSession(this._checkoutAddressSession)
+      && !this._templateCheckout && !this._ticketRedemption
+      && Number.isSafeInteger(stationId) && stationId > 0 && Number(stationStorage.getId()) === stationId
+  },
+
+  onAddAddressForOrder() {
+    if (this._quoteHidden || this._quoteDestroyed || this._addressNavInFlight || !this.data.hasExistingOrderAddresses || !this.isCurrentAddressCheckout()
+      || this.data.addressLoading || this.data.addressLoadError || this.data.checkoutOriginError
+      || this.data.productsLoading || this.data.productsError || !(this.data.products || []).length
+      || this.data.pendingOrderId || this.data.submitting || this.data.submitState === 'unknown') return
+    this._addressNeedsReload = true
+    this._addressNavInFlight = true
+    if (!firstAddress.open(this, 'shop', this.data.stationId, this.data.items, () => {
+      this._addressNavInFlight = false
+      wx.showToast({ title: '地址页未能打开，请重试', icon: 'none' })
+    })) this._addressNavInFlight = false
   },
 
   getTotalEstimate() {
@@ -899,7 +1067,8 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
       extraDepositAmountText: '', floorFeeText: '', deliveryFeeText: '', feeTotalText: '',
       ticketPay: null, ticketCoverText: '', ticketShortfallHint: '', ticketCanBuy: false, ticketAltMethod: null,
       assetNotice: { stationName: this.data.stationName || '', depositAmount: '—', buckets: 0, totalAmountText: '—' },
-      showUnifiedConfirm: false, showDetailPopup: false }, () => this._syncQuoteBlockNotice())
+      showUnifiedConfirm: false, unifiedConfirmType: '', shortageItems: [], shortageText: '',
+      showDetailPopup: false }, () => this._syncQuoteBlockNotice())
     return seq
   },
 
@@ -997,8 +1166,6 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
         const floorFee = amountKnown(d.floorFee) ? Number(d.floorFee) : 0
         const feeWarnings = Array.isArray(d.warnings) ? d.warnings : []
         // blocked 是"起送量/配送范围配成了不接单"的硬拦结论 —— 与下单侧的拒绝判据同源
-        const blocked = d.blocked === true
-        const blockReason = d.blockReason || ''
         // 企业身份提示（v50）：服务端开关关着 / 没到阈值 / 已是企业身份时都是空串
         const enterpriseHint = d.enterpriseHint || ''
 
@@ -1024,8 +1191,11 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
         // [2026-09-19] selectedMethod 的初值来自"上次用过的支付方式"（本地偏好），
         // 所以这一句同时也是**记住的方式在本站不可用时的回退点**。
         const selectedStillOk = payMethods.some(m => m.id === selectedMethod && m.enabled)
+        const redemptionUnavailable = !!this._ticketRedemption && selectedMethod === 3 && !selectedStillOk
+        const blocked = d.blocked === true || redemptionUnavailable
+        const blockReason = d.blockReason || (redemptionUnavailable ? '本次暂不能用票，请重新核对或选择其他付款方式。' : '')
         const defaultMethod = payMethods.find(m => m.id === d.defaultMethod && m.enabled)
-        const nextMethod = selectedStillOk ? selectedMethod : (defaultMethod || payMethods.find(m => m.enabled)).id
+        const nextMethod = selectedStillOk || redemptionUnavailable ? selectedMethod : (defaultMethod || payMethods.find(m => m.enabled)).id
 
         const barrelPurchases = d.barrelPurchases === undefined && d.independentRights !== true ? [] : d.barrelPurchases
         if (!Number.isFinite(Number(d.extraDeposit || 0)) || !Array.isArray(barrelPurchases) || barrelPurchases.some(l => !l || !Number.isInteger(l.productId)
@@ -1223,7 +1393,9 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
    * 补票也没用，把人引去买票是错的。购票页是全仓唯一的自助购票入口。
    */
   onGoBuyTicket() {
-    wx.navigateTo({ url: '/pages/ticket/index' })
+    const stationId = Number(this.data.stationId)
+    if (!Number.isSafeInteger(stationId) || stationId <= 0 || this._quoteHidden || this._quoteDestroyed) return
+    wx.navigateTo({ url: '/pages/ticket/index?stationId=' + stationId + '&purchase=1' })
   },
 
   /**
@@ -1365,7 +1537,7 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
           success: (r) => {
             // 只有"余额不够"才把人引去买票；"商品根本不能用票"时补票没用（后端 hint 已写明）
             if (canBuyTicket && r.confirm) {
-              wx.navigateTo({ url: '/pages/ticket/index' })
+              this.onGoBuyTicket()
             }
           }
         })
@@ -1703,7 +1875,9 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
       const data = (orderRes && orderRes.data) || null
       if (data && data.needConfirm === true && requestRecord.phase !== 'known') {
         orderIntent.settleRequest(requestRecord, 'prepared')
-        if (current()) this._showShortageConfirm(data.shortages)
+        if (current() && !this._quoteHidden && fingerprint === orderIntent.fingerprint(this._currentIntent())) {
+          this._showShortageConfirm(data.shortages)
+        }
         return
       }
       const orderId = requestRecord.phase === 'known' ? requestRecord.orderId : pickOrderId(data)
@@ -1774,19 +1948,21 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
   /** 缺货确认弹窗（契约 A1）：说清"哪些商品、要多少、现在有多少、等货的含义"。
       [2026-10-06] 已合并到综合确认弹窗，不再单独弹出。 */
   _showShortageConfirm(shortages) {
-    const list = Array.isArray(shortages) ? shortages : []
-    const lines = list.map(s => {
-      const name = s.productName || '商品'
-      const need = s.requested == null ? '' : `要 ${s.requested} 桶`
-      const stock = s.stock == null ? '当前缺货' : `现有 ${s.stock} 桶`
-      return `${name}：${need}${need && stock ? '，' : ''}${stock}`
+    const products = new Map((this.data.products || []).map(product => [String(product.id), product]))
+    const list = (Array.isArray(shortages) ? shortages : []).map(shortage => {
+      const product = products.get(String(shortage.productId))
+      const unit = product && product.quantityUnit ? product.quantityUnit : itemUnit(product)
+      const name = shortage.productName || '商品'
+      const need = shortage.requested == null ? '' : `要 ${shortage.requested} ${unit}`
+      const stock = shortage.stock == null ? '当前缺货' : `现有 ${shortage.stock} ${unit}`
+      return { ...shortage, description: `${name}：${need}${need && stock ? '，' : ''}${stock}` }
     })
     // 改为触发综合确认弹窗
     this.setData({
       showUnifiedConfirm: true,
       unifiedConfirmType: 'shortage',
       shortageItems: list,
-      shortageText: lines.join('\n') || '部分商品当前库存不足',
+      shortageText: list.map(item => item.description).join('\n') || '部分商品当前库存不足',
       submitting: false,
       submitState: 'idle'
     })
@@ -1797,7 +1973,7 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
       [2026-10-06] 保留方法备用，实际由综合确认弹窗的 onUnifiedConfirmCancel 处理。 */
   onShortageBack() {
     this._unifiedConfirmation = null
-    this.setData({ showShortageConfirm: false, showUnifiedConfirm: false })
+    this.setData({ showShortageConfirm: false, showUnifiedConfirm: false, unifiedConfirmType: '', shortageItems: [], shortageText: '' })
     wx.showToast({ title: '已返回，可调整数量或换个商品', icon: 'none' })
   },
 
@@ -2006,7 +2182,7 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
   // ===== [2026-10-06] 综合确认弹窗 =====
   onUnifiedConfirmCancel() {
     this._unifiedConfirmation = null
-    this.setData({ showUnifiedConfirm: false })
+    this.setData({ showUnifiedConfirm: false, unifiedConfirmType: '', shortageItems: [], shortageText: '' })
     wx.showToast({ title: '没有提交订单，可以继续修改', icon: 'none' })
   },
 
@@ -2195,5 +2371,8 @@ this.setData({ products, stationName: effectiveStationName, stationNameStationId
     const { id, url } = e.currentTarget.dataset
     this.setData({ products: this.data.products.map(p => String(p.id) === String(id) && p.imageUrl === url ? { ...p, imageUrl: '' } : p) })
   },
-  onRetryProducts() { if (!this.data.submitting) return this.loadItemsProducts() }
+  onRetryProducts() {
+    if (this.data.submitting) return
+    return this._templateCheckout && !this._templateReady ? this.loadCheckoutTemplate() : this.loadItemsProducts()
+  }
 })

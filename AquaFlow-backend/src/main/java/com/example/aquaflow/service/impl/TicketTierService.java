@@ -1,5 +1,6 @@
 package com.example.aquaflow.service.impl;
 
+import com.example.aquaflow.service.TicketLotService;
 import com.example.aquaflow.constant.PayMethod;
 import com.example.aquaflow.entity.Inventory;
 import com.example.aquaflow.entity.Product;
@@ -64,6 +65,14 @@ public class TicketTierService {
 
     @Autowired
     private ProductMapper productMapper;
+    @Autowired
+    private TicketLotService ticketLots;
+
+    /** Existing lots remain redeemable even when their former selling tier is closed. */
+    public boolean hasLegacyTickets(Long customer, Long station, Product product) {
+        return product != null && customer != null
+                && ticketLots.availableQuantity(customer, station, product.getId()) > 0;
+    }
 
     /** 本站是否配了**上架**的统一折扣档 —— "统一折扣是否生效"的唯一判据（不另设开关列）。 */
     public boolean unifiedConfigured(Long stationId) {
@@ -102,7 +111,8 @@ public class TicketTierService {
         }
         Product product = productMapper.getById(productId);
         Inventory inv = inventoryMapper.getByStationAndProduct(stationId, productId);
-        if (product == null || inv == null || !Integer.valueOf(1).equals(inv.getEnabled())) {
+        if (!BarrelScope.isBarrel(product) || !product.visibleToStation(stationId) || !Integer.valueOf(1).equals(product.getStatus())
+                || inv == null || !Integer.valueOf(1).equals(inv.getEnabled())) {
             return out;
         }
 

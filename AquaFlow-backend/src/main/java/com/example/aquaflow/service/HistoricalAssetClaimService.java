@@ -30,6 +30,7 @@ public class HistoricalAssetClaimService {
     private final HistoricalAssetClaimMapper claims;
     private final CustomerStationConfigMapper bindings;
     private final StationMapper stations;
+    private final CustomerMapper customers;
     private final ProductMapper products;
     private final InventoryMapper inventories;
     private final BarrelLedgerService barrels;
@@ -40,9 +41,9 @@ public class HistoricalAssetClaimService {
     private final PlatformTransactionManager transactions;
 
     public HistoricalAssetClaimService(HistoricalAssetClaimMapper claims,CustomerStationConfigMapper bindings,
-        StationMapper stations,ProductMapper products,InventoryMapper inventories,BarrelLedgerService barrels,
+        StationMapper stations,CustomerMapper customers,ProductMapper products,InventoryMapper inventories,BarrelLedgerService barrels,
         StationAdjustmentService adjustments,Validator validator,ProductImageResolver images,PlatformTransactionManager transactions) {
-        this.claims=claims;this.bindings=bindings;this.stations=stations;this.products=products;
+        this.claims=claims;this.bindings=bindings;this.stations=stations;this.customers=customers;this.products=products;
         this.inventories=inventories;this.barrels=barrels;this.adjustments=adjustments;this.validator=validator;this.images=images;this.transactions=transactions;
     }
 
@@ -83,11 +84,33 @@ public class HistoricalAssetClaimService {
         return claims.catalog(station).stream().map(p -> new HistoricalAssetClaimDTO.ProductOption(
             p.id(),p.name(),p.spec(),p.category(),null,images.resolve(p.imageObjectName()))).toList();
     }
-    public List<HistoricalAssetClaim> pending() { return claims.pending(managerStation()); }
+    public List<HistoricalAssetClaim> pending() {
+        Long station = managerStation();
+        var rows = claims.pending(station);
+        attachManagerNames(rows, station);
+        return rows;
+    }
+
+    public int pendingCount() { return claims.countPending(managerStation()); }
+
     public HistoricalAssetClaim managerDetail(Long id) {
         Long station=managerStation();var claim=claims.get(id);
         if(claim==null||!station.equals(claim.getStationId())) throw new BusinessException("申请不存在或无权访问");
+        attachManagerNames(List.of(claim), station);
         return claim;
+    }
+
+    private void attachManagerNames(List<HistoricalAssetClaim> rows, Long stationId) {
+        if (rows.isEmpty()) return;
+        var station = stations.getById(stationId);
+        var names = new HashMap<Long, String>();
+        for (var row : customers.namesOfStationCustomers(rows.stream().map(HistoricalAssetClaim::getCustomerId).distinct().toList(), stationId)) {
+            if (row.get("id") instanceof Number id && row.get("name") instanceof String name) names.put(id.longValue(), name);
+        }
+        for (var row : rows) {
+            row.setStationName(station == null ? null : station.getName());
+            row.setCustomerName(names.get(row.getCustomerId()));
+        }
     }
 
     public HistoricalAssetClaim review(Long id,HistoricalAssetClaimDTO.Review request) {

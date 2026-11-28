@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 .login-page {
   display: flex;
   flex-direction: column;
@@ -200,7 +201,7 @@
 
 /* Shared brand typography: the product function is a separate label. */
 .af-brand-wordmark { display:flex; flex-direction:column; align-items:center; gap:2px; }
-.af-brand-name { display:block; color:#102a43; font-size:28px; line-height:36px; font-weight:700; }
+.af-brand-name { display:block; color:#102a43; font-size:28px; line-height:36px; font-weight:600; }
 .af-brand-english { display:block; color:#1264d6; font-size:16px; line-height:22px; font-weight:600; }
 .af-brand-function { display:block; color:#637083; font-size:14px; line-height:22px; margin-top:8px; }
 
@@ -223,4 +224,106 @@
 .lv2-login .agreement-text { color:var(--text-secondary); line-height:1.7; }
 .lv2-login .test-login-input { min-height:44px; min-height:max(44px,var(--control-h)); }
 .lv2-login .af-brand-name { color:var(--text-primary); }
-.lv2-login .af-brand-english { color:var(--primary-color); }
+.lv2-login .af-brand-english { color:var(--spring-link); }
+
+/* The photo occupies its own half so the brand and consent stay legible. */
+.lv2-login.spring-ui { background:var(--spring-canvas); padding:24px 16px calc(32px + env(safe-area-inset-bottom)); }
+.lv2-login .logo-area { position:relative; box-sizing:border-box; overflow:hidden; align-items:flex-start; justify-content:center; min-height:170px; margin:0 0 20px; padding:18px; border:1px solid var(--spring-line); border-radius:8px; background:var(--spring-card); }
+.login-spring-photo { position:absolute; inset:0 0 0 auto; height:100%; width:49%; }
+.lv2-login .lv2-login-mark,.lv2-login .af-brand-wordmark,.lv2-login .af-brand-function { position:relative; z-index:1; }
+.lv2-login .af-brand-function { color:var(--spring-muted); font-size:15px; font-weight:500; letter-spacing:.15em; }
+.lv2-login .btn-area { background:var(--spring-card); border:1px solid var(--spring-line); border-radius:4px; }
+.lv2-login .tips { padding:0 4px; }
+@media(max-width:340px) { .lv2-login .logo-area { padding:12px; } }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui.lv2-login {
+  padding: 0 18px calc(28px + env(safe-area-inset-bottom));
+  background: var(--spring-card);
+}
+.approved-ui.lv2-login .logo-area {
+  min-height: 0;
+  align-items: center;
+  margin: 0;
+  padding: 36px 0 0;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+  text-align: center;
+}
+.staff-login-title {
+  color: var(--spring-ink);
+  font-size: 38px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+.approved-ui.lv2-login .staff-login-title .af-brand-function {
+  display: inline;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: 0;
+}
+.approved-ui.lv2-login .logo-area .tip-text {
+  margin: 12px 0 0;
+  color: var(--spring-muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.staff-login-art {
+  display: flex;
+  width: calc(100% + 36px);
+  height: 26vh;
+  min-height: 138px;
+  max-height: 206px;
+  margin: 13px -18px 0;
+  padding: 6px 20px 0;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  background:
+    linear-gradient(0deg, var(--spring-card), transparent 37%),
+    radial-gradient(ellipse 68% 74% at 95% 95%, var(--spring-soft) 70%, transparent 71%),
+    radial-gradient(ellipse 58% 54% at 5% 89%, var(--spring-soft) 69%, transparent 70%);
+}
+.staff-login-team { display: block; width: 100%; max-width: 345px; height: 100%; }
+.approved-ui.lv2-login .btn-area {
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.approved-ui.lv2-login .btn-area > button.af-action {
+  gap: 9px;
+  min-height: 49px;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.approved-ui.lv2-login .btn-area > button.af-action--quiet { margin-top: 12px; }
+.approved-ui.lv2-login .btn-area > button.af-action--quiet:not([disabled]) {
+  color: var(--spring-link);
+  background: var(--spring-soft);
+}
+.approved-ui.lv2-login .agreement {
+  justify-content: center;
+  margin: 24px 0 0;
+  gap: 0 12px;
+  text-align: center;
+}
+.approved-ui.lv2-login .agreement > .agreement-text { flex: 0 0 100%; }
+.approved-ui.lv2-login .agreement .af-action__face {
+  color: var(--spring-link);
+  font-size: 14px;
+  font-weight: 500;
+}
+@media (max-height: 640px) {
+  .approved-ui.lv2-login .logo-area { padding-top: 22px; }
+  .approved-ui.lv2-login .agreement { margin-top: 14px; }
+}
+@media (max-width: 340px) {
+  .staff-login-title { font-size: 31px; }
+  .approved-ui.lv2-login .logo-area .tip-text { font-size: 14px; }
+}

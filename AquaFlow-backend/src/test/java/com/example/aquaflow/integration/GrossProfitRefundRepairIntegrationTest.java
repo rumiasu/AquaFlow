@@ -63,12 +63,57 @@ class GrossProfitRefundRepairIntegrationTest extends AbstractIntegrationTest {
         Api purchased=post("/api/tickets/purchase",cus,"{\"stationId\":"+station+",\"productId\":"+product+",\"quantity\":3,\"paymentMethod\":2,\"idempotencyKey\":\"old-ticket-batch\"}");
         assertEquals(0,purchased.code(),purchased.toString());payment=purchased.data().path("paymentId").asLong();
         assertEquals(0,put("/api/payments/"+payment+"/confirm",mgr,null).code());
-        jdbc.update("update payment_record set update_time=? where id=?",oldDay.atTime(12,0),payment);
+        jdbc.update("update payment_record set create_time=?,update_time=? where id=?",oldDay.atTime(11,0),oldDay.atTime(12,0),payment);
+        jdbc.update("update ticket_lot set create_time=? where payment_record_id=?",oldDay.atTime(12,0),payment);
         money("24.00",report(oldDay),"ticketRevenue");
         assertEquals(0,post("/api/tickets/consume",mgr,"{\"customerId\":"+customer+",\"productId\":"+product+",\"quantity\":1,\"idempotencyKey\":\"used-one\"}").code());
         Api returned=put("/api/payments/"+payment+"/refund",mgr,"{\"scope\":\"WATER\",\"expectedTicketQty\":2,\"expectedTicketAmount\":16,\"idempotencyKey\":\"profit-exit\",\"note\":\"实际退剩余两张\"}");
         assertEquals(0,returned.code(),returned.toString());money("8.00",report(oldDay),"ticketRevenue");
         assertEquals(0,intOf("select sum(remain_qty) from ticket_lot where customer_id=?",customer));
         assertEquals(0,new BigDecimal("16.00").compareTo(decimalOf("select amount from ticket_exit_refund where original_payment_id=?",payment)));
+    }
+
+    @Test void finalTicketExitDoesNotMoveTheOriginalSaleToTheRefundDate() {
+        seed();
+        createBarrelLot("TICKET-RIGHT",customer,station,product,"30.00",1,1);
+        createBarrelAsset(customer,station,product,1,"30.00");
+        Api purchase=post("/api/tickets/purchase",cus,"{\"stationId\":"+station+",\"productId\":"+product
+                +",\"quantity\":3,\"paymentMethod\":2,\"idempotencyKey\":\"final-ticket-batch\"}");
+        assertEquals(0,purchase.code(),purchase.toString());
+        payment=purchase.data().path("paymentId").asLong();
+        assertEquals(0,put("/api/payments/"+payment+"/confirm",mgr,null).code());
+        jdbc.update("update payment_record set create_time=?,update_time=? where id=?",oldDay.atTime(11,0),oldDay.atTime(12,0),payment);
+        jdbc.update("update ticket_lot set create_time=? where payment_record_id=?",oldDay.atTime(12,0),payment);
+        money("24.00",report(oldDay),"ticketRevenue");
+
+        Api returned=put("/api/payments/"+payment+"/refund",mgr,
+                "{\"scope\":\"WATER\",\"expectedTicketQty\":3,\"expectedTicketAmount\":24,"
+                +"\"idempotencyKey\":\"profit-final-exit\",\"note\":\"实际退回原批水票\"}");
+        assertEquals(0,returned.code(),returned.toString());
+        assertEquals(3,intOf("select status from payment_record where id=?",payment));
+        LocalDate refundDay=jdbc.queryForObject("select current_date()",LocalDate.class);
+        JsonNode original=report(oldDay), refundDate=report(refundDay);
+        money("0.00",original,"ticketRevenue");
+        assertFalse(original.path("profitComparable").asBoolean(),"原收款期仍有购票事实 "+original);
+        assertTrue(refundDate.path("profitComparable").asBoolean(),"退票期不能把原款当成本期购票 "+refundDate);
+        assertTrue(refundDate.path("items").isEmpty(),refundDate.toString());
+    }
+
+    @Test void legacyRefundWithNoOriginalPostingEvidenceOnlyFlagsOverlappingPeriods() {
+        seed();
+        payment=createPaymentRecord(null,customer,station,"24.00",2,3);
+        LocalDate latest=oldDay.plusDays(2);
+        jdbc.update("update payment_record set ticket_water_type_id=?,ticket_qty=3,create_time=?,update_time=? where id=?",
+                product,oldDay.atTime(11,0),latest.atTime(12,0),payment);
+        JsonNode uncertain=report(oldDay.plusDays(1));
+        assertTrue(uncertain.path("ticketReceiptDateUnknown").asBoolean(),uncertain.toString());
+        assertFalse(uncertain.path("profitComparable").asBoolean(),uncertain.toString());
+        assertTrue(uncertain.path("netProfit").isNull(),uncertain.toString());
+        assertTrue(uncertain.path("items").isEmpty(),uncertain.toString());
+        for (LocalDate unaffected : new LocalDate[]{oldDay.minusDays(1),latest.plusDays(1)}) {
+            JsonNode exact=report(unaffected);
+            assertFalse(exact.path("ticketReceiptDateUnknown").asBoolean(),exact.toString());
+            assertTrue(exact.path("profitComparable").asBoolean(),exact.toString());
+        }
     }
 }

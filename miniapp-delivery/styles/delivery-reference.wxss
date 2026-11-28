@@ -1,0 +1,38 @@
+/* Palette and UI hierarchy from delivery-ui-compare.html; opt in per staff page. */
+.delivery-ref.spring-ui {
+  --ref-canvas:#f4f6f8; --ref-card:#fff; --ref-subtle:#f6f7f9;
+  --ref-ink:#17232f; --ref-muted:#556474; --ref-light:#8391a0;
+  --ref-line:rgba(23,35,47,.085); --ref-border:rgba(23,35,47,.15);
+  --ref-shadow:0 1px 4px rgba(15,30,50,.045),0 1px 2px rgba(15,30,50,.02);
+  --ref-action:#0b5cd5; --ref-on-action:#fff;
+  --ref-action-soft:#edf4ff; --ref-action-border:rgba(11,92,213,.24);
+  --ref-action-shadow:0 2px 6px rgba(11,92,213,.22);
+  --ref-ok:#158048; --ref-ok-soft:#e7f6ee;
+  --ref-warn:#b45309; --ref-warn-soft:#fef3e7; --ref-warn-border:rgba(180,83,9,.22);
+  --ref-bad:#c0392b; --ref-bad-soft:#fdeeee; --ref-bad-border:rgba(192,57,43,.22);
+  --ref-promo:#6342a0; --ref-promo-soft:#f5f1fc; --ref-promo-border:rgba(99,66,160,.22);
+  --spring-canvas:var(--ref-canvas); --spring-card:var(--ref-card); --spring-soft:var(--ref-subtle);
+  --spring-ink:var(--ref-ink); --spring-muted:var(--ref-muted); --spring-line:var(--ref-line);
+  --spring-action:var(--ref-action); --spring-link:var(--ref-action); --spring-jade:var(--ref-action);
+  --spring-warn:var(--ref-warn); --spring-warn-bg:var(--ref-warn-soft);
+  --spring-danger:var(--ref-bad); --spring-danger-bg:var(--ref-bad-soft);
+  background:var(--ref-canvas); color:var(--ref-ink);
+}
+.delivery-ref.spring-ui.spring-night {
+  --ref-canvas:#0f151f; --ref-card:#17202e; --ref-subtle:#1e2a3b;
+  --ref-ink:#edf2f7; --ref-muted:#a2b2c4; --ref-light:#718399;
+  --ref-line:rgba(237,242,247,.09); --ref-border:rgba(237,242,247,.16);
+  --ref-shadow:0 2px 10px rgba(0,0,0,.28);
+  --ref-action:#4b92ff; --ref-on-action:#0b1420;
+  --ref-action-soft:rgba(75,146,255,.16); --ref-action-border:rgba(75,146,255,.34);
+  --ref-action-shadow:0 2px 8px rgba(0,0,0,.35);
+  --ref-ok:#4dd096; --ref-ok-soft:rgba(77,208,150,.14);
+  --ref-warn:#f2a95c; --ref-warn-soft:rgba(242,169,92,.15); --ref-warn-border:rgba(242,169,92,.3);
+  --ref-bad:#f0827f; --ref-bad-soft:rgba(240,130,127,.15); --ref-bad-border:rgba(240,130,127,.3);
+  --ref-promo:#c5a8f7; --ref-promo-soft:rgba(197,168,247,.14); --ref-promo-border:rgba(197,168,247,.28);
+}
+.delivery-ref .ref-sheet-handle {width:36px;height:4px;flex:none;border-radius:999px;background:var(--ref-border);margin:0 auto 12px}
+.delivery-ref.spring-ui .navbar {background:var(--ref-card);border-bottom:1px solid var(--ref-line)}
+.delivery-ref.spring-ui .navbar-title {color:var(--ref-ink);font-size:15.5px;font-weight:600}
+.delivery-ref.spring-ui .status-chip:not(.status-chip-warn):not(.status-chip-unloaded) {background:var(--ref-subtle);border:1px solid var(--ref-line);color:var(--ref-ink)}
+.delivery-ref.spring-ui .status-chip:not(.status-chip-warn):not(.status-chip-unloaded) .status-dot {width:7px;height:7px;background:var(--ref-ok);box-shadow:0 0 0 3px var(--ref-ok-soft)}

@@ -1,0 +1,9 @@
+<view class="pearls pearls-{{mode}} {{appearance === 'dark' ? 'pearls-night' : 'pearls-day'}}" aria-hidden="true">
+  <image wx:if="{{mode === 'wait'}}" class="pearls-photo" src="{{appearance === 'light' ? '/assets/spring/day-pearls.webp' : '/assets/spring/pearl-depths.webp'}}" mode="aspectFill" />
+  <block wx:if="{{active && inView && motion !== 'still'}}">
+    <block wx:if="{{mode === 'node'}}"><view class="pearl-pulse"></view><view class="pearl-glow" wx:if="{{motion === 'rich'}}"></view></block>
+    <block wx:else>
+      <block wx:for="{{bubbles}}" wx:key="*this"><view wx:if="{{item <= 2 || motion === 'rich'}}" class="pearl-bubble pearl-bubble-{{item}}"></view></block>
+    </block>
+  </block>
+</view>

@@ -3,7 +3,10 @@ const { updateProfile, getMe } = require('../../api/auth')
 const { STORAGE_KEYS } = require('../../utils/storage-keys')
 const { captureSession, currentSession } = require('../../utils/request')
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
+  onHide() { appearance.hide(this) },
   data: {
     nickname: '',
     phone: '',
@@ -22,9 +25,10 @@ Page({
   },
 
   onShow() {
+    appearance.show(this)
     if (this._session && !currentSession(this._session)) { this._unloaded = false; this.onLoad(); this.updateLeaveAlert() }
   },
-  onUnload() { this._unloaded = true; if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload() },
+  onUnload() { appearance.hide(this); this._unloaded = true; if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload() },
   updateLeaveAlert() {
     if (!this._saved) return
     const dirty = this.data.nickname !== this._saved.nickname || this.data.phone !== this._saved.phone

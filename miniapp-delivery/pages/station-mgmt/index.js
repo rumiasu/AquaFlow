@@ -15,21 +15,29 @@ const TAB_BAR_PAGES = ['/pages/coordination/index', '/pages/home/index', '/pages
 const { get } = require('../../utils/request')
 const { API } = require('../../config/api')
 const navigation = require('../../utils/navigation')
+const {getCatalog}=require('../../api/station-mgmt')
+
+const appearance = require('../../utils/spring-appearance')
 
 Page({
   data: {
     v2SceneFailed: false,
     expandedGroups: {aftercare:false,assets:false,settings:false,reports:false},
-    // [2026-10-06] 关键入口待办角标：应收账款 / 业务待办与退出 / 退桶审批 / 退款争议
+    // 关键入口的待办数量，null 表示尚未核对。
     receivablesBadgeCount: null,
     businessWaitingBadgeCount: null,
     barrelReturnBadgeCount: null,
+    returnHandoverBadgeCount: null,
+    returnStagesAvailable: false,
+    assetClaimBadgeCount: null,
     refundDisputeBadgeCount: null,
+    stockAlerts: [], stockAlertCount: null, stockOutCount: null,
     badgeLoading: false,
     badgeError: ''
   },
 
   onShow() {
+    appearance.show(this)
     this._managerHidden=false
     navigation.show(this)
     const app = getApp()
@@ -38,12 +46,29 @@ Page({
       return
     }
     this.loadBadgeCounts()
+    this.loadStockAlerts()
   },
 
-  onHide() { this._managerHidden=true; this._badgeSeq=(this._badgeSeq||0)+1; navigation.hide(this) },
+  async loadStockAlerts(){
+    const app=getApp(), identity=()=>{const u=app.globalData.userInfo||{};return JSON.stringify([app._loginGeneration||0,u.staffId,u.stationId,u.role])}, owner=identity(), seq=this._stockAlertSeq=(this._stockAlertSeq||0)+1
+    const current=()=>seq===this._stockAlertSeq&&!this._managerHidden&&owner===identity()&&app.isStationManager()&&app.canAccessStationBusiness()
+    this.setData({stockAlerts:[],stockAlertCount:null,stockOutCount:null})
+    try {const res=await getCatalog();if(!current()||!res||res.code!==0||!Array.isArray(res.data))return
+      const rows=res.data.filter(r=>r.selected&&r.status!==0&&r.status!==2&&r.enabled===1&&r.quantity!==null&&r.quantity!==''&&Number.isInteger(Number(r.quantity))&&Number(r.quantity)>=0&&Number(r.quantity)<20).sort((a,b)=>a.quantity-b.quantity)
+      this.setData({stockAlerts:rows.slice(0,3).map(r=>({id:r.id,name:r.name,qty:r.quantity})),stockAlertCount:rows.filter(r=>Number(r.quantity)>0).length,stockOutCount:rows.filter(r=>Number(r.quantity)===0).length})
+    }catch(_){ /* Existing task dashboard still works; do not report fake zero. */ }
+  },
+  onOpenStockAlert(e){
+    const row=this.data.stockAlerts.find(r=>Number(r.id)===Number(e.currentTarget.dataset.id)),app=getApp(),stationId=Number((app.globalData.userInfo||{}).stationId)
+    if(!row||!stationId||!app.isStationManager()||!app.canAccessStationBusiness())return
+    wx.navigateTo({url:'/pages/station-mgmt/products/index?stockProductId='+encodeURIComponent(row.id)+'&stationId='+stationId})
+  },
+  onHide() { appearance.hide(this); this._managerHidden=true; this._badgeSeq=(this._badgeSeq||0)+1; navigation.hide(this) },
   onUnload() {
+    appearance.hide(this)
     navigation.dispose(this)
     this._badgeSeq = (this._badgeSeq || 0) + 1
+    this._stockAlertSeq=(this._stockAlertSeq||0)+1
   },
 
   /**
@@ -59,7 +84,8 @@ Page({
     const current=()=>seq===this._badgeSeq && getApp()===app && owner===identity() && !this._managerHidden && app.canAccessStationBusiness() && app.isStationManager()
     if(!current())return
     this.setData({ badgeLoading: true, badgeError: '', receivablesBadgeCount: null,
-      businessWaitingBadgeCount: null, barrelReturnBadgeCount: null, refundDisputeBadgeCount: null })
+      businessWaitingBadgeCount: null, barrelReturnBadgeCount: null, returnHandoverBadgeCount: null, returnStagesAvailable: false,
+      assetClaimBadgeCount: null, refundDisputeBadgeCount: null })
     try {
       // 2026-10-06：收款流水、退款对象和 INFO 留痕曾被误作三类待办；只认分类汇总。
       const res = await get(API.MANAGER_PENDING_SUMMARY)
@@ -71,11 +97,16 @@ Page({
         return rows.length === 1 && rows[0].available === true ? validCount(rows[0].count) : null
       }
       const receivables = countOf('overdueReceivable'), returns = countOf('barrelReturn'), disputes = countOf('refundDispute')
+      const claims = countOf('assetClaim')
+      const handover = countOf('returnHandover')
+      const returnStagesAvailable = items.some(it => it.key === 'returnHandover')
       const business = validCount(data.businessWaitingTotal)
       this.setData({
         receivablesBadgeCount: receivables, businessWaitingBadgeCount: business,
-        barrelReturnBadgeCount: returns, refundDisputeBadgeCount: disputes,
-        badgeError: [receivables, business, returns, disputes].includes(null) ? '部分待办数量未核对，点击重试' : ''
+        barrelReturnBadgeCount: returns, returnHandoverBadgeCount: handover, returnStagesAvailable,
+        assetClaimBadgeCount: claims, refundDisputeBadgeCount: disputes,
+        badgeError: [receivables, business, returns, claims, disputes].includes(null) || (returnStagesAvailable && handover === null)
+          ? '部分待办数量未核对，点击重试' : ''
       })
     } catch (e) {
       if (current()) this.setData({ badgeError: '待办数量未核对，点击重试' })
@@ -93,7 +124,8 @@ Page({
   onNavigate(e) {
     const app=getApp()
     if (!app.isStationManager() || !app.canAccessStationBusiness()) return
-    const url = e.currentTarget.dataset.url
+    const { url: entry, returnReview } = e.currentTarget.dataset
+    const url = returnReview ? entry + '?scope=REVIEW' : entry
     if (!url) return
     if (TAB_BAR_PAGES.indexOf(url) >= 0) {
       navigation.open(url, { owner: this })

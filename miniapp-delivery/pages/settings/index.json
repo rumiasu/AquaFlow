@@ -1,9 +1,10 @@
 {
   "navigationBarTitleText": "设置",
-  "navigationBarBackgroundColor": "#1264D6",
-  "navigationBarTextStyle": "white",
+  "navigationBarBackgroundColor": "@navCanvas",
+  "navigationBarTextStyle": "@navText",
   "backgroundColor": "#F5F6F7",
   "usingComponents": {
-    "icon": "/components/Icon/index"
+    "icon": "/components/Icon/index",
+    "spring-appearance": "/components/SpringAppearance/index"
   }
 }

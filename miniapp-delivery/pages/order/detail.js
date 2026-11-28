@@ -1,11 +1,13 @@
+const { colleaguePicker, colleagueLabels } = require('../../utils/colleague-picker')
 const { showBusinessModal } = require('../../utils/business-dialog')
 const imageDisplay = require('../../behaviors/imageDisplay')
 const { employeeCustomerNotePreview } = require('../../utils/customer-note')
+const { openDeliveryLocation, orderContactName, stockHandoff, inventoryUrl, callStockStation } = require('../../utils/delivery-navigation')
 const { moneyText, collectionPrompt, canConfirmCash } = require('../../utils/collection-confirmation')
 const writeRecovery = require('../../utils/order-write-recovery')
 const { wrapUploadRecovery } = require('../../utils/upload-recovery-page')
 // 订单详情页
-const { getOrderDetail, completeOrder, transferOrder, cancelTransferOrder, returnToStation, getStaffList, dispatchOrder, resolveOrder, requestCancel, confirmCollection } = require('../../api/delivery')
+const { getOrderDetail, completeOrder, transferOrder, cancelTransferOrder, returnToStation, getTransferCandidates, dispatchOrder, resolveOrder, requestCancel, confirmCollection } = require('../../api/delivery')
 // 配送异常上报（原因文案 + 上报实现）：与首页「配送遇到问题」共用一份，见 utils/delivery-problem.js
 const { reportDeliveryProblem } = require('../../utils/delivery-problem')
 const businessRules = require('../../api/business-rules')
@@ -133,8 +135,11 @@ function canCollect(order, user = {}) {
   return canConfirmCash(order, user)
 }
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
   ...wrapUploadRecovery({
+  ...colleaguePicker,
   behaviors: [imageDisplay],
   onDisplayImageError(e) { return imageDisplay.methods.onDisplayImageError.call(this, e) },
   data: {
@@ -179,9 +184,24 @@ Page({
     if (options.id) {
       this.setData({ orderId: options.id })
     }
+    if (/^[1-9][0-9]*$/.test(String(options.refusalExceptionId))) {
+      this.setData({ refusalExceptionId: String(options.refusalExceptionId) })
+    }
+  },
+
+  onGoInventory(e) {
+    if (!this._isCurrent(this._orderContext) || this.data.loading || this.data.detailError) return
+    const url = inventoryUrl(this.data.order, getApp().globalData.userInfo, e.currentTarget.dataset.id)
+    if (url) wx.navigateTo({ url })
+  },
+
+  onCallStockStation() {
+    const ctx = this._orderContext
+    return callStockStation(this.data.order, getApp().globalData.userInfo, get, () => this._isCurrent(ctx))
   },
 
   onShow() {
+    appearance.show(this)
     if (this._unloaded) return
     this._hidden = false
     const app = getApp()
@@ -200,6 +220,8 @@ Page({
 
   // 原生返回离页走 onUnload；进入其他页/后台走 onHide，统一关闭弹层并失效旧回调。
   onHide() {
+    this.closeColleaguePicker()
+    appearance.hide(this)
     this._hidden = true
     this._lifeVersion = (this._lifeVersion || 0) + 1
     this.setData({ showMoreActions: false, actionBusy: false, cancelTransferBusy: false, refusalBusy: false, writePending: false })
@@ -210,6 +232,7 @@ Page({
   },
 
   onUnload() {
+    appearance.hide(this)
     this.onHide()
     this._unloaded = true
   },
@@ -363,26 +386,39 @@ Page({
   onRefusalWriteOff() {
     return this._runOrderAction('onRefusalWriteOff', async ctx => {
       const independent = this.data.order.independentBusinessRules
-      const first = await this._actionDialog(ctx, {
-        title: '客户拒付', content: independent ? '登记收货后拒付的异常，再核实欠款和资产处理风险。' : '登记客户拒付异常，随后由站长确认结案。', confirmText: '记异常'
-      })
-      if (!first.confirm || !ctx.current()) return
-      this.setData({ refusalBusy: true })
-      let response
-      if (!await this._actionWrite(ctx, async () => { response = await post(MANAGER_EXCEPTIONS + '?orderId=' + ctx.id, { category: 'CUSTOMER_REFUSE', staffNote: '客户拒付' }) })) return
-      const exId = response && response.data && response.data.id
-      if (!exId) {
-        await this._actionDialog(ctx, { title: '异常单没有返回编号', content: '请到「异常订单」页确认这条异常是否记上了。', showCancel: false })
-        return
+      let exId = this.data.refusalExceptionId
+      if (exId) {
+        const response = await get(MANAGER_EXCEPTIONS + '/' + exId + '/resolution')
+        if (!ctx.current()) return
+        const original = response && response.data
+        if (!original || original.kind !== 'EXCEPTION' || String(original.caseId) !== exId
+          || String(original.orderId) !== String(ctx.id) || original.canContinueRefusal !== true) {
+          await this._actionDialog(ctx, { title: '原拒付事项已变化', content: '请返回异常详情查看最新进展。', showCancel: false })
+          return
+        }
+      } else {
+        const first = await this._actionDialog(ctx, {
+          title: '登记收货后拒付', content: '确认顾客已收货，且明确拒绝付款。', confirmText: '登记异常'
+        })
+        if (!first.confirm || !ctx.current()) return
+        this.setData({ refusalBusy: true })
+        let response
+        if (!await this._actionWrite(ctx, async () => { response = await post(MANAGER_EXCEPTIONS + '?orderId=' + ctx.id, { category: 'CUSTOMER_REFUSE', staffNote: '客户拒付' }) })) return
+        exId = response && response.data && response.data.id
+        if (!exId) {
+          await this._actionDialog(ctx, { title: '异常登记结果待核对', content: '请在「异常订单」中查看这笔记录。', showCancel: false })
+          return
+        }
+        this.setData({ refusalExceptionId: String(exId) })
       }
       const second = await this._actionDialog(ctx, {
         title: independent ? '确认拒付风险' : '核销认损',
         content: independent ? '欠款继续保留并追收；关闭线下付款，支付新单前须补款；暂停退押金，不扣押金、不撤桶权益。跨站押金冻结另由归属站核实。' : '确认后应收出账、撤销未归还桶权益并等量记欠桶。请核实本次实际损失。',
-        confirmText: '确认处理', confirmColor: '#BD3328', cancelText: '先不核销'
+        confirmText: independent ? '确认拒付' : '确认核销', confirmColor: '#BD3328', cancelText: '稍后处理'
       })
       if (!ctx.current()) return
       if (!second.confirm) {
-        wx.showToast({ title: '已记异常，未核销', icon: 'none' })
+        wx.showToast({ title: '拒付异常待核实', icon: 'none' })
         await this.loadOrderDetail(ctx.id); return
       }
       if (!await this._actionWrite(ctx, () => post(MANAGER_EXCEPTIONS + '/' + exId + '/write-off', {
@@ -449,6 +485,7 @@ Page({
       this.setData({
         order: {
           ...order,
+          contactName: orderContactName(order),
           items: withItemUnits(order.items),
           ...acts,
           canCollect: canCollect(order, getApp().globalData.userInfo),
@@ -470,6 +507,7 @@ Page({
           payChipClass: order.needCollect ? 'need' : (order.payState === 'PAID' ? 'paid' : 'plain'),
           // 备货情况（契约 C4）：出发前/上门前用一句话说清"这单备齐了没、还缺哪些商品"。
           // 与金额、状态文案一样取自后端投影（stockPrep），前端不拿 inventory.quantity 自己推算。
+          stockAction: stockHandoff(order, getApp().globalData.userInfo),
           stockPrepText: shouldShowStockPrepPrompt(order)
             ? buildStockPrepText(order.stockPrep, order.items || []) : '',
           // 楼层上报（v43）：显示成两行（配送员上报 / 地址里填的），不一致时打一个提示标。
@@ -602,23 +640,7 @@ Page({
     if (this.data.loading || this.data.detailError || !order.id || String(order.id) !== String(this.data.orderId) ||
         (this._orderContext && !this._isCurrent(this._orderContext))) return
     const context = { ...this._context(), readVersion: this._detailVersion || 0 }
-    if (!this._isCurrent(context)) return
-    const address = order.addressSnapshot
-    if (!address) { wx.showToast({ title: '本单地址未提供，请核实', icon: 'none' }); return }
-    const lat = Number(order.addressSnapshotLat), lng = Number(order.addressSnapshotLng)
-    if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
-      wx.openLocation({ latitude: lat, longitude: lng, name: address, address, scale: 18 })
-      return
-    }
-    wx.showModal({ title: '需手动选择位置', content: '本单位置未提供，请按订单地址选点：' + address,
-      confirmText: '选择位置', success: result => {
-        if (!result.confirm || !this._isCurrent(context)) return
-        wx.chooseLocation({ success: location => {
-          if (!this._isCurrent(context)) return
-          wx.openLocation({ latitude: location.latitude, longitude: location.longitude,
-            name: location.name, address: location.address, scale: 18 })
-        } })
-      } })
+    openDeliveryLocation(order, () => this._isCurrent(context))
   },
 
   // 完成配送
@@ -712,16 +734,19 @@ Page({
       const user = getApp().globalData.userInfo || {}
       let result
       // 同事目录是读取，不能把它的超时登记成订单写入结果未知。
-      result = await getStaffList(user.stationId)
+      result = await getTransferCandidates()
       if (!ctx.current()) return
-      const colleagues = (result.data || []).filter(s => String(s.id) !== String(user.staffId))
+      if (!result || !Array.isArray(result.data) || (result.code != null && ![0, 200].includes(result.code))) throw Error('同事名单暂未读到')
+      const colleagues = result.data.filter(s => s && s.id && String(s.id) !== String(user.staffId)
+        && String(s.id) !== String((this.data.order || {}).deliveryStaffId))
       if (!colleagues.length) {
         await this._actionDialog(ctx, { title: '暂无同事', content: '本站暂无其他在职配送员可转让', showCancel: false }); return
       }
-      const picked = await this._actionDialog(ctx, { itemList: colleagues.map(s => s.name || ('配送员' + s.id)) }, true)
+      const itemList = colleagueLabels(colleagues)
+      const picked = itemList.length > 6 ? await this.pickColleague(itemList) : await this._actionDialog(ctx, { itemList }, true)
       const target = colleagues[picked.tapIndex]
       if (!target || !ctx.current()) return
-      const answer = await this._actionDialog(ctx, { title: '转给同事', content: `确认将订单转给 ${target.name}？`, confirmText: '确认' })
+      const answer = await this._actionDialog(ctx, { title: '转给同事', content: `申请由${itemList[picked.tapIndex]}接手？对方同意后生效。`, confirmText: '申请转单' })
       if (!answer.confirm || !ctx.current()) return
       if (!await this._actionWrite(ctx, () => transferOrder(ctx.id, { deliveryStaffId: target.id, reason: '配送员转让' }))) return
       // 后端只建立待确认申请，订单仍由原配送员负责；不能宣称已经改派。
@@ -746,6 +771,7 @@ Page({
   // 外派订单：临时指派给其他水站配送
   async onDispatchOrder() {
     const id = this.data.orderId
+    const ctx = this._context(id)
     const app = getApp()
     const myStationId = (app.globalData.userInfo || {}).stationId
 
@@ -764,6 +790,7 @@ Page({
       console.error('加载水站列表失败:', e)
     }
 
+    if (!this._isCurrent(ctx)) return
     if (loadError) {
       showBusinessModal({ confirmColor: '#1264D6', cancelColor: '#637083',  confirmText: '知道了',
         title: '加载失败',
@@ -778,9 +805,8 @@ Page({
     }
 
     const itemList = stationList.map(s => s.name || ('水站' + s.id))
-    wx.showActionSheet({
-      itemList: itemList,
-      success: async (res) => {
+    const onStationPicked = async (res) => {
+        if (!this._isCurrent(ctx) || !res || !Number.isInteger(res.tapIndex) || !stationList[res.tapIndex]) return
         const targetStation = stationList[res.tapIndex]
         // 二次确认：显示风险提醒
         const confirm = await new Promise(resolve => {
@@ -793,7 +819,7 @@ Page({
             success: (r) => resolve(r.confirm)
           })
         })
-        if (!confirm) return
+        if (!confirm || !this._isCurrent(ctx)) return
 
         wx.showLoading({ title: '外派中...' })
         try {
@@ -805,8 +831,11 @@ Page({
           wx.hideLoading()
           wx.showToast({ title: err.message || '外派失败', icon: 'none' })
         }
-      }
-    })
+    }
+    if (itemList.length > 6) {
+      return onStationPicked(await this.pickColleague(itemList, '选择外派水站'))
+    }
+    wx.showActionSheet({ itemList, success: onStationPicked })
   },
 
   // 申请取消订单（配送员）：**只有「配送中(2)」**能申请（wxml 的按钮条件与后端门槛一致），

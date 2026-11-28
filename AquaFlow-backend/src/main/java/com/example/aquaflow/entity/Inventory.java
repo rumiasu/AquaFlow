@@ -1,5 +1,6 @@
 package com.example.aquaflow.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -46,6 +47,12 @@ public class Inventory {
 
     /** 非空表示本站已开启促销，结束时清空，保留日常售价。 */
     private BigDecimal promotionPrice;
+    @JsonIgnore
+    private String promotionTiersJson;
+    private String promotionGroupId;
+    private String promotionGroupName;
+    @JsonIgnore
+    private String groupPromotionTiersJson;
     private String stationProductName;
     private String stationProductSpec;
 

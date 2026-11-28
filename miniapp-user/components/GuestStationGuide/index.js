@@ -5,34 +5,52 @@ const { discoveryScope, discoveryKey } = require('../../utils/station-discovery'
 
 // 游客只读所选范围的水站，不预设下单站或请求需要鉴权的商品目录。
 Component({
-  data: { open: false, loading: false, error: false, stations: [], scope: null, scopeReady: false },
+  properties: { appearance: String },
+  data: { open: false, locating: false, locationError: false, loading: false, error: false, stations: [], scope: null, scopeReady: false },
   lifetimes: {
     attached() { this._alive = true },
-    detached() { this._alive = false; this._read = (this._read || 0) + 1 }
+    detached() { this._alive = false; this._location = null; this._read = (this._read || 0) + 1 }
   },
   pageLifetimes: {
-    hide() { this._visible = false; if (!this._mapOpen) this.close(); else { this._read = (this._read || 0) + 1; this.setData({ loading: false }) } },
-    show() { this._visible = true; if (this.data.open && !this.data.loading) return this.load() }
+    hide() { this._visible = false; if (!this._location) this.close() },
+    show() { this._visible = true; return this.finishLocation() }
   },
   methods: {
     open() {
       if (this.data.open) return
       this.setData({ open: true })
-      return this.load()
+      return this.locate()
     },
     close() {
-      this._mapOpen = false
+      this._location = null
+      this._scopeSession = null
       this._read = (this._read || 0) + 1
-      if (this._alive) this.setData({ open: false, loading: false, error: false, stations: [] })
+      if (this._alive) this.setData({ open: false, locating: false, locationError: false,
+        loading: false, error: false, stations: [], scope: null, scopeReady: false })
     },
     retry() { if (!this.data.loading) return this.load() },
-    onLocationStart() { this._mapOpen = true },
-    onLocationEnd() { this._mapOpen = false },
-    onScopeChange(event) {
-      this._scopeSession = captureSession()
-      const scope = discoveryScope(event && event.detail)
-      this.setData({ scope, scopeReady: !!scope, stations: [], error: false })
-      return this.load()
+    async locate() {
+      if (!this.data.open || this._location || this.data.loading) return
+      const request = { session: captureSession(), done: false, scope: null }
+      this._location = request
+      this.setData({ locating: true, locationError: false, error: false, stations: [], scope: null, scopeReady: false })
+      try {
+        const result = await new Promise((resolve, reject) => {
+          wx.getLocation({ type: 'gcj02', success: resolve, fail: reject })
+        })
+        if (result) request.scope = discoveryScope({ lat: result.latitude, lng: result.longitude })
+      } catch (_) { request.scope = null }
+      request.done = true
+      if (this._location === request) return this.finishLocation()
+    },
+    finishLocation() {
+      const request = this._location
+      if (!request || !request.done || !this._alive || this._visible === false) return
+      this._location = null
+      if (!isCurrentSession(request.session)) { this.close(); return }
+      this._scopeSession = request.session
+      this.setData({ locating: false, locationError: !request.scope, scope: request.scope })
+      if (request.scope) return this.load()
     },
     async load() {
       const session = captureSession()
@@ -64,6 +82,6 @@ Component({
         if (current()) this.setData({ loading: false })
       }
     },
-    login() { this.triggerEvent('login') }
+    login() { this.close(); this.triggerEvent('login') }
   }
 })

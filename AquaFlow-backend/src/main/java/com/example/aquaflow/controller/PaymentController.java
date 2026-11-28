@@ -63,6 +63,7 @@ import jakarta.validation.Valid;
 @RequestMapping("/api/payments")
 @Slf4j
 public class PaymentController {
+    @Autowired private com.example.aquaflow.service.TicketGroupPurchaseService groupPurchases;
     /** 员工端退款范围菜单；金额由服务端按退款组成凭据计算。 */
     @RequireRole("STATION_MANAGER")
     @GetMapping("/{id}/refund-preview") public Result<Map<String,Object>> refundPreview(@PathVariable Long id) {
@@ -264,7 +265,7 @@ public class PaymentController {
     public Result<List<PaymentRecord>> listByCustomerIdForStaff(@PathVariable Long customerId, @RequestParam Long stationId) {
         // [AQ-023] 强制使用登录站长所属水站，忽略客户端传入的 stationId，杜绝跨站查询他站客户支付流水
         Long myStationId = AuthContext.requireStationId();
-        return Result.success(paymentRecordMapper.listByCustomerAndStation(customerId, myStationId));
+        return Result.success(groupPurchases.attachReceipts(paymentRecordMapper.listByCustomerAndStation(customerId, myStationId)));
     }
 
     /** 查询所有支付记录（管理端，支持过滤） */
@@ -274,7 +275,7 @@ public class PaymentController {
             @RequestParam(required = false) Integer status,
             @RequestParam(required = false) Integer method,
             @RequestParam(defaultValue = "200") int limit) {
-        return Result.success(paymentRecordMapper.listByStation(AuthContext.requireStationId(), status, method, limit));
+        return Result.success(groupPurchases.attachReceipts(paymentRecordMapper.listByStation(AuthContext.requireStationId(), status, method, limit)));
     }
 
     /** 查询所有支付记录（管理端，备用） */
@@ -324,11 +325,16 @@ public class PaymentController {
                 AuthContext.requireStationId(), pageSize == null ? n : n + 1, afterTime, afterId);
         boolean hasMore = pageSize != null && rows.size() > n;
         if (hasMore) rows.remove(rows.size() - 1);
+        var groupReceipts = groupPurchases.receiptItems(rows.stream()
+                .filter(r -> r.get("ticketProductId") == null && r.get("ticketQty") instanceof Number nTickets && nTickets.intValue() > 0)
+                .map(r -> ((Number)r.get("id")).longValue()).toList());
         String nextCursor = hasMore ? (String) rows.get(rows.size() - 1).get("pendingCursor") : null;
         // 本端点返回的是原始列 Map（非实体），派生 getter 不参与序列化，故在此显式补两条文案。
         // 文案真相源仍是常量类（PayMethod / PaymentStatus），**不在 SQL 里复制映射**，
         // 前端也不得自建映射表 —— 历史上两端各写一套导致展示与实际状态不符。
         for (Map<String, Object> r : rows) {
+            var details = groupReceipts.get(((Number)r.get("id")).longValue());
+            if (details != null) r.put("ticketGroupItems", details);
             r.remove("pendingCursor");
             r.put("methodText", com.example.aquaflow.constant.PayMethod.textOf(asInt(r.get("paymentMethod"))));
             r.put("statusText", com.example.aquaflow.constant.PaymentStatus.textOf(asInt(r.get("status"))));

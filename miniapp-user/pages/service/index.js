@@ -17,6 +17,8 @@ function viewError(error, fallback = '暂时无法完成，请稍后重试') {
     ? text : fallback
 }
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
   data: {
     isLogin: false, serviceTab: 'form', showRefundNote: false, showDisputeHistory: false, draftAvailable: false, draftNotice: '', draftContextMismatch: false,
@@ -36,7 +38,8 @@ Page({
     anonymous: false,
     // 历史
     history: [],
-    showHistory: false,
+    // 2026-11-17: selecting the records tab should show feedback without a second tap.
+    showHistory: true,
     // ===== 失败标记（[2026-09-20 真机联调]，空串 = 一切正常）=====
     // phoneError：水站公开电话**没查到**的原因（空串 = 查到了，或本地缓存里本来就有）。
     //   为什么要单独一个字段：下面 onCallPhone 原来无论什么原因都只说「暂未获取到客服电话，
@@ -170,10 +173,11 @@ Page({
       this.setData({ refundRef: { refundType: options.refundType, refundId: id } })
     }
   },
-  onHide() { this._draftHidden = true; this._noteEpoch = (this._noteEpoch || 0) + 1 },
-  onUnload() { this._draftHidden = true; this._unloaded = true; this._noteEpoch = (this._noteEpoch || 0) + 1 },
+  onHide() { appearance.hide(this); this._draftHidden = true; this._noteEpoch = (this._noteEpoch || 0) + 1 },
+  onUnload() { appearance.hide(this); this._draftHidden = true; this._unloaded = true; this._noteEpoch = (this._noteEpoch || 0) + 1 },
 
   onShow() {
+    appearance.show(this)
     if (this._unloaded) return
     this._draftHidden = false
     this._noteEpoch = (this._noteEpoch || 0) + 1
@@ -392,6 +396,8 @@ Page({
   onRetryStation() { if (!this.data.phoneLoading) return this.loadStation() },
   onRetryHistory() { if (!this.data.historyLoading) return this.loadHistory() },
   onLogin() { wx.navigateTo({ url: '/pages/login/index' }) },
+  // 2026-11-17: when there is no station, offer a real next step instead of a dead-end call action.
+  onChooseServiceStation() { wx.switchTab({ url: '/pages/home/index' }) },
 
   onCallPhone() {
     if (this.data.phoneLoading) return

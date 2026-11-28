@@ -1,7 +1,7 @@
 <page-meta page-style="{{showProductPicker ? 'overflow: hidden;' : ''}}"></page-meta>
-<view class="page">
+<view class="approved-ui page customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-wallet">
   <view class="intro-card">
-    <text class="title">单独交桶押金</text>
+    <text class="title customer-title">单独交桶押金</text>
     <text class="tip">{{stationName || '水站名称待核实'}} · 押金由所选水站保管。</text>
   </view>
   <text class="error" wx:if="{{error}}">{{error}}</text>
@@ -15,7 +15,7 @@
       <text class="record-id" wx:if="{{showRecoveryDetails}}">{{item.active ? '本次购买' : '已保留的购买'}} · 查询编号 {{item.key}}</text>
       <text>{{item.summary}}</text>
       <text class="tip" wx:if="{{item.known}}">购买编号 {{item.record.id}} · ¥{{item.record.amount}} · {{item.record.statusText}}</text>
-      <text class="tip" wx:else>原购买结果尚未确认，请勿改内容重复购买。</text>
+      <text class="tip" wx:else>这笔押金的付款结果待核对，可先查看原购买。</text>
       <button class="af-action af-action--quiet" data-key="{{item.key}}" bindtap="onQueryOriginal" disabled="{{busy || recoveryBusy || safetyBlocked}}" loading="{{recoveryBusy}}"><text class="af-action__face">查询原购买</text></button>
       <button class="af-action af-action--secondary" wx:if="{{!item.known || item.record.status === 'PENDING'}}" data-key="{{item.key}}" bindtap="onRetryOriginal" disabled="{{busy || recoveryBusy || safetyBlocked}}" loading="{{busy}}">继续原购买</button>
     </view>
@@ -57,7 +57,7 @@
   <button class="af-action af-action--cancel" bindtap="onBack">{{fromOrder ? '返回继续订水' : '返回'}}</button>
   <view class="history">
     <button class="af-action af-action--quiet" bindtap="onToggleHistory"><text class="af-action__face">已有购买记录 {{purchases.length}} 笔 · {{showHistory ? '收起' : '展开'}}</text></button>
-    <text class="tip" wx:if="{{showHistory || hasPendingPurchase}}">已交款但水站尚未确认的，请先核实收款，勿直接撤回。</text>
+    <text class="tip" wx:if="{{showHistory || hasPendingPurchase}}">已经交款的，请先与水站核对收款。</text>
     <text class="tip" wx:if="{{purchasesLoading}}">正在加载购买记录…</text>
     <view wx:elif="{{purchasesError}}">
       <text class="error">{{purchasesError}}</text>
@@ -78,4 +78,4 @@
     <scroll-view scroll-y class="product-results"><product-selector items="{{filteredProductOptions}}" selected-id="{{products[index].id}}" disabled="{{busy || recoveryBusy || originalActive || safetyBlocked}}" bind:change="onProductSelect" /><text class="tip" wx:if="{{!filteredProductOptions.length}}">没有找到匹配商品</text></scroll-view>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

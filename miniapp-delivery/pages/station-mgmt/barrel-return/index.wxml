@@ -1,19 +1,18 @@
-<view class="container">
-  <view class="page-intro">
-    
-    <text class="page-title">退桶与退款</text>
-    
+<view class="approved-ui container return-approval-page spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-case">
+  <view class="page-intro return-approval-scope" wx:if="{{operatorScopeText || recordId}}">
     <text class="source-hint" wx:if="{{recordId}}">原申请 #{{recordId}}</text>
     <!-- 2026-10-19 M03：清单页也就近显示真实角色与办理站，经理一眼分辨「谁在办、办哪个站」 -->
     <text class="page-scope" wx:if="{{operatorScopeText}}">{{operatorScopeText}} · {{scopeStationText}}</text>
   </view>
   <view class="read-state search-controls">
     <view class="b3-return-segments">
+      <button wx:if="{{reminderScope}}" class="af-choice b3-on-scope-change {{scope === reminderScope && !recordId ? 'af-choice--selected' : ''}}" data-scope="{{reminderScope}}" bindtap="onScopeChange" disabled="{{actionBusy}}"><view class="af-choice__face">{{reminderScope === 'REVIEW' ? '待审批' : '待交接'}}</view></button>
       <button class="af-choice b3-on-scope-change {{scope === 'ACTIVE' && !recordId ? 'af-choice--selected' : ''}}" data-scope="ACTIVE" bindtap="onScopeChange" disabled="{{actionBusy}}"><view class="af-choice__face">未结申请</view></button>
       <button class="af-choice b3-on-scope-change {{scope === 'ALL' && !recordId ? 'af-choice--selected' : ''}}" data-scope="ALL" bindtap="onScopeChange" disabled="{{actionBusy}}"><view class="af-choice__face">全部历史</view></button>
     </view>
     <view class="b3-return-query">
-      <input type="number" placeholder="退还申请编号" value="{{recordSearch}}" bindinput="onRecordSearchInput" disabled="{{actionBusy}}" aria-label="退还申请编号" />
+      <icon name="search" size="19px" color="{{appearance === 'dark' ? '#B5CCC5' : '#506176'}}" aria-hidden="true" />
+      <input type="number" placeholder="搜索退还申请编号" value="{{recordSearch}}" confirm-type="search" bindinput="onRecordSearchInput" bindconfirm="onRecordSearch" disabled="{{actionBusy}}" aria-label="退还申请编号" />
       <button class="af-action af-action--quiet b3-on-record-search" bindtap="onRecordSearch" disabled="{{actionBusy}}"><view class="af-action__face">查询</view></button>
     </view>
     <button class="af-action af-action--quiet b3-on-clear-record-search" wx:if="{{recordId}}" bindtap="onClearRecordSearch" disabled="{{actionBusy}}"><view class="af-action__face">返回清单</view></button>
@@ -46,25 +45,55 @@
   <view class="read-state error" wx:if="{{undeliveredError}}"><text>{{undeliveredError}}</text><button class="af-action af-action--quiet b3-on-retry-undelivered" bindtap="onRetryUndelivered" hover-class="af-action--pressed"><view class="af-action__face">重新核对历史交付</view></button></view>
 
   <view class="record-card {{selectedId === item.id ? 'selected-card' : ''}}" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="onSelectRecord">
-    <view class="card-header">
-      <view class="flex-text"><text class="customer-name">{{item.customerText}}</text><text class="record-number">{{item.isReturn ? '退还申请' : '桶流水'}} #{{item.id}}</text></view>
+    <view class="card-header return-approval-header">
+      <view class="flex-text">
+        <text class="customer-name">{{item.customerText}}</text>
+        <view class="return-approval-meta"><text class="record-number">{{item.isReturn ? '退还申请' : '桶流水'}} #{{item.id}}</text><text wx:if="{{item.createTime}}">{{item.createTime}}</text></view>
+      </view>
       <text class="status {{item.statusTone}}">{{item.isReturn ? (item.statusText || '状态待核实') : item.typeText}}</text>
     </view>
-    <text class="product-name">{{item.productText}}</text>
-    <view class="refund-progress" wx:if="{{item.refundProgress}}"><text>已实退 ¥{{item.paidText}}</text><text>待退 ¥{{item.remainingText}}</text></view>
-    <view class="summary-row" wx:if="{{item.isReturn}}">
-      <view class="quantity-summary"><text>退还 {{item.quantity}} 个</text><text class="muted">{{item.requiredText}}</text></view>
-      <view class="money-summary"><text class="muted">应退押金</text><text class="refund-amount"><text class="currency">¥</text>{{item.amountText}}</text></view>
+    <view class="return-approval-body">
+      <view class="summary-row" wx:if="{{item.isReturn}}">
+        <view class="money-summary">
+          <icon name="droplet" size="22px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" aria-hidden="true" />
+          <view class="return-approval-figure">
+            <text class="muted">应退押金</text>
+            <text class="refund-amount">{{item.amountText === '待核实' ? item.amountText : '¥' + item.amountText}}</text>
+          </view>
+        </view>
+        <view class="quantity-summary">
+          <view class="return-approval-figure">
+            <text class="muted">实际交桶要求</text>
+            <text class="return-approval-required">{{item.requiredText}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="refund-progress" wx:if="{{item.refundProgress}}"><text>已实退 {{item.paidText === '待核实' ? item.paidText : '¥' + item.paidText}}</text><text>待退 {{item.remainingText === '待核实' ? item.remainingText : '¥' + item.remainingText}}</text></view>
+      <view class="return-approval-facts">
+        <view class="return-approval-subheading" wx:if="{{item.isReturn}}"><icon name="user" size="18px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" aria-hidden="true" /><text>顾客信息</text></view>
+        <view class="return-approval-fact" wx:if="{{item.isReturn}}"><text class="muted">顾客</text><text>{{item.customerText}}</text></view>
+        <view class="return-approval-subheading"><icon name="products" size="18px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" aria-hidden="true" /><text>商品与数量</text></view>
+        <view class="return-approval-fact"><text class="muted">商品</text><text>{{item.productText}}</text></view>
+        <view class="return-approval-fact"><text class="muted">{{item.isReturn ? '申请退还' : '数量'}}</text><text>{{item.quantity == null ? '待核实' : item.quantity + ' 个'}}</text></view>
+      </view>
+      <view class="return-approval-progress" wx:if="{{item.isReturn && item.handoverStages && item.handoverStages.length}}">
+        <view class="return-approval-subheading"><icon name="order" size="18px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" aria-hidden="true" /><text>履约进度</text></view>
+        <view class="timeline-step {{step.done ? 'completed' : ''}}" wx:for="{{item.timeline}}" wx:for-item="step" wx:key="key">
+          <view class="timeline-dot" aria-hidden="true"></view>
+          <view class="timeline-copy"><text>{{step.title}}</text><text class="time-label">{{step.done ? step.time : '尚无记录'}}</text></view>
+        </view>
+      </view>
+      <view class="card-foot" wx:if="{{item.isReturn}}">
+        <button class="af-action af-action--block {{item.primaryAction ? 'af-action--primary' : 'af-action--secondary'}}" data-id="{{item.id}}" catchtap="onSelectRecord" disabled="{{actionBusy}}" hover-class="af-action--pressed">{{item.primaryAction ? '查看并办理' : '查看申请'}}</button>
+      </view>
     </view>
-    <text class="muted" wx:else>数量 {{item.quantity}} 个</text>
-    <view class="card-foot"><text>{{item.createTime}}</text><text wx:if="{{item.isReturn}}">查看与办理 ›</text></view>
   </view>
-  <view class="empty" wx:if="{{recordsReady && !loading && list.length === 0}}"><text class="empty-title">{{scope === 'ACTIVE' ? '暂无未结退还申请' : '暂无退还申请记录'}}</text></view>
+  <view class="empty" wx:if="{{recordsReady && !loading && list.length === 0}}"><text class="empty-title">{{scope === 'REVIEW' ? '暂无待审申请' : scope === 'HANDOVER' ? '暂无待交接申请' : scope === 'ACTIVE' ? '暂无未结退还申请' : '暂无退还申请记录'}}</text></view>
   <view class="read-state error" wx:if="{{moreError}}"><text>{{moreError}}</text></view>
   <button class="af-action af-action--quiet b3-on-more-records" wx:if="{{nextBeforeId && !recordId}}" bindtap="onMoreRecords" loading="{{loading}}" disabled="{{loading || actionBusy}}" hover-class="af-action--pressed"><view class="af-action__face">{{moreError ? '重试更早申请' : '更多申请'}}</view></button>
 </view>
 
-<view class="sheet-mask" wx:if="{{sheetOpen && selected}}" bindtap="onCloseSheet" catchtouchmove="noop">
+<view class="sheet-mask spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-case atlas-overlay" wx:if="{{sheetOpen && selected}}" bindtap="onCloseSheet" catchtouchmove="noop">
   <view class="approval-sheet" catchtap="noop">
     <view class="sheet-grip"></view>
     <view class="sheet-heading"><view class="flex-text"><text class="sheet-title">办理退还申请</text><text class="record-number">#{{selected.id}} · {{selected.returnDetail ? '退还申请' : '历史申请'}}</text></view><button class="af-action af-action--cancel b3-on-close-sheet" bindtap="onCloseSheet" disabled="{{actionBusy}}" aria-label="关闭办理详情" hover-class="af-action--pressed">×</button></view>
@@ -72,6 +101,11 @@
     <view class="sheet-scope" wx:if="{{operatorScopeText}}"><text>{{operatorScopeText}} · {{selected.stationText}}</text></view>
     <scroll-view class="sheet-content" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
       <view class="b3-current-state"><text class="b3-current-label">当前办理状态</text><text class="b3-current-title">{{selected.statusText || '状态待核实'}}</text></view>
+      <view class="station-steps" wx:if="{{selected.handoverStages.length}}">
+        <view wx:for="{{selected.handoverStages}}" wx:key="label" class="station-step {{item.done ? 'step-recorded' : (item.current ? 'step-current' : '')}}" aria-label="{{item.label}}，{{item.done ? '已有记录' : (item.current ? '当前环节' : '尚无记录')}}">
+          <view class="step-node"></view><text>{{item.label}}</text>
+        </view>
+      </view>
       <view class="sheet-summary">
         <view class="card-header"><text class="customer-name flex-text">{{selected.customerText}}</text></view>
         <text class="product-name">{{selected.productText}}</text>
@@ -84,7 +118,7 @@
         <view class="detail-row"><text class="muted">交接方式</text><text class="detail-value">{{selected.returnDetail.pickupModeText || '方式待核实'}}</text></view>
         <view class="detail-row" wx:if="{{selected.returnDetail.companionOrderId}}"><text class="muted">随送水订单</text><text>#{{selected.returnDetail.companionOrderId}}</text></view>
         <button class="af-action af-action--quiet" wx:if="{{selected.canOpenCompanion}}" bindtap="onOpenCompanionOrder" disabled="{{actionBusy || !recordsReady || loading || recoveryNeeded}}">查看关联送水单</button>
-        <view class="notice" wx:if="{{selected.needsHandoverEvidence}}"><text>{{selected.handoverHint}}</text><text wx:if="{{selected.companionNextStep}}">{{selected.companionNextStep}}</text><text wx:if="{{handoverEvidence.requiresLinkedReceipt}}">该商品实际回桶总数在送水单登记，本申请只引用已核对的交接；同一批桶不能重复登记。</text></view>
+        <view class="notice" wx:if="{{selected.needsHandoverEvidence}}"><text>{{selected.handoverHint}}</text><text wx:if="{{selected.companionNextStep}}">{{selected.companionNextStep}}</text><text wx:if="{{handoverEvidence.requiresLinkedReceipt}}">这款水的回桶总数记在送水单里。本申请沿用那次交接，同一批桶只登记一次。</text></view>
         <view class="detail-row" wx:if="{{handoverEvidence.deliveryReceiptId && selected.needsHandoverEvidence}}"><text class="muted">订单回桶凭据</text><text wx:if="{{handoverEvidence.linked}}">#{{handoverEvidence.deliveryReceiptId}} · 已关联本申请</text><text wx:else>#{{handoverEvidence.deliveryReceiptId}} · 实回 {{handoverEvidence.returnedQty}} 个 · 可关联 {{handoverEvidence.availableQty}} 个</text></view>
         <view class="notice error" wx:if="{{handoverError}}"><text>{{handoverError}}</text></view>
         <button class="af-action af-action--quiet" wx:if="{{selected.needsHandoverEvidence}}" bindtap="onRetryHandover" loading="{{handoverLoading}}" disabled="{{actionBusy || handoverLoading || !recordsReady || loading || recoveryNeeded}}">重新核对交接凭据</button>
@@ -127,4 +161,4 @@
     </view>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

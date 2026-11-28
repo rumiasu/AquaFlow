@@ -3,12 +3,15 @@ const { STORAGE_KEYS } = require('../../utils/storage-keys')
 function validId(value) { return /^[1-9][0-9]*$/.test(String(value)) }
 function validTime(value) { return value == null || value === '' || (typeof value === 'string' && Number.isFinite(new Date(value).getTime())) }
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
+  onHide() { appearance.hide(this) },
   data: { records: [], loading: true, loaded: false, error: '', totalDeliveries: 0, totalReturn: 0, totalDiscrepancy: 0, totalShort: 0, totalExtra: 0, totalReturnText: '未提供', totalShortText: '未提供', totalExtraText: '未提供', unknownReturn: 0, unknownDiscrepancy: 0, },
 
   onLoad() { this._unloaded = false },
   // 2026-10-02：首屏只在 onShow 读取，重试也走同一访问守卫。
-  onShow() { this._recordNavigating = false; return this.loadData() },
+  onShow() { appearance.show(this); this._recordNavigating = false; return this.loadData() },
   onRetry() { return this.loadData() },
   _context() {
     const app = getApp(), u = app.globalData.userInfo || wx.getStorageSync(STORAGE_KEYS.USER_INFO) || {}
@@ -55,7 +58,13 @@ Page({
       const totalExtra = records.reduce((s, r) => s + (r.barrelDiscrepancy < 0 ? -r.barrelDiscrepancy : 0), 0)
       const hasReturn = records.some(r => r.returnBucketQty != null)
       const hasDiscrepancy = records.some(r => r.discKnown)
-      this.setData({ records, totalDeliveries: records.length, totalReturn, totalShort, totalExtra,
+      const comparison = records.filter(row => row.returnBucketQty != null).slice(0, 2)
+      const comparisonMax = Math.max(1, ...comparison.map(row => row.returnBucketQty))
+      const returnBars = comparison.map(row => ({
+        id: row.id, label: row.customerName || row.receiverName || '订单 #' + row.id,
+        qty: row.returnBucketQty, percent: row.returnBucketQty / comparisonMax * 100
+      }))
+      this.setData({ records, returnBars, totalDeliveries: records.length, totalReturn, totalShort, totalExtra,
         totalReturnText: hasReturn ? String(totalReturn) : '未提供',
         totalShortText: hasDiscrepancy ? String(totalShort) : '未提供', totalExtraText: hasDiscrepancy ? String(totalExtra) : '未提供',
         totalDiscrepancy: totalShort - totalExtra, unknownReturn: records.filter(r => r.returnBucketQty == null).length,
@@ -84,6 +93,7 @@ Page({
     }
   },
   onUnload() {
+    appearance.hide(this)
     this._unloaded = true
     this._requestVersion = (this._requestVersion || 0) + 1
     this._pullVersion = (this._pullVersion || 0) + 1

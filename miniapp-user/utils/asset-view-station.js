@@ -83,4 +83,13 @@ function select(page, station) {
 function id(page) { const station = selection(page); return station && station.id }
 function url(page, path) { const stationId = id(page); return stationId ? path + (path.includes('?') ? '&' : '?') + 'stationId=' + stationId : path }
 
-module.exports = { init, activate, suspend, beginRead, current, select, id, url, sync }
+function canBrowseTicketPackages(product) {
+  return !!product && Number(product.category) === 1 && (!!product.promotionGroupId || product.hasTicketPackages !== false)
+}
+
+function ticketOfferUrl(stationId, productId) {
+  return '/pages/ticket/index?stationId=' + encodeURIComponent(stationId)
+    + '&purchase=1&productId=' + encodeURIComponent(productId)
+}
+
+module.exports = { init, activate, suspend, beginRead, current, select, id, url, sync, canBrowseTicketPackages, ticketOfferUrl }

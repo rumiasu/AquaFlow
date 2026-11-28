@@ -9,10 +9,16 @@ app:
   time-zone: ${APP_TIME_ZONE:Asia/Shanghai}
   # 开发模式登录开关：默认关闭（生产必须关闭，防止未授权获取角色 JWT）；开发需要时用环境变量 DEV_LOGIN_ENABLED=true 开启
   dev-login-enabled: ${DEV_LOGIN_ENABLED:false}
-  # 临时测试账号只读环境映射；同时要求显式全测试付款模式及实际 aquaflow_trial 库。默认不开放。
+  # 测试账号要求显式全测试付款模式及实际 aquaflow_trial 库。
   test-login:
     enabled: ${TEST_LOGIN_ENABLED:false}
     accounts-json: ${TEST_LOGIN_ACCOUNTS_JSON:[]}
+    registration:
+      enabled: ${TEST_REGISTRATION_ENABLED:false}
+      self-service:
+        enabled: ${TEST_SELF_REGISTRATION_ENABLED:false}
+      customer-code: ${TEST_CUSTOMER_REGISTRATION_CODE:}
+      manager-code: ${TEST_MANAGER_REGISTRATION_CODE:}
   # P4-3: CORS 允许的来源列表（逗号分隔），生产环境必须配置实际域名
   cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173}
   # 登录类端点的按 IP 限流（见 interceptor/RateLimitInterceptor.java）。

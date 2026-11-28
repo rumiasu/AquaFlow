@@ -19,17 +19,13 @@
   <view class="navbar" style="padding-top:{{statusBarHeight}}px;">
     <view class="navbar-inner" style="height:{{navBarHeight}}px;">
       <view class="navbar-left" style="max-width:{{navLeftMax || 92}}px;">
-        <!-- 变黄的判据有两条：① 后端下发的客户提示（customerHint）非空；② **有待填项**
-             （2026-09-24：条件项刚成立时营业状态本身是正常的，必须靠徽标提醒）。 -->
-        <view class="status-chip {{stationStatusError ? 'status-chip-unloaded' : ((stationStatusHint || stationPendingCount > 0) ? 'status-chip-warn' : '')}}"
-              wx:if="{{stationStatusText || stationStatusError}}" bindtap="onStationStatusTap">
+        <button class="status-chip {{stationStatusError ? 'status-chip-unloaded' : (stationStatusHint || stationStatusText === '已停业' || (stationDeliveryHours && !stationDeliveryHours.openNow) ? 'status-chip-warn' : '')}}"
+                wx:if="{{stationStatusText || stationStatusError}}" bindtap="onStationStatusTap">
           <text class="status-dot" wx:if="{{!stationPendingCount}}"></text>
           <text class="status-chip-text">{{stationStatusText || '状态未加载'}}</text>
-          <!-- 「待填 N 项」徽标：排在留言**前面**且 flex-shrink:0 永不截断 —— 要截断的是后面的
-               留言（.navbar-left 只有 42% 宽）。数字来自后端 setup-guide 的 pendingCount。 -->
-          <text class="status-chip-badge" wx:if="{{stationPendingCount > 0}}">待填{{stationPendingCount > 99 ? '99+' : stationPendingCount}}</text>
-          <text class="status-chip-note" wx:if="{{stationStatusNote}}">· {{stationStatusNote}}</text>
-        </view>
+          <text class="status-chip-badge" wx:if="{{stationPendingCount > 0}}" aria-label="待填 {{stationPendingCount}} 项">{{stationPendingCount > 99 ? '99+' : stationPendingCount}}</text>
+          <text class="status-chip-arrow" aria-hidden="true">›</text>
+        </button>
       </view>
       <view class="navbar-title" style="left:{{navTitleLeft || 160}}px;">{{title}}</view>
       <view class="navbar-right" style="width:{{navTitleRight || 104}}px;" wx:if="{{rightPad !== false}}"></view>
@@ -43,18 +39,52 @@
           （模板有自己的作用域，不传就是 undefined）。 -->
   <view class="st-mask" wx:if="{{stationPanelShow}}" bindtap="closeStationPanel" catchtouchmove="preventMove">
     <view class="st-panel" catchtap="preventMove">
+      <block wx:if="{{allowStationQuickLaunch && stationHardStatus === 1 && stationOperatingStatus === 3 && !stationStatusError && stationLaunchChecklistReady && stationPanelReadReady && !stationPanelRefreshing && setupRequiredPending === 0}}">
+        <view class="st-panel-head"><text class="st-panel-title">开始营业前确认</text></view>
+        <scroll-view class="st-body" scroll-y>
+          <view class="st-launch-check">
+            <text class="st-launch-checked">✓ 电话和位置已确认</text>
+            <text class="st-launch-checked">✓ 首款商品已上架</text>
+            <text class="st-launch-checked">✓ 配送范围和收费已保存</text>
+          </view>
+          <text class="st-launch-effect">开启后顾客可看到水站</text>
+          <text class="st-sub">是否能接首单，仍看可售库存、顾客地址和付款方式。</text>
+          <text wx:if="{{stationLaunchError}}" class="st-launch-error">{{stationLaunchError}}</text>
+        </scroll-view>
+        <view class="st-actions">
+          <button class="st-btn af-action af-action--cancel af-action--form" bindtap="closeStationPanel" disabled="{{stationLaunchSaving}}">稍后</button>
+          <button class="st-btn af-action af-action--primary af-action--grow" bindtap="onConfirmStationLaunch" loading="{{stationLaunchSaving}}" disabled="{{stationLaunchSaving}}">确认开始营业</button>
+        </view>
+      </block>
+      <block wx:else>
       <view class="st-panel-head">
-        <text class="st-panel-title">上线准备与水站状态</text>
+        <text class="st-panel-title">水站状态</text>
       </view>
 
       <view class="st-status {{stationStatusError ? 'st-status-unloaded' : ((stationStatusHint || stationPendingCount > 0) ? 'st-status-warn' : '')}}">
         <text class="st-status-text">{{stationStatusText || '状态未加载'}}</text>
         <text class="st-status-note" wx:if="{{stationStatusNote}}">{{stationStatusNote}}</text>
+        <view class="st-hours-entry" wx:if="{{stationDeliveryHours}}" data-section="hours" bindtap="goStationStatus">
+          <text>每天 {{stationDeliveryHours.opensAt}}–{{stationDeliveryHours.overnight ? '次日 ' : ''}}{{stationDeliveryHours.closesAt}}</text>
+          <text>修改 ›</text>
+        </view>
       </view>
 
-      <view class="st-body">
+      <scroll-view class="st-body" scroll-y>
+        <text wx:if="{{allowStationQuickLaunch && stationLaunchError}}" class="st-launch-error">{{stationLaunchError}}</text>
         <view class="ui-stale" wx:if="{{stationPanelError}}"><text>{{stationPanelError}}</text><button class="af-action af-action--secondary" size="mini" bindtap="onRetryStationPending" loading="{{stationPanelRefreshing}}" disabled="{{stationPanelRefreshing}}">重新核对待填项</button></view>
         <text class="st-sub" wx:if="{{stationPanelRefreshing && !stationPanelLoading}}">正在核对待填项，上次记录仅供参考</text>
+        <view class="st-next-task" wx:if="{{stationPanelReadReady && !stationPanelRefreshing && stationPanelNext && setupRequiredPending > 0}}">
+          <text class="st-next-kicker">还有 {{setupRequiredPending}} 项必填</text>
+          <text class="st-next-title">下一步 · {{stationPanelNext.label}}</text>
+          <text class="st-next-copy" wx:if="{{stationPanelNext.suggestion || stationPanelNext.why}}">{{stationPanelNext.suggestion || stationPanelNext.why}}</text>
+          <button class="af-action af-action--primary" data-route="{{stationPanelNext.route}}" bindtap="onPanelGoFill">去填写 ›</button>
+        </view>
+        <view class="st-next-task" wx:elif="{{stationPanelReadReady && !stationPanelRefreshing && stationOperatingStatus === 3 && setupRequiredPending === 0}}">
+          <text class="st-next-title">必填项已完成</text>
+          <text class="st-next-copy">到营业设置，选「正常运营」并保存，顾客就能看到水站。</text>
+          <button class="af-action af-action--primary" bindtap="goStationStatus">去开站 ›</button>
+        </view>
         <!-- 顶部页签：待填 / 已配好（2026-09-24 产品反馈："已完成的项看不到，填错了想回去重填却没了，
              只能回设置里找"）。⚠️ 原来那个开关是**列表下面的一句灰字**，实测根本没人发现 —— 挪到列表**上方**。
              ⚠️ 只在**确实有已配好的项**时才渲染：没有就不给这个页签（切过去是空列表，等于骗人）。 -->
@@ -67,7 +97,7 @@
 
         <block wx:elif="{{stationPanelItems && stationPanelItems.length > 0}}">
           <!-- 总览提供模块入口和准备状态；填写说明放在对应详情页。 -->
-          <scroll-view class="st-list" scroll-y>
+          <view class="st-list">
             <block wx:for="{{stationPanelItems}}" wx:key="key">
             <view class="st-item st-module-card" wx:if="{{item.moduleStart}}">
               <view class="st-item-row st-module-head" bindtap="onPanelGoFill" data-route="{{item.route}}">
@@ -79,20 +109,19 @@
               </view>
             </view>
             </block>
-          </scroll-view>
-          <text class="st-summary" wx:if="{{stationPanelSummary}}">{{stationPanelSummary}}</text>
+          </view>
           <!-- 「下一步」由后端下发（三种站况三句话，见 StationSetupGuideService#onlineHintOf）：
                待上线的站说"配好就能上线"；已经在营业的站说"不填也能接单，配好才算得准"——
                对已在营业的站说"配好就能上线"是**假话**，会让人以为自己的站还没上线。 -->
-          <text class="st-online-hint" wx:if="{{stationPanelOnlineHint}}">{{stationPanelOnlineHint}}</text>
+          <text class="st-online-hint" wx:if="{{stationPanelOnlineHint && stationOperatingStatus !== 3 && stationPanelReadReady && !stationPanelRefreshing}}">{{stationPanelOnlineHint}}</text>
         </block>
 
         <!-- 拉不到时**不许**说"都配好了"（那正是本仓最忌讳的静默失效：没拉到 ≠ 没问题） -->
         <text class="st-sub" wx:elif="{{stationPanelError}}">请核对成功后再判断配置是否齐全。</text>
 
         <!-- 全配好时不再重复 summaryText（当前只显示真实必填状态），只留那句可执行的下一步 -->
-        <text class="st-online-hint" wx:elif="{{stationPanelReadReady}}">{{stationPanelOnlineHint || '已具备上线条件'}}</text><text class="st-sub" wx:else>待填项尚未核实</text>
-      </view>
+        <text class="st-online-hint" wx:elif="{{stationPanelReadReady && !stationPanelRefreshing && stationOperatingStatus !== 3}}">{{stationPanelOnlineHint || '准备事项已核对'}}</text><text class="st-sub" wx:elif="{{!stationPanelReadReady}}">待填项尚未核实</text>
+      </scroll-view>
 
       <!-- ⚠️ 原来这里有个「显示已配好的 N 项 / 只看没配好的」开关 —— 2026-09-24 删掉。
            它在列表**下面**、summary 与「下一步」之下，是一句灰色小字，实测没人发现；
@@ -100,8 +129,9 @@
 
       <view class="st-actions">
         <view class="st-btn af-action af-action--cancel af-action--form" bindtap="closeStationPanel">关闭</view>
-        <view class="st-btn af-action af-action--primary af-action--grow" bindtap="goStationStatus">设置营业状态</view>
+        <view class="st-btn af-action af-action--secondary af-action--grow" bindtap="goStationStatus">营业设置</view>
       </view>
+      </block>
     </view>
   </view>
 </template>

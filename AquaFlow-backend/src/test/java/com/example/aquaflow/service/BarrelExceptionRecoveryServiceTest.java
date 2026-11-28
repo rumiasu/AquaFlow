@@ -4,6 +4,8 @@ import com.example.aquaflow.entity.*;
 import org.junit.jupiter.api.Test;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class BarrelExceptionRecoveryServiceTest {
     private OrderBarrelException exception(int qty) {
@@ -76,6 +78,23 @@ class BarrelExceptionRecoveryServiceTest {
         org.mockito.Mockito.verify(actions).schemaReady();
         org.mockito.Mockito.verifyNoMoreInteractions(actions);
         org.mockito.Mockito.verifyNoInteractions(exceptions,orders,records,overs);
+    }
+    @Test void overReturnRequiresExactReceiptsFromTheOriginalDeliveredOrder() {
+        var records=mock(com.example.aquaflow.mapper.BarrelRecordMapper.class);
+        var service=new BarrelExceptionRecoveryService(null,null,records,null,null);
+        var e=exception(-1);
+        e.setCategory("RETURN_OVER");e.setType("OVER_RETURN");e.setDeliveryQty(1);e.setReturnQty(2);
+        var order=new Orders();order.setId(30L);order.setCustomerId(10L);order.setStationId(20L);order.setStatus(3);
+        var original=row(1,1,8,1,0);
+        original.setDeliveredQty(1);original.setReturnedQty(2);
+        when(records.deliveryEvidence(30L,10L,20L)).thenReturn(List.of(original));
+        assertFalse(service.overReturnRecorded(e,order));
+        when(records.exactDeliveryEvidence(1L)).thenReturn(1);
+        assertTrue(service.overReturnRecorded(e,order));
+        original.setReturnedQty(1);
+        assertFalse(service.overReturnRecorded(e,order));
+        original.setReturnedQty(2);order.setStationId(99L);
+        assertFalse(service.overReturnRecorded(e,order));
     }
     @Test void contradictoryAmountsAndMalformedPhysicalReceiptCannotClose() {
         var e=exception(2);e.setDeliveryQty(3);

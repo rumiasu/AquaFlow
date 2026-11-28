@@ -1,0 +1,23 @@
+.pearls { position:relative; width:100%; height:100%; pointer-events:none; }
+.pearls-wait { width:72px; height:72px; margin:0 auto 14px; overflow:hidden; border-radius:50%; background:#203c4e; }
+.pearls-track { overflow:hidden; }
+.pearls-photo { position:absolute; inset:0; width:100%; height:100%; opacity:.8; }
+.pearl-bubble { position:absolute; left:68%; bottom:-8px; width:7px; height:7px; border:1px solid rgba(220,255,245,.7); border-radius:50%; background:radial-gradient(circle at 33% 27%,rgba(237,255,253,.8),rgba(203,255,240,.11) 50%,rgba(116,235,207,.42)); opacity:0; animation:pearls-rise 4.8s -1s linear infinite; }
+.pearl-bubble-2 { left:78%; width:11px; height:11px; animation-delay:-3.2s; }
+.pearl-bubble-3 { left:72%; width:10px; height:10px; animation-delay:-4.1s; }
+.pearl-bubble-4 { left:83%; width:6px; height:6px; animation-delay:-1.9s; }
+.pearl-bubble-5 { left:88%; width:7px; height:7px; animation-delay:-2.55s; }
+.pearl-bubble-6 { left:61%; width:5px; height:5px; animation-delay:-3.5s; }
+.pearls-wait .pearl-bubble { --pearl-rise:75px; }
+.pearls-wait.pearls-day { background:#E7EEF1; box-shadow:0 0 0 1px #E7EEF1; }
+/* Slide the 3:2 image left so the rising bubbles stay inside the circular crop. */
+.pearls-day .pearls-photo { left:-38%; right:auto; width:150%; opacity:1; }
+.pearls-day .pearl-bubble { border-color:rgba(255,255,245,.94); box-shadow:0 0 1px rgba(38,83,72,.55); background:radial-gradient(circle at 33% 27%,#FFFEFB,rgba(249,255,240,.11) 50%,rgba(134,184,158,.46)); }
+.pearl-pulse,.pearl-glow { position:absolute; inset:2px; border-radius:50%; opacity:0; }
+.pearls-night { --pulse-ink:#a2e6ce; }
+.pearl-pulse { border:1px solid var(--pulse-ink,#A8D1ED); animation:pearls-pulse 260ms ease-out both; }
+.pearl-glow { inset:4px; background:var(--pulse-ink,#A8D1ED); box-shadow:0 0 8px var(--pulse-ink,#A8D1ED); animation:pearls-shine 260ms ease-in-out both; }
+@keyframes pearls-rise { 0% { opacity:0; transform:translateY(0) scale(.57); } 24%,70% { opacity:.83; } 100% { opacity:0; transform:translate(7px,calc(-1 * var(--pearl-rise,125px))) scale(1.12); } }
+@keyframes pearls-pulse { 0% { opacity:.8; transform:scale(.55); } 80%,100% { opacity:0; transform:scale(2.2); } }
+@keyframes pearls-shine { 0%,85%,100% { opacity:0; } 33% { opacity:.53; } }
+@media (prefers-reduced-motion:reduce) { .pearl-bubble,.pearl-pulse,.pearl-glow { display:none; } }

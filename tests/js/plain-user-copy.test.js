@@ -99,12 +99,16 @@ test('rendered product and delivery copy explains the next action without repeat
   }
   const text = nodes => nodes.map(n => n.text || '').join('\n')
   const product = text(view('miniapp-delivery/pages/station-mgmt/products/index', {
-    showEdit: true, isAdd: true, editTemplateId: 'sample', editHelpExpanded: true, showPresetPicker: true,
+    showEdit: true, isAdd: true, productEditorSection: 'pricing', showAdvancedSales: true, editTemplateId: 'sample', editHelpExpanded: true, showPresetPicker: true,
     editForm: { category: 1, ticketEnabled: true }, brokenImages: {}
   }))
-  assert(product.includes('通用桶装水示意图，可更换为实际商品图'))
-  assert(product.includes('修改仅在本站生效；库存请在商品卡片中办理。'))
-  assert(product.includes('模板图片可更换为实际商品图。'))
+  assert(product.includes('选择商品图'))
+  const photoActions = text(view('miniapp-delivery/pages/station-mgmt/products/index', {
+    showEdit: true, isAdd: true, showAddDetails: true, productEditorSection: 'details', editForm: { category: 1 }, brokenImages: {}
+  }))
+  assert(photoActions.includes('从图库选择') && photoActions.includes('上传商品图片'))
+  assert(product.includes('初始库存'))
+  assert(photoActions.includes('补充资料'))
   assert(product.includes('开启后请设置票价，可保留已有单张价'))
   assert(!product.includes('不代表具体品牌包装'))
   const inactive = text(view('miniapp-delivery/pages/station-mgmt/products/index', {

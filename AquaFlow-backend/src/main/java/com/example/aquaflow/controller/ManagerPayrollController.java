@@ -155,16 +155,17 @@ public class ManagerPayrollController {
         return Result.success(data);
     }
 
-    /** 可选 beforeId 读取更早历史；省略仍返回原数组首屏，单页上限和登录站别保持。 */
+    /** 按登录站别分页；待办入口可选只读草稿。 */
     @GetMapping("/payroll")
     public Result<List<StaffPayroll>> listPayrolls(@RequestParam(defaultValue = "100") int limit,
-                                                 @RequestParam(required = false) Long beforeId) {
+                                                 @RequestParam(required = false) Long beforeId,
+                                                 @RequestParam(defaultValue = "false") boolean draftsOnly) {
         Long stationId = AuthContext.requireStationId();
         if (beforeId != null && beforeId <= 0) {
             return Result.error("结算单读取位置无效，请重新加载");
         }
         return Result.success(staffPayrollMapper.listByStation(stationId,
-                Math.min(Math.max(limit, 1), 500), beforeId));
+                Math.min(Math.max(limit, 1), 500), beforeId, draftsOnly ? StaffPayroll.Status.DRAFT : null));
     }
 
     /** 确认结算单（草稿 → 已确认）。确认后明细锁定。 */

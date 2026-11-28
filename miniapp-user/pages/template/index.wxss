@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 .container {
   background-color: var(--bg-color);
   min-height: 100vh;
@@ -14,11 +15,11 @@
 
 .info-text {
   font-size: 26rpx;
-  color: var(--primary-color);
+  color:var(--spring-link);
 }
 
 .section {
-  background-color: #fff;
+  background-color: var(--spring-card,#fff);
   margin: 24rpx;
   padding: 28rpx 24rpx;
   border-radius: var(--radius-lg);
@@ -93,7 +94,7 @@
   width: 36rpx;
   height: 36rpx;
   border-radius: 50%;
-  background-color: #fff;
+  background-color: var(--spring-card,#fff);
   transition: transform 0.3s;
 }
 
@@ -122,7 +123,7 @@
 
 .item-qty {
   font-size: 26rpx;
-  color: var(--primary-color);
+  color:var(--spring-link);
   font-weight: 600;
 }
 
@@ -178,7 +179,7 @@
 .modal-content {
   position: fixed;
   bottom: 0; left: 0; right: 0;
-  background-color: #fff;
+  background-color: var(--spring-card,#fff);
   border-radius: 24rpx 24rpx 0 0;
   z-index: 1001;
   max-height: 85vh;
@@ -376,15 +377,15 @@
 .modal-body { flex: 1; min-height: 0; overflow-y: auto; }
 .modal-footer { flex-shrink: 0; }
 
-.local-empty { padding: 40rpx 24rpx; margin: 20rpx 0; color: var(--text-regular); background: #fff; border-radius: 12rpx; font-size: 28rpx; line-height: 1.7; text-align: center; overflow-wrap: anywhere; }
+.local-empty { padding: 40rpx 24rpx; margin: 20rpx 0; color: var(--text-regular); background: var(--spring-card,#fff); border-radius: 12rpx; font-size: 28rpx; line-height: 1.7; text-align: center; overflow-wrap: anywhere; }
 
 .template-right { min-height: 44px; min-width: 44px; display: flex; align-items: center; gap: 12rpx; }
 .toggle-label { font-size: 26rpx; color: var(--text-regular); }
 
-.draft-bar { margin: 24rpx; padding: 20rpx; background: #fff; border-radius: var(--radius-md); display: flex; flex-wrap: wrap; align-items: center; gap: 12rpx; color: var(--text-primary); }
+.draft-bar { margin: 24rpx; padding: 20rpx; background: var(--spring-card,#fff); border-radius: var(--radius-md); display: flex; flex-wrap: wrap; align-items: center; gap: 12rpx; color: var(--text-primary); }
 .draft-bar .af-action { margin:0; }
 
-.product-toggle { min-height: 44px; display: flex; align-items: center; color: var(--primary-color); font-size: 28rpx; }
+.product-toggle { min-height: 44px; display: flex; align-items: center; color:var(--spring-link); font-size: 28rpx; }
 .product-selector-scroll { height: 280px; }
 .item-row { flex-wrap: wrap; }
 .item-select { min-width: 0; flex: 1 0 100%; }
@@ -426,3 +427,8 @@
 .modal-close { min-width:44px; justify-content:center; }
 .form-label-row { flex-wrap:wrap; gap:12rpx; }
 .form-input { font-size:var(--text-body); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .info-bar { background: var(--spring-soft); border-radius: 8px; box-shadow: none; }
+.approved-ui .template-list { border-radius: 8px; }
+.approved-ui .template-add:not([disabled]) { background: var(--spring-action); color: white; }

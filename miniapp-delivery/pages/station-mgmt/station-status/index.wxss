@@ -1,3 +1,5 @@
+@import "../../../styles/commercial-review.wxss";
+@import "../station-atlas.wxss";
 @import "../../../styles/settings-sections.wxss";
 /* 营业状态 + 公告（站长）。营业状态是软状态：只影响顾客看到的提示，不阻断下单。 */
 
@@ -95,7 +97,7 @@
   border: none; min-height:44px; display:flex; align-items:center; justify-content:center; }
 .btn-primary.flex1 { flex: 1; margin-top: 0; }
 
-.link { font-size: 26rpx; color: var(--primary-color); }
+.link { font-size: 26rpx; color: var(--spring-link); }
 
 .notice {
   border-top: 1rpx solid rgba(0, 0, 0, 0.05);
@@ -115,7 +117,7 @@
 }
 .notice-time { font-size: 24rpx; color: var(--text-secondary); }
 .notice-actions { display: flex; gap: 24rpx; }
-.btn-link { font-size: 14px; color: var(--primary-color); }
+.btn-link { font-size: 14px; color: var(--spring-link); }
 .btn-link.danger { color: var(--error-color); }
 
 .empty { text-align: center; font-size: 24rpx; color: var(--text-secondary); padding: 40rpx 0; }
@@ -218,7 +220,6 @@ button.af-entry::after { border:0; }
 .notice-actions { display:flex; flex-wrap:wrap; gap:12rpx; }
 .modal { box-sizing:border-box; }
 .ui-state { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); }
-
 .hours-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20rpx; }
 .hours-time { display: flex; flex-direction: column; gap: 8rpx; padding: 20rpx 24rpx; border-radius: 16rpx; background: var(--af-soft, #eef4fc); color: var(--af-ink, #20344b); font-size: 26rpx; }
 .hours-value { font-size: 38rpx; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -228,3 +229,15 @@ button.af-entry::after { border:0; }
 .hours-limit input { box-sizing: border-box; width: 108rpx; min-height: 44px; text-align: center; border: 1rpx solid var(--af-border, #cad7e7); border-radius: 12rpx; font-size: 30rpx; }
 .hours-unit { display: flex; align-items: center; min-height: 44px; padding: 0 14rpx; color: var(--primary-color, #125ec7); background: var(--af-soft, #eef4fc); border-radius: 12rpx; }
 .hours-error { display: block; margin: 12rpx 0; color: var(--af-danger, #a6271b); font-size: 26rpx; }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui #status-operation .options { display: grid; grid-template-columns: repeat(auto-fit,minmax(88px,1fr)); gap: 8px; }
+.approved-ui #status-operation .options .af-choice__face { min-height: 82px; height: 100%; padding: 8px; gap: 6px; }
+.approved-ui #status-operation .options .option-name { font-size: 13px; }
+.approved-ui #status-operation .options .option-desc { font-size: 12px; }
+.approved-ui .approved-status-preview { display: grid; grid-template-columns: minmax(0,1fr); align-items: stretch; gap: 8px; }
+.approved-ui .approved-status-preview .field, .approved-status-preview .preview { box-sizing: border-box; margin: 6px 0; min-width: 0; }
+.approved-ui .approved-status-preview .preview { background: var(--spring-soft); }
+.approved-ui .approved-status-preview .textarea { box-sizing: border-box; min-height: 80px; width: 100%; padding: 7px; }
+
+@media (min-width: 540px) { .approved-ui .approved-status-preview { grid-template-columns: repeat(2,minmax(0,1fr)); } }

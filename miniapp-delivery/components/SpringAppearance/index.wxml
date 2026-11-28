@@ -1,0 +1,11 @@
+<view class="appearance-panel {{appearance === 'dark' ? 'appearance-night' : ''}}">
+  <text class="appearance-title">显示外观</text>
+  <text class="appearance-note">{{scope}}</text>
+  <view class="appearance-options" aria-role="group" aria-label="显示外观">
+    <button wx:for="{{choices}}" wx:key="id" class="appearance-choice {{preference === item.id ? 'appearance-selected' : ''}}" aria-pressed="{{preference === item.id}}" data-value="{{item.id}}" bindtap="onSelect">
+      <view class="appearance-sample appearance-sample-{{item.id}}" aria-hidden="true"><view class="appearance-sample-bar"></view><view class="appearance-sample-card"></view></view>
+      <text>{{item.label}}</text>
+    </button>
+  </view>
+  <text class="appearance-current">当前为{{appearance === 'dark' ? '夜间' : '日间'}}，在本机保存</text>
+</view>

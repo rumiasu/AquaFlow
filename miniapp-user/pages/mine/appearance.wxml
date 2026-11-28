@@ -1,0 +1,3 @@
+<view class="approved-ui appearance-page spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-layout customer-reading">
+  <spring-appearance appearance="{{appearance}}" preference="{{appearancePreference}}" motion="{{springMotion}}" bind:motionchange="onMotionChange" scope="跟随系统会随手机切换日间和夜间外观。" />
+</view>

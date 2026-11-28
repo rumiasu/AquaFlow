@@ -1,0 +1,16 @@
+{
+  "light": {
+    "navCanvas": "#FFFFFF",
+    "navText": "black",
+    "tabText": "#506176",
+    "tabActive": "#0753CA",
+    "tabSurface": "#FFFFFF"
+  },
+  "dark": {
+    "navCanvas": "#102623",
+    "navText": "white",
+    "tabText": "#C1D5C9",
+    "tabActive": "#A2E6CE",
+    "tabSurface": "#19342E"
+  }
+}

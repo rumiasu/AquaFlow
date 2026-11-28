@@ -7,6 +7,8 @@ function owner() {
   const a=getApp(),d=a.globalData||{},u=d.userInfo||{}
   return JSON.stringify([STAFF_APP,!!d.isLogin,u.staffId||d.customerId||wx.getStorageSync('customerId'),u.stationId,u.role])
 }
+const appearance = require('../../utils/spring-appearance')
+
 Page({
   data:{kind:'',id:null,ready:false,loading:false,error:'',history:[],version:0,canReply:false,canClose:false,canResolve:false,reason:'',busy:false,pending:false,result:'',subjectText:'',subjectCategory:'',statusText:'',blockReason:'',orderId:null},
   onLoad(options){
@@ -16,14 +18,15 @@ Page({
     this._owner=owner();this._generation=getApp()._loginGeneration||0;this._object=kind+':'+id
   },
   onShow(){
+    appearance.show(this)
     this._hidden=false
     if(this._invalid)return
     if(!this.current()){this.setData({ready:false,history:[],subjectText:'',subjectCategory:'',statusText:'',blockReason:'',orderId:null,reason:'',pending:false,canReply:false,canClose:false,canResolve:false,busy:false,error:'登录身份已变化，请返回原记录重新进入'});return}
     if(!this._flight)this.setData({busy:false})
     return this.load()
   },
-  onHide(){this._hidden=true;this._seq=(this._seq||0)+1},
-  onUnload(){this._disposed=true;this.onHide()},
+  onHide(){ appearance.hide(this);this._hidden=true;this._seq=(this._seq||0)+1},
+  onUnload(){ appearance.hide(this);this._disposed=true;this.onHide()},
   current(){return !this._hidden&&!this._disposed&&this._owner===owner()&&this._generation===(getApp()._loginGeneration||0)},
   url(){return this.data.kind==='EXCEPTION'?'/api/manager/exceptions/'+this.data.id+'/resolution':'/api/feedback/'+this.data.id+'/handling'},
   recover(){

@@ -9,6 +9,9 @@ async function test(name, fn) {
   try { await fn(); passed++; console.log('PASS ' + name) }
   catch (err) { failures.push(name + ': ' + err.message); console.log('FAIL ' + name + ': ' + err.message) }
 }
+const managerApp = () => createApp({ globalData: { isLogin: true,
+  userInfo: { staffId: 7, stationId: 11, role: 'STATION_MANAGER' } } })
+const guideKey = 'manager-guide-v1:7:11'
 const read = p => fs.readFileSync(path.resolve(__dirname, '../..', p), 'utf8')
 const { orderActions } = require('../../miniapp-delivery/utils/order-actions')
 const { parseWxml, validateConditionalSiblings, renderElements } = require('./wxml-tree')
@@ -67,10 +70,31 @@ async function main() {
       assert(overlayZ > tabZ, 'root-level overlay must paint above the tabbar')
     }
   })
+  await test('scrollable dispatch picker selects the seventh row and cancels when leaving', async () => {
+    const wx = createWx()
+    const page = loadPage('miniapp-delivery/pages/coordination/index.js', { wx, app: managerApp(), stubs: { 'api/delivery': {} } })
+    let blocked = false, selection = -1
+    page.getTabBar = () => ({ setModalBlocked: value => { blocked = value } })
+    page._dispatchPageActive = true
+    const rows = Array.from({ length: 8 }, (_, i) => '配送员 ' + i)
+    const open = () => page.showDispatchPicker(rows, '选择配送员', res => { selection = res.tapIndex })
+    const pending = open()
+    assert.strictEqual(blocked, true)
+    assert.strictEqual(page.data.colleagueNames.length, 8)
+    page.onPickColleague({ currentTarget: { dataset: { index: 6 } } })
+    await pending
+    assert.strictEqual(selection, 6)
+    assert.strictEqual(blocked, false)
+    const canceled = open()
+    page.onHide()
+    await canceled
+    assert.strictEqual(selection, 6)
+    assert.strictEqual(blocked, false)
+  })
   await test('modal buttons fit the actual available viewport rather than full screen height', () => {
     const wx = createWx()
     wx.getWindowInfo = () => ({ screenHeight: 568, windowHeight: 504 })
-    const page = loadPage('miniapp-delivery/pages/coordination/index.js', { wx, stubs: { 'api/delivery': {} } })
+    const page = loadPage('miniapp-delivery/pages/coordination/index.js', { wx, app: managerApp(), stubs: { 'api/delivery': {} } })
     page.onOpenGuide()
     assert.strictEqual(page.data.modalBottomInset, 64)
     const measuredOldCenter = (506.3374938964844 + 554.9999961853027) / 2
@@ -91,7 +115,7 @@ async function main() {
   await test('background tabbar stays blocked until every modal closes and restores on page hide', () => {
     const wx = createWx()
     let blocked = false
-    const page = loadPage('miniapp-delivery/pages/coordination/index.js', { wx, stubs: { 'api/delivery': {} } })
+    const page = loadPage('miniapp-delivery/pages/coordination/index.js', { wx, app: managerApp(), stubs: { 'api/delivery': {} } })
     page.getTabBar = () => ({ setModalBlocked: value => { blocked = value } })
     page.onOpenGuide()
     assert.strictEqual(blocked, true)
@@ -122,7 +146,7 @@ async function main() {
     const event = { currentTarget: { dataset: { path: '/pages/mine/index' } } }
     bar.setModalBlocked(true); bar.onTap(event)
     assert.strictEqual(navigations, 0)
-    assert(read('miniapp-delivery/custom-tab-bar/index.wxml').includes('hidden="{{modalBlocked}}"'))
+    assert(read('miniapp-delivery/custom-tab-bar/index.wxml').includes('hidden="{{!ready || modalBlocked}}"'))
     bar.setModalBlocked(false); bar.onTap(event)
     assert.strictEqual(navigations, 1)
   })
@@ -130,7 +154,7 @@ async function main() {
     const tree = parseWxml(read('miniapp-delivery/pages/coordination/index.wxml'))
     const pageMeta = tree.children.find(n => n.tag === 'page-meta')
     assert(pageMeta, 'touchmove alone does not stop actual desktop wheel events')
-    assert.strictEqual(pageMeta.attrs['page-style'], "{{showGuide || showAssignModal ? 'overflow: hidden;' : ''}}", 'lock only this page while either modal is open and restore afterward')
+    assert.strictEqual(pageMeta.attrs['page-style'], "{{showGuide || showAssignModal || colleaguePickerOpen ? 'overflow: hidden;' : ''}}", 'lock only this page while either modal is open and restore afterward')
     const overlays = []
     const visit = node => {
       if ((node.attrs && node.attrs.class || '') === 'modal-overlay') overlays.push(node)
@@ -148,8 +172,8 @@ async function main() {
       assert(!('catchtouchmove' in overlay.attrs) && !('catchtouchmove' in content.attrs), 'do not block native scrolling by catching its ancestor movement')
       const list = content.children.find(n => n.tag === 'scroll-view')
       assert(list && 'scroll-y' in list.attrs && !('catchtouchmove' in list.attrs))
-      const button = content.children.find(n => n.tag === 'button')
-      assert(button.attrs.class.split(/\s+/).includes('af-action--cancel'), 'keep the cancel action family')
+      const button = content.children.find(n => n.tag === 'button' && n.attrs.bindtap === close)
+      assert(button.attrs.class.split(/\s+/).includes(index === 0 ? 'af-action--cancel' : 'af-action--quiet'))
       assert.strictEqual(button.attrs.bindtap, close)
       assert(!('wx:if' in button.attrs) && !('hidden' in button.attrs), 'keep the required close action visible')
     }
@@ -160,11 +184,12 @@ async function main() {
     const wx = createWx(); const stored = {}; let navigations = 0; let scrollResets = 0
     wx.setStorageSync = (k, v) => { stored[k] = v }
     wx.switchTab = () => { navigations++ }; wx.navigateTo = () => { navigations++ }; wx.pageScrollTo = () => { scrollResets++ }
-    const page = loadPage('miniapp-delivery/pages/coordination/index.js', { wx, stubs: { 'api/delivery': {} } })
+    const page = loadPage('miniapp-delivery/pages/coordination/index.js', { wx, app: managerApp(), stubs: { 'api/delivery': {} } })
     page.setData({ activeTab: 'pool', acceptTab: 'directed', dispatchTab: 'directed', showAssignModal: true, currentOrderId: 7 })
     const listsBefore = JSON.stringify(page.data.lists)
     page.onOpenGuide(); page.onCloseGuide(); page.onCloseModal()
-    assert.strictEqual(stored['delivery-coordination-guide-v2'], true)
+    assert.strictEqual(stored[guideKey].target, 'status')
+    assert.strictEqual(page.data.guideContinue, true)
     assert(!page.data.showGuide && !page.data.showAssignModal)
     assert.strictEqual(page.data.currentOrderId, null)
     assert.strictEqual(page.data.activeTab, 'pool'); assert.strictEqual(page.data.acceptTab, 'directed'); assert.strictEqual(page.data.dispatchTab, 'directed')
@@ -216,6 +241,59 @@ async function main() {
       assert(bottom >= 100 * width / 750 + safe + 12, `width=${width} safe=${safe} padding=${bottom}`)
     }
   })
+  await test('pending cards show elapsed order time across midnight and update while visible', async () => {
+    const realNow = Date.now
+    const realSetInterval = global.setInterval
+    const realClearInterval = global.clearInterval
+    let now = Date.parse('2026-11-14T00:19:00+08:00')
+    let refresh, stopped
+    Date.now = () => now
+    global.setInterval = callback => { assert(!refresh, 'only one timer'); refresh = callback; return 42 }
+    global.clearInterval = timer => { stopped = timer }
+    const orders = [
+      { id: 1, createTime: '2026-11-13T23:01:00', deliveryDeadlineText: '11月14日 09:00' },
+      { id: 2, createTime: '2026-11-13T16:18:59Z' },
+      { id: 3, createTime: '2026-11-14T00:20:00' },
+      { id: 4, createTime: 'unknown' },
+      { id: 5 }
+    ]
+    const ok = data => Promise.resolve({ code: 0, data })
+    try {
+      const page = loadPage('miniapp-delivery/pages/coordination/index.js', { app: managerApp(), stubs: {
+        'utils/request': { get: url => ok(url.endsWith('/station-pending') ? orders : []) },
+        'api/delivery': {
+          getStaffList: () => ok([]), getPoolOrders: () => ok([]), getDirectedIncoming: () => ok([]),
+          getDispatchTracking: () => ok([]), getPendingApprovals: () => ok({ customer: [], station: [] })
+        }
+      } })
+      const setData = page.setData
+      page.setData = (patch, done) => {
+        for (const key of Object.keys(patch)) {
+          const match = /^lists\.pending\[(\d+)\]\.pendingAgeText$/.exec(key)
+          if (match) page.data.lists.pending[Number(match[1])].pendingAgeText = patch[key]
+        }
+        setData.call(page, patch, done)
+      }
+      page._todoHidden = false
+      await page.loadAllData()
+      const ages = () => page.data.lists.pending.map(order => order.pendingAgeText)
+      assert.deepStrictEqual(ages(), ['已下单 1 小时 18 分钟', '已下单不足 1 分钟', '', '', ''])
+      assert.strictEqual(page.data.lists.pending[0].deliveryDeadlineText, '11月14日 09:00')
+      now += 60000
+      page.switchTab({ currentTarget: { dataset: { tab: 'approval' } } })
+      refresh()
+      assert.strictEqual(ages()[0], '已下单 1 小时 18 分钟')
+      page.switchTab({ currentTarget: { dataset: { tab: 'pending' } } })
+      assert.deepStrictEqual(ages(), ['已下单 1 小时 19 分钟', '已下单 1 分钟', '已下单不足 1 分钟', '', ''])
+      await page.loadAllData()
+      page.onHide()
+      assert.strictEqual(stopped, 42)
+    } finally {
+      Date.now = realNow
+      global.setInterval = realSetInterval
+      global.clearInterval = realClearInterval
+    }
+  })
   await test('incoming directed tasks are separate from my dispatch and public pool', async () => {
     const wx = createWx()
     const app = createApp({ globalData: { userInfo: { role: 'STATION_MANAGER', stationId: 8, id: 20 } } })
@@ -237,10 +315,36 @@ async function main() {
     assert.strictEqual(page.data.tabs.find(t => t.key === 'pool').count, 2)
     assert.strictEqual(page.data.tabs.find(t => t.key === 'dispatch').count, 2)
   })
+  await test('dispatch and approval cards use the ordered address and the picker distinguishes zero from unknown workload', async () => {
+    const ok = data => Promise.resolve({ code: 0, data })
+    const rows = [{ id: 10, status: 1, addressSnapshot: '旧楼401', addressDetail: '新楼702' },
+      { id: 11, status: 1, addressDetail: '新楼702' }]
+    const candidates = [{ id: 1, assignedOrderCount: 13, deliveringOrderCount: 2 },
+      { id: 2, assignedOrderCount: 0, deliveringOrderCount: 0 }, { id: 3 }]
+    const page = loadPage('miniapp-delivery/pages/coordination/index.js', { wx: createWx(), app: managerApp(), stubs: {
+      'utils/request': { get: url => ok(url.endsWith('/station-pending') ? rows : []) },
+      'api/delivery': { getStaffList: () => ok(candidates), getPoolOrders: () => ok(rows),
+        getDirectedIncoming: () => ok(rows), getDispatchTracking: () => ok(rows.map(row => ({ ...row, dispatchKind: 'DIRECTED' }))),
+        getPendingApprovals: () => ok({ customer: rows, station: rows }) }
+    } })
+    await page.loadAllData()
+    const tree = parseWxml(read('miniapp-delivery/pages/coordination/index.wxml'))
+    for (const state of [{ activeTab: 'pending' }, { activeTab: 'approval', approvalTab: 'customer' },
+      { activeTab: 'approval', approvalTab: 'station' }, { activeTab: 'pool', acceptTab: 'pool' },
+      { activeTab: 'pool', acceptTab: 'directed' }, { activeTab: 'dispatch', dispatchTab: 'directed' }]) {
+      const text = renderElements(tree, { ...page.data, ...state, isManager: true }, { includeText: true }).map(n => n.text)
+      assert(text.includes('旧楼401')); assert(text.includes('本单地址待核实')); assert(!text.includes('新楼702'))
+    }
+    page.onShowAssign({ currentTarget: { dataset: { id: 10 } } })
+    assert.strictEqual(page.data.assignAddress, '旧楼401')
+    const labels = renderElements(tree, page.data, { includeText: true }).filter(node => node.className === 'assign-workload')
+    assert.deepStrictEqual(labels.map(node => node.text), ['待接 13 · 在送 2', '待接 0 · 在送 0', '单量待核实'])
+    page.onHide()
+  })
   await test('completed detail cannot navigate to complete even through a stale tap', () => {
     const wx = createWx(); let navigations = 0
     wx.navigateTo = () => { navigations++ }
-    const page = loadPage('miniapp-delivery/pages/order/detail.js', { wx, stubs: { 'api/delivery': {} } })
+    const page = loadPage('miniapp-delivery/pages/order/detail.js', { wx, app: managerApp(), stubs: { 'api/delivery': {} } })
     page.setData({ orderId: 1, order: { status: 4, deliveryStaffId: 20, deliveryStationId: 8 } })
     page.onComplete()
     assert.strictEqual(navigations, 0)
@@ -265,15 +369,21 @@ async function main() {
     assert(!orderActions({ ...order, transferPendingSubKind: 'TRANSFER' }, { role: 'STATION_MANAGER', stationId: 8, staffId: 30 }).canWithdrawTransfer)
     for (const status of [1, 3, 4, 5]) assert(!orderActions({ ...order, status }, { role: 'DELIVERY', stationId: 8, staffId: 20 }).canComplete)
   })
-  await test('rendered guide explains barrel settlement without repeated dispatch cautions', () => {
-    const page = loadPage('miniapp-delivery/pages/coordination/index.js', { wx: createWx(), stubs: { 'api/delivery': {} } })
-    const elements = renderElements(parseWxml(read('miniapp-delivery/pages/coordination/index.wxml')),
-      { ...page.data, isManager: true, showGuide: true }, { includeText: true })
-    const steps = elements.filter(e => e.className.split(/\s+/).includes('guide-step')).map(e => e.text)
-    assert.strictEqual(steps.length, 5)
-    assert(steps.some(t => t.includes('查看本站派出订单的接单和配送进度')))
-    assert(steps.some(t => t.includes('桶折款：水站之间交接桶时，按约定折算的金额')))
-    assert(!steps.join('').match(/履约|风险需双方确认|接单前查看|负责/))
+  await test('guide shows one task per step and the external assignment copy preserves its risk facts', () => {
+    const page = loadPage('miniapp-delivery/pages/coordination/index.js', { wx: createWx(), app: managerApp(), stubs: { 'api/delivery': {} } })
+    const tree = parseWxml(read('miniapp-delivery/pages/coordination/index.wxml'))
+    const steps = page.data.guideSteps.map((_, guideStep) => {
+      const elements = renderElements(tree, { ...page.data, isManager: true, showGuide: true, guideStep }, { includeText: true })
+      const copy = elements.filter(e => e.className.split(/\s+/).includes('guide-step')).map(e => e.text)
+      assert.strictEqual(copy.length, 1)
+      return copy[0]
+    })
+    assert(steps[0].includes('下一步'))
+    assert(steps[1].includes('补货 / 盘点'))
+    assert(steps[2].includes('代客下单'))
+    assert(steps[3].includes('待分配'))
+    assert(steps[4].includes('确认收款'))
+    assert(steps[5].includes('退还申请'))
     const source = read('AquaFlow-backend/src/main/java/com/example/aquaflow/service/impl/OrderWorkflowServiceImpl.java')
     // Windows autocrlf must not turn this copy check into a null-match failure.
     for (const newline of ['\n', '\r\n']) {
@@ -285,9 +395,9 @@ async function main() {
   await test('guide can be skipped and replayed without blocking task actions', () => {
     const wx = createWx(); const values = {}
     wx.setStorageSync = (key, value) => { values[key] = value }
-    const page = loadPage('miniapp-delivery/pages/coordination/index.js', { wx, stubs: { 'api/delivery': {} } })
+    const page = loadPage('miniapp-delivery/pages/coordination/index.js', { wx, app: managerApp(), stubs: { 'api/delivery': {} } })
     page.onOpenGuide(); assert(page.data.showGuide)
-    page.onCloseGuide(); assert(!page.data.showGuide); assert(values['delivery-coordination-guide-v2'])
+    page.onCloseGuide(); assert(!page.data.showGuide); assert(values[guideKey])
     page.onOpenGuide(); assert(page.data.showGuide)
   })
   await test('staff transfer is excluded from manager daily queues while return/cancel remain', async () => {

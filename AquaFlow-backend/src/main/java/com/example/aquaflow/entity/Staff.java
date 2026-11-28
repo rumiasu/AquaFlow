@@ -3,6 +3,8 @@ package com.example.aquaflow.entity;
 import lombok.Data;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.LocalDateTime;
 
@@ -57,6 +59,15 @@ public class Staff {
 
     /** 状态: 1 在职 2 离职 */
     private Integer status;
+
+    /** 只读投影，站长名单下发。旧名单和其它员工查询可没有这些字段。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Integer assignedOrderCount;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Integer deliveringOrderCount;
 
     /** 创建时间 */
     private LocalDateTime createTime;

@@ -1,3 +1,5 @@
+@import "../../../styles/commercial-review.wxss";
+@import "../station-atlas.wxss";
 .container { background: var(--bg-color); min-height: 100vh; padding: 24rpx; }
 
 /* 口径说明：讲清"这里是什么、这里能做什么" */
@@ -40,7 +42,7 @@
   padding: 4rpx 14rpx;
   border-radius: 8rpx;
   background: var(--primary-bg);
-  color: var(--primary-color);
+  color: var(--spring-link);
   margin-bottom: 12rpx;
 }
 
@@ -96,7 +98,7 @@
   border-radius: 999rpx;
   background: var(--primary-bg);
   border: 1rpx solid var(--primary-color);
-  color: var(--primary-color);
+  color: var(--spring-link);
   font-size: 14px;
 }
 
@@ -105,7 +107,7 @@
 
 /* 2026-10-22：经营任务层级与窄屏触控；业务状态和数据来源保持原样。 */
 .work-head { padding: 8rpx 4rpx 24rpx; }
-.work-title { display:block; font-size:38rpx; font-weight:700; line-height:1.4; color:var(--text-primary); }
+.work-title { display:block; font-size:38rpx; font-weight:500; line-height:1.4; color:var(--text-primary); }
 .work-desc { display:block; margin-top:8rpx; font-size:26rpx; line-height:1.6; color:var(--text-regular); }
 
 .container { box-sizing:border-box; }
@@ -120,13 +122,13 @@
 .fb-card textarea { width:100%; box-sizing:border-box; padding:20rpx; border:1rpx solid var(--border-color); background:var(--bg-color); border-radius:10rpx; font-size:30rpx; line-height:1.6; }
 .refund-note-form { margin-top:20rpx; padding-top:20rpx; border-top:1rpx solid var(--border-color); }
 
-.fb-card button:not(.af-action):not(.af-choice):not(.af-entry) { background: var(--bg-white); color: var(--primary-color); border: 1rpx solid var(--border-color); }
+.fb-card button:not(.af-action):not(.af-choice):not(.af-entry) { background: var(--bg-white); color: var(--spring-link); border: 1rpx solid var(--border-color); }
 .fb-card button:not(.af-action):not(.af-choice):not(.af-entry).primary-action { min-height: 48px; background: var(--primary-color); color: #fff; }
 .retry-btn { min-height: 44px; }
 
 .section-tabs { display:flex; gap:12rpx; margin-bottom:20rpx; }
-.section-tabs button:not(.af-action):not(.af-choice):not(.af-entry) { flex:1; min-height:44px; height:auto; line-height:1.5; color:var(--text-regular); background:#fff; border:1rpx solid var(--border-color); }
-.section-tabs button:not(.af-action):not(.af-choice):not(.af-entry).active { color:var(--primary-color); background:var(--primary-bg); border-color:var(--primary-color); }
+.section-tabs button:not(.af-action):not(.af-choice):not(.af-entry) { flex:1; min-height:44px; height:auto; line-height:1.5; color:var(--text-regular); background:var(--spring-card,#fff); border:1rpx solid var(--border-color); }
+.section-tabs button:not(.af-action):not(.af-choice):not(.af-entry).active { color:var(--spring-link); background:var(--primary-bg); border-color:var(--primary-color); }
 
 /* B3: shared B0 families own control appearance; this page owns only arrangement. */
 page { --primary-color:var(--af-primary); --primary-bg:var(--af-soft); --warning-color:var(--af-strong); --warning-bg:var(--af-soft); --text-primary:var(--af-ink); --text-regular:var(--af-text-secondary); --border-color:var(--af-border); }
@@ -174,3 +176,12 @@ button.af-entry::after { border:0; }
 .fb-card .category { font-size:24rpx; color:var(--text-secondary); }
 .b3-dispute-history { padding:16rpx 0 24rpx 28rpx; margin-left:8rpx; border-left:2rpx solid var(--border-color); line-height:1.65; }
 .state.error { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); color:var(--text-regular); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .section-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.approved-ui .section-tabs button { min-width: 0; width: 100%; }
+.approved-ui .section-tabs .af-choice__face { display: flex; flex-direction: column; gap: 5px; align-items: center; min-height: 60px; }
+.approved-ui .approved-dispute-record { display: grid; grid-template-columns: minmax(64px,.8fr) minmax(0,2fr); gap: 10px; margin: 8px 0; }
+.approved-ui .approved-dispute-record .b3-dispute-state { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; border-radius: 7px; padding: 6px; background: var(--spring-soft); text-align: center; }
+.approved-ui .approved-dispute-detail { min-width: 0; }
+.approved-ui .approved-dispute-detail button { width: 100%; margin: 5px 0 0; font-size: 13px; padding: 6px; }

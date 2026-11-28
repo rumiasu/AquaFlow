@@ -1,3 +1,5 @@
+@import "../../../../../styles/commercial-review.wxss";
+@import "../../../station-atlas.wxss";
 /* 新建资产调整单。单位一律 rpx；.container / .card 沿用 app.wxss 既有类，不重复定义 */
 .banner {
   margin: 24rpx;
@@ -39,7 +41,7 @@
 .field-input .placeholder { color: var(--text-placeholder); font-size: 26rpx; }
 
 .field-hint { font-size: 24rpx; color: var(--text-secondary); margin-top: 12rpx; line-height: 1.6; }
-.field-link { font-size: 24rpx; color: var(--primary-color); margin-top: 14rpx; }
+.field-link { font-size: 24rpx; color: var(--spring-link); margin-top: 14rpx; }
 
 /* 欠桶方向：补记 / 核销 二选一（OVER_ADJUST 的 qty 是带符号增量，必须让站长明确选） */
 .sign-row { display: flex; gap: 16rpx; }
@@ -49,14 +51,14 @@
   padding: 20rpx 12rpx;
   border-radius: 12rpx;
   border: 2rpx solid var(--border-color);
-  background: #fff;
+  background: var(--spring-card);
   font-size: 14px;
   color: var(--text-regular);
 }
 .sign-btn.active {
   border-color: var(--primary-color);
   background: var(--primary-bg);
-  color: var(--primary-color);
+  color: var(--spring-link);
   font-weight: 600;
 }
 
@@ -90,14 +92,14 @@
 }
 
 /* 试算结果 */
-.preview-type { font-size: 26rpx; color: var(--primary-color); margin-bottom: 16rpx; }
+.preview-type { font-size: 26rpx; color: var(--spring-link); margin-bottom: 16rpx; }
 .preview-head,
 .preview-row { display: flex; align-items: center; padding: 14rpx 0; font-size: 26rpx; }
 .preview-head { color: var(--text-secondary); font-size: 24rpx; border-bottom: 1rpx solid var(--border-light); }
 .preview-row { border-bottom: 1rpx solid var(--border-light); }
 .col { flex: 1; text-align: center; color: var(--text-primary); }
 .col-name { flex: 1.2; text-align: left; color: var(--text-regular); }
-.col.after { font-weight: 600; color: var(--primary-color); }
+.col.after { font-weight: 600; color: var(--spring-link); }
 .preview-note {
   font-size: 23rpx;
   color: var(--text-regular);
@@ -120,7 +122,7 @@
   justify-content: center;
   font-size: 14px;
 }
-.btn-half.ghost { background: #fff; color: var(--primary-color); border: 2rpx solid var(--primary-color); }
+.btn-half.ghost { background: var(--spring-card); color: var(--spring-link); border: 2rpx solid var(--primary-color); }
 .btn-half.primary { background: var(--primary-gradient); color: #fff; font-weight: 600; }
 .footer-tip {
   margin: 20rpx 24rpx 60rpx;
@@ -161,10 +163,12 @@
 .footer { gap:16rpx; }
 .footer-tip { padding-bottom:28rpx; }
 
-.evidence-del { width:44px; height:44px; line-height:44px; top:-8px; right:-8px; z-index:1; }
+button.evidence-del { width:44px; height:44px; top:0; right:0; z-index:1; display:flex; align-items:flex-start; justify-content:flex-end; padding:0; margin:0; background:transparent; line-height:1; }
+button.evidence-del::after { border:0; }
+.evidence-del > text { display:flex; align-items:center; justify-content:center; width:24px; height:24px; margin:3px; border-radius:50%; background:rgba(0,0,0,.72); color:#fff; font-size:19px; }
 .field-hint button:not(.af-action):not(.af-choice):not(.af-entry) { min-height:44px; height:auto; line-height:1.5; }
 
-.product-toggle { min-height:44px; height:auto; line-height:1.5; white-space:normal; padding:20rpx; background:#fff; color:var(--primary-color); border:1rpx solid var(--border-color); }
+.product-toggle { min-height:44px; height:auto; line-height:1.5; white-space:normal; padding:20rpx; background:var(--spring-card); color:var(--spring-link); border:1rpx solid var(--border-color); }
 
 /* B3: shared B0 families own control appearance; this page owns only arrangement. */
 page { --primary-color:var(--af-primary); --primary-bg:var(--af-soft); --warning-color:var(--af-strong); --warning-bg:var(--af-soft); --text-primary:var(--af-ink); --text-regular:var(--af-text-secondary); --border-color:var(--af-border); }
@@ -196,3 +200,9 @@ button.af-entry::after { border:0; }
 .preview-row { padding:24rpx 0; gap:16rpx; }
 .preview-row .col { min-width:0; overflow-wrap:anywhere; }
 .footer-tip { padding:24rpx 0; line-height:1.65; font-size:26rpx; color:var(--text-regular); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .card { background: var(--spring-card); border: 1px solid var(--spring-line); border-radius: 8px; box-shadow: none; }
+.approved-ui .preview-head { font-weight: 750; color: var(--spring-link); }
+.approved-ui .preview-row { border-bottom: 1px solid var(--spring-line); }
+.approved-ui .footer { border-top: 1px solid var(--spring-line); background: var(--spring-card); }

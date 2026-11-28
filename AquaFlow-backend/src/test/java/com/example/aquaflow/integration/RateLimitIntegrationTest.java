@@ -56,6 +56,7 @@ class RateLimitIntegrationTest extends AbstractIntegrationTest {
         String[] registered = {
                 "/api/auth/login",
                 "/api/auth/test-login",
+                "/api/auth/test-register",
                 "/api/auth/wx-login",
                 "/api/auth/wx-login-staff",
                 "/api/auth/dev-login",

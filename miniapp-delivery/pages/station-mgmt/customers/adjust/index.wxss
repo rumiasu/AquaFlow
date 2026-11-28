@@ -1,3 +1,5 @@
+@import "../../../../styles/commercial-review.wxss";
+@import "../../station-atlas.wxss";
 /* 站长资产调整单列表。单位一律 rpx；通用容器/卡片沿用 app.wxss 的 .container / .card，不在此重复定义 */
 .topbar {
   display: flex;
@@ -8,7 +10,7 @@
   background: var(--bg-card);
 }
 .topbar-info { display: flex; flex-direction: column; gap: 8rpx; min-width: 0; }
-.topbar-title { font-size: 34rpx; font-weight: 700; color: var(--text-primary); }
+.topbar-title { font-size: 34rpx; font-weight: 500; color: var(--text-primary); }
 .topbar-sub { font-size: 24rpx; color: var(--text-secondary); }
 .btn-new {
   flex-shrink: 0;
@@ -37,7 +39,7 @@
 }
 .card-head-left { display: flex; flex-direction: column; gap: 8rpx; min-width: 0; }
 .adjust-no { font-size: 28rpx; font-weight: 600; color: var(--text-primary); }
-.adjust-type { font-size: 24rpx; color: var(--primary-color); }
+.adjust-type { font-size: 24rpx; color: var(--spring-link); }
 
 /* 状态色：文案用后端下发的 statusText，这里只管配色 */
 .status { font-size: 24rpx; padding: 6rpx 16rpx; border-radius: 8rpx; flex-shrink: 0; }
@@ -55,7 +57,7 @@
 }
 .info-row .label { color: var(--text-secondary); flex-shrink: 0; }
 .info-row .value { color: var(--text-primary); text-align: right; word-break: break-all; }
-.info-row .value.strong { font-weight: 600; color: var(--primary-color); }
+.info-row .value.strong { font-weight: 600; color: var(--spring-link); }
 
 .card-actions { display: flex; gap: 20rpx; margin-top: 20rpx; }
 .btn-ghost, .btn-exec {
@@ -131,3 +133,8 @@ button.af-entry::after { border:0; }
 .adjust-no { font-size:24rpx; color:var(--text-secondary); overflow-wrap:anywhere; }
 .info-row { align-items:flex-start; gap:24rpx; padding:12rpx 0; }
 .info-row .value { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui .topbar { background: var(--spring-soft); border-radius: 8px; border: 1px solid var(--spring-line); }
+.approved-ui .record-card { border: 1px solid var(--spring-line); border-radius: 8px; box-shadow: none; }
+.approved-ui .card-head { background: var(--spring-soft); padding: 7px; border-radius: 6px; }

@@ -7,6 +7,7 @@ const assert = require('assert')
 const fs = require('fs')
 const path = require('path')
 const { parseWxml, renderElements } = require('./wxml-tree')
+const { themePalettes, resolveValue } = require('./staff-theme-colors')
 const ROOT = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(__dirname, '..', '..')
 function read(rel, stack = []) {
   if (stack.includes(rel)) throw new Error('cyclic WXSS import: ' + rel)
@@ -132,15 +133,8 @@ function property(sheet, selector, name) {
   assert(value, selector + ' missing ' + name)
   return value
 }
-function tokens(rel) { const blocks = rules(read(rel)).filter(rule => rule.selector === 'page'); assert(blocks.length, rel + ' missing page tokens'); return Object.assign({}, ...blocks.map(rule => rule.declarations)) }
 function color(value, palette) {
-  const seen = new Set()
-  while (value.startsWith('var(')) {
-    const match = /^var\((--[\w-]+)(?:,\s*([^)]*))?\)$/.exec(value)
-    assert(match && !seen.has(match[1]), 'unsupported/cyclic color ' + value)
-    seen.add(match[1]); value = palette[match[1]] || match[2]
-    assert(value, 'missing token ' + match[1])
-  }
+  value = resolveValue(value, palette)
   const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(value)
   assert(hex, 'unsupported opaque color ' + value)
   const digits = hex[1].length === 3 ? hex[1].split('').map(x => x + x).join('') : hex[1]
@@ -154,10 +148,8 @@ function contrast(a, b) {
   const x = luminance(a), y = luminance(b)
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
 }
-const palettes = {
-  'miniapp-user': tokens('miniapp-user/app.wxss'),
-  'miniapp-delivery': tokens('miniapp-delivery/app.wxss')
-}
+const appearances = Object.fromEntries(['miniapp-user', 'miniapp-delivery'].map(app => [app, themePalettes(app, ROOT)]))
+const palettes = Object.fromEntries(Object.entries(appearances).map(([app, modes]) => [app, modes.light]))
 let passed = 0, failed = 0
 function test(name, action) {
   try { action(); passed++; console.log('  PASS ' + name) }
@@ -190,7 +182,7 @@ const knownFacts = [
   ['return-refund manager amount', 'miniapp-delivery/pages/station-mgmt/barrel-return/index.wxml', '应退押金', 'miniapp-delivery/pages/station-mgmt/barrel-return/index.wxss', '.muted'],
   ['barrel-rights', 'miniapp-user/pages/barrel/index.wxml', '我的桶', 'miniapp-user/pages/barrel/index.wxss', '.stat-label'],
   ['barrel-return-station', 'miniapp-user/pages/barrel/index.wxml', '办理水站', 'miniapp-user/pages/barrel/index.wxss', '.return-tip'],
-  ['roles-stations', 'miniapp-delivery/pages/role-select/index.wxml', '选择身份只是登记意向', 'miniapp-delivery/pages/role-select/index.wxss', '.footer-tip']
+  ['roles-stations', 'miniapp-delivery/pages/role-select/index.wxml', '水站建好或入站申请通过后，身份就生效', 'miniapp-delivery/pages/role-select/index.wxss', '.footer-tip']
 ]
 for (const [object, wxml, fact, wxss, selector] of knownFacts) test('known A01 binding ' + object, () => {
   assert(read(wxml).replace(/<!--[\s\S]*?-->/g, '').includes(fact), 'necessary fact absent')
@@ -198,6 +190,27 @@ for (const [object, wxml, fact, wxss, selector] of knownFacts) test('known A01 b
   const foreground = color(property(rules(read(wxss)), selector, 'color'), palette)
   for (const background of ['#FFFFFF', 'var(--af2-surface-order)', 'var(--af2-surface-physical)', 'var(--af2-surface-money)']) {
     assert(contrast(foreground, color(background, palette)) >= 4.5, object + ' readable semantic surface')
+  }
+})
+
+test('role selection keeps both role descriptions and the activation condition readable in both appearances', () => {
+  const sheet = rules(read('miniapp-delivery/pages/role-select/index.wxss'))
+  const page = parseWxml(read('miniapp-delivery/pages/role-select/index.wxml'))
+  const footer = page.children[0].children.find(item => item.attrs?.class === 'footer-tip')
+  assert(footer)
+  for (const [mode, palette] of Object.entries(appearances['miniapp-delivery'])) {
+    const elements = renderElements({ children: [footer] }, { appearance: mode, selecting: false }, { includeText: true })
+    assert(elements.some(item => item.text.includes('水站建好或入站申请通过后，身份就生效')))
+    for (const [label, surface, background] of [
+      ['.footer-tip', '.lv2-page', 'background'],
+      ['.role-desc', '.lv2-role .role-card', 'background'],
+      ['.role-desc', '.lv2-role .role-card:active', 'background']
+    ]) {
+      const textColor = color(property(sheet, label, 'color'), palette)
+      const surfaceColor = color(property(sheet, surface, background), palette)
+      const ratio = contrast(textColor, surfaceColor)
+      assert(ratio >= 4.5, mode + ' ' + label + ' on ' + surface + ': ' + ratio + ':1')
+    }
   }
 })
 
@@ -232,10 +245,13 @@ test('selected customer choices and retry surfaces retain readable text', () => 
 })
 
 test('approved shared palette preserves disabled and decorative semantic roles', () => {
-  for (const palette of Object.values(palettes)) {
-    assert.strictEqual(palette['--text-secondary'], '#637083')
-    assert.strictEqual(palette['--text-placeholder'], '#9CA7B5')
-    assert.strictEqual(palette['--text-regular'], '#4B596A')
+  for (const modes of Object.values(appearances)) for (const [mode, palette] of Object.entries(modes)) {
+    const card = color(palette['--spring-card'], palette)
+    for (const [role, expected] of [['--text-secondary', '--spring-muted'], ['--text-regular', '--spring-muted'], ['--text-placeholder', '--spring-hint']]) {
+      const foreground = color(palette[role], palette)
+      assert.deepEqual(foreground, color(palette[expected], palette), mode + ' ' + role)
+      assert(contrast(foreground, card) >= 4.5, mode + ' ' + role + ' on card')
+    }
   }
   for (const [rel, selector, name, expected] of [
     ['miniapp-delivery/pages/station-mgmt/customers/index.wxss', '.badge.act-lost', 'background', 'var(--text-secondary)'],

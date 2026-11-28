@@ -1,20 +1,9 @@
-<view class="container">
+<view class="approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-people">
   <view class="work-head"><text class="work-title">客户</text></view>
   <view class="scope-banner">
     <text class="scope-label">{{stationScopeLabel}}</text>
     <view class="af-action af-action--quiet b3-on-station-scope-retry" wx:if="{{stationScopeState !== 'ready' && stationScopeState !== 'loading'}}" bindtap="onStationScopeRetry"><view class="af-action__face">核实水站</view></view>
   </view>
-  <view class="search-bar">
-    <input class="search-input" placeholder="搜索姓名、手机号或地址" value="{{keyword}}" bindinput="onKeywordInput" confirm-type="search" bindconfirm="onSearch" />
-    <view class="af-action af-action--quiet b3-on-search" bindtap="onSearch"><view class="af-action__face"><text>搜索</text></view></view>
-  </view>
-
-  <view class="filter-chips">
-    <view class="af-choice b3-on-filter-type {{filterType === 'all' ? 'af-choice--selected' : ''}}" data-type="all" bindtap="onFilterType"><view class="af-choice__face"><text>全部</text></view></view>
-    <view class="af-choice b3-on-filter-type {{filterType === '1' ? 'af-choice--selected' : ''}}" data-type="1" bindtap="onFilterType"><view class="af-choice__face"><text>普通客户</text></view></view>
-    <view class="af-choice b3-on-filter-type {{filterType === '2' ? 'af-choice--selected' : ''}}" data-type="2" bindtap="onFilterType"><view class="af-choice__face"><text>企业客户</text></view></view>
-  </view>
-
   <!--
     企业身份（v50 审核 + v51 阈值）—— **本页与企业身份有关的全部操作都在这一个弹窗里**。
     [2026-09-19 IA 重组 C5] 原先是两个弹窗（审核一个、阈值一个）加两处入口（待审横幅 + 设置行），
@@ -29,22 +18,33 @@
       <text class="ent-entry-desc" wx:elif="{{entCfgState === 'error'}}">企业身份设置读取失败 · 点击重试</text>
       <text class="ent-entry-desc" wx:else>企业身份设置未核实 · 点击核实</text>
     </view></view></view>
-  <view class="ent-entry" wx:elif="{{entCfg.enabled}}">
+  <view class="ent-entry {{entApplies.length ? 'ent-entry-pending' : ''}}" wx:elif="{{entCfg.enabled}}">
     <view class="ent-entry-left" bindtap="onEntOpen" data-view="review">
       <text class="ent-entry-title">企业身份</text>
       <view class="af-action af-action--quiet b3-on-ent-retry" wx:if="{{entAppliesState === 'unverified'}}" catchtap="onEntRetry"><view class="af-action__face">待审申请未核实 · 点击核实</view></view>
       <text class="ent-entry-desc" wx:elif="{{entAppliesState === 'loading'}}">待审申请加载中...</text>
       <view class="af-action af-action--quiet b3-on-ent-retry" wx:elif="{{entAppliesState === 'error'}}" catchtap="onEntRetry"><view class="af-action__face">待审申请读取失败 · 点击重试</view></view>
-      <text class="ent-entry-desc" wx:elif="{{entApplies.length}}">有 {{entApplies.length}} 条申请待审核</text>
+      <text class="ent-entry-desc ent-pending-copy" wx:elif="{{entApplies.length}}">{{entApplies.length}} 条待审 · 去审核 ›</text>
       <text class="ent-entry-desc" wx:else>暂无待审申请</text>
     </view>
     <text class="ent-entry-set" bindtap="onEntOpen" data-view="settings">提示阈值 ›</text>
   </view>
 
+  <view class="search-bar">
+    <input class="search-input" placeholder="搜索姓名、手机号或地址" value="{{keyword}}" bindinput="onKeywordInput" confirm-type="search" bindconfirm="onSearch" />
+    <view class="af-action af-action--quiet b3-on-search" bindtap="onSearch"><view class="af-action__face"><text>搜索</text></view></view>
+  </view>
+
+  <view class="filter-chips">
+    <view class="af-choice b3-on-filter-type {{filterType === 'all' ? 'af-choice--selected' : ''}}" data-type="all" bindtap="onFilterType"><view class="af-choice__face"><text>全部</text></view></view>
+    <view class="af-choice b3-on-filter-type {{filterType === '1' ? 'af-choice--selected' : ''}}" data-type="1" bindtap="onFilterType"><view class="af-choice__face"><text>普通客户</text></view></view>
+    <view class="af-choice b3-on-filter-type {{filterType === '2' ? 'af-choice--selected' : ''}}" data-type="2" bindtap="onFilterType"><view class="af-choice__face"><text>企业客户</text></view></view>
+  </view>
+
   <view class="af-action af-action--quiet b3-on-search" wx:if="{{!loading && loadError}}" bindtap="onSearch"><view class="af-action__face">{{loadError}} · 点击重试</view></view>
   <view class="customer-list" wx:if="{{!loading && !loadError}}">
     <view class="customer-card" wx:for="{{list}}" wx:key="id">
-      <view class="avatar" style="background:{{item.avatarColor}}">{{item.avatarText}}</view>
+      <view class="avatar" style="--identity-mark:{{item.avatarColor}}">{{item.avatarText}}</view>
       <view class="card-body">
         <view class="name-row">
           <text class="customer-name">{{item.name}}</text>
@@ -54,7 +54,7 @@
         <text class="customer-phone scope-label customer-number">客户编号：{{item.id}}</text>
         <view class="af-action af-action--quiet b3-on-call" wx:if="{{item.phone}}" bindtap="onCall" data-phone="{{item.phone}}"><view class="af-action__face">{{item.phoneMasked}} ›</view></view>
         <text class="customer-phone muted" wx:else>未填写电话</text>
-        <text class="customer-phone customer-address" wx:if="{{item.matchedAddressText}}">{{item.matchedAddressSource === 'ORDER_HISTORY' ? '本站历史订单地址命中' : '档案地址命中'}}：{{item.matchedAddressText}}</text>
+        <text class="customer-phone customer-address" wx:if="{{item.matchedAddressText}}">{{item.matchedAddressSource === 'ORDER_HISTORY' ? '以前送过的地址' : '客户地址'}}：{{item.matchedAddressText}}</text>
         <text class="customer-phone customer-address" wx:elif="{{item.addressText}}">默认档案地址：{{item.addressText}}</text>
 
         <view class="stat-row">
@@ -127,7 +127,8 @@
       <!-- ===== 审核视图 ===== -->
       <block wx:if="{{entView === 'review'}}">
         <!-- [2026-10-10] 核实/重试是未核实及失败态的主操作，不能沿用灰色空态文字。 -->
-        <view class="af-action af-action--quiet b3-on-ent-retry" wx:if="{{entAppliesState === 'unverified'}}" bindtap="onEntRetry"><view class="af-action__face">待审申请未核实 · 点击核实</view></view>
+        <view class="ent-empty" wx:if="{{entCfgState === 'ready' && !entCfg.enabled}}">企业身份功能未开启</view>
+        <view class="af-action af-action--quiet b3-on-ent-retry" wx:elif="{{entAppliesState === 'unverified'}}" bindtap="onEntRetry"><view class="af-action__face">待审申请未核实 · 点击核实</view></view>
         <view class="ent-empty" wx:elif="{{entAppliesState === 'loading'}}">待审申请加载中...</view>
         <view class="af-action af-action--quiet b3-on-ent-retry" wx:elif="{{entAppliesState === 'error'}}" bindtap="onEntRetry"><view class="af-action__face">待审申请读取失败 · 点击重试</view></view>
         <block wx:else>
@@ -178,4 +179,4 @@
     </view>
   </view>
 </view>
-<business-dialog id="business-dialog" />
+<business-dialog id="business-dialog" appearance="{{appearance}}" />

@@ -6,7 +6,10 @@ const { parseRegion } = require('../../../utils/address')
 
 // V1: 站长(尚未创建水站)使用 /api/auth/create-station 创建水站，
 // 只需要水站名称 + 定位（可选），其他字段使用默认值
+const appearance = require('../../../utils/spring-appearance')
+
 Page({
+  onHide() { appearance.hide(this) },
   data: {
     stationName: '',
     // [省, 市, 区] 固定 3 位（提交时按索引取值），直辖市已把重复的市置空
@@ -27,6 +30,7 @@ Page({
    * refreshIdentityAndRoute 只在「目标页 ≠ 当前页」时才跳，所以不会自我循环。
    */
   async onShow() {
+    appearance.show(this)
     if (this._formSession && !currentSession(this._formSession)) {
       this._locationSeq = (this._locationSeq || 0) + 1
       this.setData({ stationName: '', phone: '', region: [], regionText: '', address: '', latitude: null, longitude: null, locationText: '', description: '', locationError: '', submitting: false })
@@ -71,7 +75,7 @@ Page({
     if (dirty && typeof wx.enableAlertBeforeUnload === 'function') wx.enableAlertBeforeUnload({ message: '水站资料尚未创建，确定离开吗？' })
     else if (!dirty && typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload()
   },
-  onUnload() { this._unloaded = true; this._locationSeq = (this._locationSeq || 0) + 1; if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload() },
+  onUnload() { appearance.hide(this); this._unloaded = true; this._locationSeq = (this._locationSeq || 0) + 1; if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload() },
   onStationNameInput(e) { this.setData({ stationName: e.detail.value }); this.updateLeaveAlert() },
   onPhoneInput(e) { this.setData({ phone: e.detail.value }); this.updateLeaveAlert() },
   onToggleDescription() { this.setData({ descriptionExpanded: !this.data.descriptionExpanded }) },
@@ -166,7 +170,7 @@ Page({
       wx.hideLoading()
       wx.showToast({ title: '水站创建成功', icon: 'success' })
       setTimeout(() => {
-        if (!this._unloaded && currentSession(completedSession)) wx.switchTab({ url: '/pages/home/index' })
+        if (!this._unloaded && currentSession(completedSession)) app.routeByRole(false)
       }, 1500)
     } catch (err) {
       wx.hideLoading()

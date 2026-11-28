@@ -1,246 +1,92 @@
 @import "../../styles/actions.wxss";
+
+/* 订单明细用完整商品名；窄屏为长金额另起行，地址全称和编号可在详情核对。 */
 .order-card {
-  background: #fff;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: 28rpx;
-  margin-bottom: 20rpx;
-  border: 1rpx solid var(--border-light);
-  transition: transform 0.15s;
+  --order-ink:var(--spring-ink,#202C35);
+  --order-muted:var(--spring-muted,#515E65);
+  --order-line:var(--spring-line,#D4D5CF);
+  --order-paper:var(--spring-card,#FFFEFB);
+  --order-wash:var(--spring-soft,#E7EEF1);
+  --order-green:var(--spring-jade,#244D69);
+  margin:0 0 8px; padding:10px 12px;
+  color:var(--order-ink); background:var(--order-paper);
+  border:1px solid var(--order-line); border-radius:9px;
+  box-sizing:border-box;
 }
-
-.order-card:active {
-  background: var(--bg-gray);
+.order-night {
+  --order-ink:#F0F6EF; --order-muted:#C1D5C9; --order-line:#405E53;
+  --order-paper:#19342E; --order-wash:#24443C; --order-green:#A2E6CE;
 }
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16rpx;
+.order-card:active { border-color:var(--order-green); }
+.card-header,.status-group,.card-content,.footer-actions { display:flex; align-items:center; }
+.card-header { justify-content:space-between; flex-wrap:wrap; gap:2px 8px; margin-bottom:6px; }
+.status-group { gap:7px; flex-wrap:wrap; }
+.status-tag,.pay-tag,.deadline,.time,.amount-label { font-size:12px; line-height:1.45; }
+.status-tag { color:var(--order-ink); font-weight:650; }
+.status-tag::before {
+  content:''; display:inline-block; width:6px; height:6px; border:1px solid currentColor;
+  border-radius:50%; margin:0 5px 1px 0;
 }
-
-.order-id {
-  font-size: 28rpx;
-  color: var(--text-regular);
-  font-weight: 500;
+.status-tag.primary,.status-tag.warning,.status-tag.success { color:var(--order-green); }
+.status-tag.primary::before,.status-tag.success::before { background:currentColor; }
+.pay-tag,.time,.amount-label,.address,.amount-unknown { color:var(--order-muted); }
+.pay-tag.warning,.deadline { color:var(--spring-warn,#855018); font-weight:600; }
+.order-night .pay-tag.warning,.order-night .deadline { color:#fed394; }
+.time,.deadline { font-variant-numeric:tabular-nums; }
+.card-content { gap:10px; }
+.order-thumb {
+  position:relative; flex:0 0 44px; width:44px; height:48px;
+  display:flex; align-items:center; justify-content:center; border-radius:5px; background:var(--order-wash);
 }
-
-.status-group {
-  display: flex;
-  gap: 10rpx;
-  align-items: center;
-}
-
-.status-tag {
-  font-size: 22rpx;
-  padding: 4rpx 14rpx;
-  border-radius: 20rpx;
-  font-weight: 500;
-}
-
-.status-tag.warning {
-  background: rgba(217, 119, 6, 0.08);
-  color: var(--warning-color);
-}
-
-.status-tag.primary {
-  background: var(--primary-bg);
-  color: var(--primary-color);
-}
-
-.status-tag.success {
-  background: rgba(5, 150, 105, 0.08);
-  color: var(--success-color);
-}
-
-.status-tag.cancelled {
-  background: rgba(255, 59, 48, 0.08);
-  color: var(--error-color);
-}
-
-.status-tag.default {
-  background: var(--bg-gray);
-  color: var(--text-secondary);
-}
-
-.pay-tag {
-  font-size: 20rpx;
-  padding: 2rpx 10rpx;
-  border-radius: 6rpx;
-}
-
-.pay-tag.paid {
-  background: rgba(5, 150, 105, 0.08);
-  color: var(--success-color);
-}
-
-.pay-tag.warning {
-  background: rgba(217, 119, 6, 0.08);
-  color: var(--warning-color);
-}
-
-.pay-tag.other {
-  background: var(--bg-gray);
-  color: var(--text-secondary);
-}
-
-.card-content {
-  margin-bottom: 16rpx;
-}
-
-/* 多明细时：`product-info` 的 `align-items: center` 会让长名字换行后跟数量错位，改成顶对齐 */
-.product-info {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8rpx;
-  margin-bottom: 8rpx;
-}
-
-/* 逐明细摘要（后端下发，含每款的单位与数量）—— 允许换行，不截断 */
-.product-summary {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: var(--text-primary);
-  line-height: 1.5;
-  word-break: break-all;
-}
-
-.order-item-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 12rpx;
-  width: 100%;
-}
-
-/* ⚠️ 商品名不许截断（[2026-09-27] 产品口径），长名字换行显示；规格**不换行**（"19L" 被拆开没意义） */
-.product-name {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: var(--text-primary);
-  word-break: break-all;
-}
-
-.product-spec {
-  font-size: 24rpx;
-  color: var(--text-secondary);
-  flex-shrink: 0;
-  padding-top: 6rpx;
-}
-
-.product-qty {
-  font-size: 26rpx;
-  color: var(--text-regular);
-  margin-left: auto;
-  flex-shrink: 0;
-  padding-top: 4rpx;
-}
-
-.delivery-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4rpx;
-}
-
-.address {
-  font-size: 26rpx;
-  color: var(--text-regular);
-}
-
-.time {
-  font-size: 24rpx;
-  color: var(--text-secondary);
-}
-
-.card-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 16rpx;
-  border-top: 1rpx solid var(--border-light);
-}
-
-.footer-left {
-  display: flex;
-  align-items: center;
-}
-
-.amount {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: var(--price-color);
-}
-
-.footer-actions {
-  display: flex;
-  gap: 16rpx;
-}
-
-.btn-reorder, .btn-cancel {
-  font-size: 14px;
-  padding: 8rpx 24rpx;
-  border-radius: 30rpx;
-  line-height: 1.6;
-  margin: 0;
-}
-
-.btn-reorder {
-  border: 1rpx solid var(--primary-color);
-  color: var(--primary-color);
-  background: #fff;
-}
-
-.btn-cancel {
-  border: 1rpx solid var(--error-color);
-  color: var(--error-color);
-  background: #fff;
-}
-
-.card-header, .status-group, .card-footer, .footer-actions { flex-wrap: wrap; gap: 12rpx; }
-.card-header { align-items: flex-start; }
-.order-card { box-shadow: none; padding: 24rpx; }
-.order-id { font-size: 26rpx; }
-.status-tag, .pay-tag { font-size: 24rpx; line-height: 1.5; }
-.address { font-size: 28rpx; word-break: break-all; }
-.btn-pay, .btn-reorder, .btn-cancel { min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 16rpx 24rpx; line-height: 1.5; font-size: 14px; border-radius: var(--radius-md); box-sizing: border-box; margin: 0; }
-.btn-pay { color: #fff; background: var(--primary-color); }
-.order-item-row { flex-wrap: wrap; }
-
-/* 2026-10-22：仅留言省略一行，地址、商品、金额与动作仍按原规则完整展示。 */
+.order-thumb-image { width:100%; height:100%; }
+.parcel-symbol { position:relative; width:21px; height:18px; border:1.5px solid var(--order-muted); border-radius:2px; }
+.parcel-tape { position:absolute; left:7px; top:-1px; width:5px; height:7px; border:1px solid var(--order-muted); border-top:0; }
+.order-copy { flex:1; min-width:0; }
+.product-info { display:flex; flex-direction:column; min-width:0; gap:3px; }
+.product-summary,.product-name { font-size:15px; line-height:1.45; font-weight:600; color:var(--order-ink); overflow-wrap:anywhere; }
+.order-item-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 5px; }
+.product-spec,.product-qty,.address { font-size:13px; line-height:1.45; overflow-wrap:anywhere; }
+.product-spec,.product-qty { color:var(--order-muted); }
+.delivery-info { margin-top:2px; }
+.footer-left { flex:0 1 auto; max-width:38%; text-align:right; min-width:0; }
+.amount-label,.amount,.amount-unknown { display:block; }
+.amount { font-weight:700; font-size:18px; line-height:1.25; letter-spacing:-.025em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.amount-unknown { font-size:13px; }
+.card-footer { margin-top:7px; padding-top:4px; border-top:1px dashed var(--order-line); }
+.footer-actions { justify-content:flex-end; gap:4px 8px; flex-wrap:wrap; }
+.footer-actions button.af-action { flex:none; width:auto; min-width:44px; min-height:44px; margin:0; }
 .customer-note-preview {
-  display: block;
-  min-width: 0;
-  max-width: 100%;
-  margin-top: 16rpx;
-  font-size: 28rpx;
-  line-height: 1.5;
-  color: var(--text-regular);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display:block; min-width: 0; max-width:100%; margin-top:6px;
+  font-size:13px; line-height:1.5; color:var(--order-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-
-.amount-unknown, .order-card-empty { color: var(--text-regular); font-size: 28rpx; line-height: 1.6; }
-.btn-pay, .btn-reorder, .btn-cancel { min-height: 44px; }
-.footer-left { min-width: 0; }
-.amount { overflow-wrap: anywhere; }
-
-.footer-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.footer-actions button.af-action{flex:none;min-width:44px;width:auto;margin:0}.footer-actions button.af-action--primary{min-height:48px}
-
-/* Visual 28: white record, semantic state chips, factual amount, local actions. */
-.order-card{padding:16px;border-radius:16px;border:1px solid var(--af2-line,#DCE5ED);background:var(--af2-surface,#FFFFFF);color:var(--af2-ink,#203047)}
-.order-id{font-size:14px;line-height:22px;color:var(--af2-muted,#53687B)}
-.status-tag,.pay-tag{font-size:12px;line-height:18px;padding:3px 8px;border-radius:6px}
-.status-tag.warning,.status-tag.primary{background:var(--af2-surface-current,#DCEAFF);color:var(--af2-ink-current,#244F82)}
-.pay-tag.warning{background:var(--af2-surface-money,#E7E2F7);color:var(--af2-ink-money,#54467C)}
-.status-tag.success,.pay-tag.paid{background:var(--af2-surface-success,#E7F1EB);color:var(--af2-ink-success,#326451)}
-.status-tag.cancelled,.status-tag.default,.pay-tag.other{background:var(--af2-surface-neutral,#EDF1F5);color:var(--af2-ink-neutral,#4A5B70)}
-.product-name,.product-summary{font-size:16px;line-height:24px;color:var(--af2-ink,#203047)}
-.product-spec,.time{font-size:13px;line-height:20px;color:var(--af2-muted,#53687B)}
-.product-qty,.address,.customer-note-preview,.amount-unknown{font-size:14px;line-height:22px}
-.card-footer{gap:12px;align-items:flex-start}
-.footer-left{flex:1;min-width:100px;max-width:100%}
-.amount{max-width:100%;font-size:20px;line-height:28px;color:var(--af2-ink,#203047);word-break:break-all}
-.footer-actions{justify-content:flex-end;max-width:100%}
-@media(max-width:340px){.card-footer{flex-direction:column;align-items:stretch}.footer-actions{justify-content:flex-end}.order-item-row{gap:8px}}
+.order-card-empty { color:var(--order-muted); }
+.order-current { padding:14px; margin:4px 0 10px; background:var(--order-wash); border:0; border-radius:8px; }
+.order-current .card-header { align-items:flex-start; }
+.order-current .deadline { width:100%; display:flex; flex-wrap:wrap; gap:2px 7px; align-items:baseline; margin-top:4px; color:var(--order-ink); }
+.deadline-value { font-family:'Helvetica Neue','Segoe UI',Arial,sans-serif; font-size:26px; font-weight:500; line-height:1.3; font-variant-numeric:tabular-nums; }
+.deadline-unit { font:400 14px/1.4 -apple-system,'PingFang SC',sans-serif; }
+.current-address { margin:0 0 10px; font-size:16px; line-height:1.5; overflow-wrap:anywhere; }
+.order-current .card-content { padding-top:9px; border-top:1px solid var(--order-line); }
+.order-current .status-tag,.order-history .status-tag { font-weight:500; }
+.order-history { margin:0; padding:13px 2px; border:0; border-radius:0; border-bottom:1px solid var(--order-line); background:transparent; }
+.order-history .status-tag { color:var(--order-muted); }
+.order-history .status-tag::before { display:none; }
+.order-history .amount { font-size:16px; font-weight:400; }
+.order-history .order-thumb { flex-basis:36px; width:36px; height:44px; background:transparent; }
+.order-card .product-summary,.order-card .product-name { font-weight:500; }
+.order-current .amount { font-size:20px; font-weight:500; }
+.card-footer { border-top-style:solid; }
+@media (max-width:340px) {
+  .card-content { gap:7px; }
+  .order-thumb { flex-basis:37px; width:37px; height:42px; }
+  .footer-left { max-width:34%; }
+  .amount { font-size:16px; }
+}
+.commercial-order-progress { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 2px; margin: 9px 0; }
+.commercial-step { position: relative; text-align: center; padding-top: 13px; font-size: 12px; color: var(--spring-muted); }
+.commercial-step::before { content: ''; position: absolute; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--spring-line); background: var(--spring-card); top: 0; left: calc(50% - 4px); z-index: 1; }
+.commercial-step:not(:last-child)::after { content: ''; position: absolute; width: 100%; left: 50%; top: 4px; border-top: 1px solid var(--spring-line); }
+.commercial-step.done, .commercial-step.current { color: var(--spring-link); font-weight: 700; }
+.commercial-step.done::before { background: var(--spring-action); border-color: var(--spring-action); }
+.commercial-step.current::before { border-color: var(--spring-action); box-shadow: 0 0 0 2px var(--spring-soft); }

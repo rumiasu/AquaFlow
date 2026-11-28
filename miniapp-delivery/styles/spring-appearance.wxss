@@ -1,0 +1,117 @@
+/* Both apps ship independently. Keep the two palettes and their semantic roles aligned. */
+page, .spring-ui {
+  --spring-canvas: #ffffff;
+  --spring-card: #ffffff;
+  --spring-soft: #eaf2ff;
+  --spring-ink: #202c35;
+  --spring-muted: #515e65;
+  --spring-line: #dde5ef;
+  --spring-jade: #0753ca;
+  --spring-link: #0753ca;
+  --spring-warn: #79501e;
+  --spring-warn-bg: #fff0da;
+  --spring-danger: #983d3a;
+  --spring-danger-bg: #fcece9;
+  --spring-deep: #203c4e;
+  --spring-on-deep: #fffefb;
+  --spring-action: #0753ca;
+  --spring-pressed: #03419f;
+  --spring-disabled: #e3e5e4;
+  --spring-hint: #626D73;
+}
+.spring-ui.spring-night {
+  --spring-canvas: #102623;
+  --spring-card: #19342e;
+  --spring-soft: #24443c;
+  --spring-ink: #f0f6ef;
+  --spring-muted: #c1d5c9;
+  --spring-line: #405e53;
+  --spring-jade: #a2e6ce;
+  --spring-link: #a2e6ce;
+  --spring-warn: #ffcd92;
+  --spring-warn-bg: #463624;
+  --spring-danger: #ffbcb2;
+  --spring-danger-bg: #4a302c;
+  --spring-deep: #15392f;
+  --spring-on-deep: #fffefb;
+  --spring-action: #23594b;
+  --spring-pressed: #19473b;
+  --spring-disabled: #2e463c;
+  --spring-hint: #a8c0b3;
+}
+/* Bind on each themed surface so a sheet outside the page body receives its own palette. */
+page, .spring-ui {
+  --bg-color: var(--spring-canvas, #fbf9f4);
+  --af-canvas: var(--spring-canvas, #fbf9f4);
+  --af2-page: var(--spring-canvas, #fbf9f4);
+  --af2-surface-neutral: var(--spring-canvas, #fbf9f4);
+  --bg-white: var(--spring-card, #fffefb);
+  --bg-card: var(--spring-card, #fffefb);
+  --af-surface: var(--spring-card, #fffefb);
+  --af2-surface: var(--spring-card, #fffefb);
+  --af2-surface-physical: var(--spring-card, #fffefb);
+  --af2-surface-money: var(--spring-card, #fffefb);
+  --bg-gray: var(--spring-soft, #e7eef1);
+  --primary-bg: var(--spring-soft, #e7eef1);
+  --success-bg: var(--spring-soft, #e7eef1);
+  --af-soft: var(--spring-soft, #e7eef1);
+  --af2-top: var(--spring-soft, #e7eef1);
+  --af2-icon-fill: var(--spring-soft, #e7eef1);
+  --af2-surface-order: var(--spring-soft, #e7eef1);
+  --af2-surface-current: var(--spring-soft, #e7eef1);
+  --af2-surface-success: var(--spring-soft, #e7eef1);
+  --text-primary: var(--spring-ink, #202c35);
+  --price-color: var(--spring-ink, #202c35);
+  --af-ink: var(--spring-ink, #202c35);
+  --af-strong: var(--spring-ink, #202c35);
+  --af2-ink: var(--spring-ink, #202c35);
+  --af2-strong: var(--spring-ink, #202c35);
+  --af2-ink-neutral: var(--spring-ink, #202c35);
+  --af2-ink-current: var(--spring-ink, #202c35);
+  --af2-ink-money: var(--spring-ink, #202c35);
+  --af2-ink-physical: var(--spring-ink, #202c35);
+  --af2-ink-order: var(--spring-ink, #202c35);
+  --text-regular: var(--spring-muted, #515e65);
+  --text-secondary: var(--spring-muted, #515e65);
+  --af-text-secondary: var(--spring-muted, #515e65);
+  --af2-muted: var(--spring-muted, #515e65);
+  --af-disabled-text: var(--spring-muted, #515e65);
+  --af2-disabled-ink: var(--spring-muted, #515e65);
+  --border-color: var(--spring-line, #d4d5cf);
+  --border-light: var(--spring-line, #d4d5cf);
+  --af-border: var(--spring-line, #d4d5cf);
+  --af2-line: var(--spring-line, #d4d5cf);
+  --primary-color: var(--spring-action, #244D69);
+  --primary-light: var(--spring-action, #244D69);
+  --primary-gradient: var(--spring-action, #244D69);
+  --accent-color: var(--spring-action, #244D69);
+  --accent-gradient: var(--spring-action, #244D69);
+  --header-gradient: var(--spring-action, #244D69);
+  --af-primary: var(--spring-action, #244D69);
+  --af2-primary: var(--spring-action, #244D69);
+  --primary-dark: var(--spring-pressed, #1b3d55);
+  --af-primary-pressed: var(--spring-pressed, #1b3d55);
+  --af2-primary-pressed: var(--spring-pressed, #1b3d55);
+  --success-color: var(--spring-jade, #244d69);
+  --af-positive: var(--spring-jade, #244d69);
+  --af2-ink-success: var(--spring-jade, #244d69);
+  --info-color: var(--spring-link, #244d69);
+  --error-color: var(--spring-danger, #983d3a);
+  --af-danger: var(--spring-danger, #983d3a);
+  --af2-ink-danger: var(--spring-danger, #983d3a);
+  --error-bg: var(--spring-danger-bg, #fcece9);
+  --af-danger-soft: var(--spring-danger-bg, #fcece9);
+  --af2-surface-danger: var(--spring-danger-bg, #fcece9);
+  --warning-color: var(--spring-warn, #79501e);
+  --warning-bg: var(--spring-warn-bg, #fff0da);
+  --af-disabled-bg: var(--spring-disabled, #e3e5e4);
+  --af2-disabled-bg: var(--spring-disabled, #e3e5e4);
+  --text-placeholder: var(--spring-hint, #626D73);
+  --af-on-primary: #fff;
+  --af2-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+.spring-ui.spring-night .af-action--quiet,
+.spring-ui.spring-night .af-action--secondary,
+.spring-ui.spring-night .af-choice--selected { color:var(--spring-link); }
+.spring-ui.spring-night .af-choice--selected .af-choice__face { color:var(--spring-link); border-color:var(--spring-link); }

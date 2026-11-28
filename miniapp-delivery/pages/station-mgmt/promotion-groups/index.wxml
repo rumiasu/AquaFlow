@@ -1,0 +1,122 @@
+<view class="delivery-ref approved-ui spring-ui group-page {{appearance === 'dark' ? 'spring-night' : ''}}">
+  <view class="approved-promo-list" wx:if="{{!draft}}">
+    <view class="mix-heading">
+      <text class="mix-kicker">商品库存 / 促销管理</text>
+      <text class="group-title">混款促销</text>
+      <text class="group-sub">不同款一起买，数量合计达档，各款按自己的活动价结算。</text>
+    </view>
+    <view class="promo-create mix-create">
+      <button class="af-action af-action--primary promo-create-button" data-category="2" bindtap="onNew" disabled="{{loading || !!error || check || storageError}}">＋ 新建商品活动</button>
+      <button class="af-action af-action--secondary promo-create-button" data-category="1" bindtap="onNew" disabled="{{loading || !!error || check || storageError}}">＋ 新建水票活动</button>
+    </view>
+    <view class="group-add" wx:if="{{keptDraft && !check}}">
+      <button class="af-action af-action--secondary group-resume" bindtap="onResumeDraft" disabled="{{loading || storageError}}">继续本机草稿：{{keptDraft.draft.name || '未命名活动'}}</button>
+      <button class="af-action af-action--quiet" bindtap="onDeleteKept" disabled="{{loading || storageError}}">删除本机草稿</button>
+    </view>
+    <view class="mix-list">
+      <view class="mix-list-heading"><text class="group-name">已有活动</text><text class="group-sub" wx:if="{{!loading && !error}}">{{groups.length}} 项</text></view>
+      <view wx:if="{{provisionalGroups !== null}}" class="mix-list-state">
+        <view class="mix-card" wx:for="{{provisionalGroups}}" wx:key="id">
+          <view class="mix-card-title"><text class="mix-name">{{item.name}}</text><text class="mix-kind">{{item.category === 1 ? '水票' : '商品'}}</text></view>
+          <text class="group-sub">适用 {{item.memberCount}} 款</text>
+        </view>
+        <text class="group-sub mix-state" wx:if="{{loading}}">正在核对适用商品和活动状态…</text>
+      </view>
+      <block wx:else>
+        <view wx:if="{{loading && !groups.length}}" class="mix-card mix-loading"><text class="group-sub">正在读取本站活动…</text></view>
+        <view wx:elif="{{!groups.length && !error}}" class="mix-card mix-empty">
+          <text class="group-name">还没有混款活动</text>
+          <text class="group-sub">新建后，参加活动的商品和满量档位会显示在这里。</text>
+        </view>
+        <text class="group-sub mix-state" wx:elif="{{groups.length && (loading || error)}}">正在显示上次读到的活动</text>
+        <view class="mix-card" wx:for="{{groups}}" wx:key="id">
+          <button class="mix-open" data-id="{{item.id}}" bindtap="onEdit" disabled="{{loading || !!error || check || storageError}}" aria-label="查看并编辑 {{item.name}}">
+            <view class="mix-card-title"><text class="mix-name">{{item.name}}</text><text class="mix-kind">{{item.category === 1 ? '水票' : '商品'}}</text><text class="promo-badge {{item.available && !loading && !error ? 'promo-badge--active' : ''}}">{{loading || error ? '待核对' : (item.available ? '进行中' : '已设置')}}</text></view>
+            <view class="mix-members"><block wx:for="{{item.membersPreview}}" wx:for-item="member" wx:key="id"><image wx:if="{{member.thumb && brokenThumbs[member.id] !== member.thumb}}" class="mix-thumb" src="{{member.thumb}}" data-id="{{member.id}}" data-src="{{member.thumb}}" aria-hidden="true" mode="aspectFit" lazy-load binderror="onThumbError" /></block><text class="group-sub">{{item.memberNames}}{{item.membersNotShown ? ' 等 ' + item.memberCount + ' 款' : ''}}</text></view>
+            <view class="mix-bottom"><view class="mix-tiers"><text wx:for="{{item.tierLabels}}" wx:for-item="tier" wx:key="*this">{{tier}}</text></view><text class="mix-link">查看与编辑 ›</text></view>
+          </button>
+          <picker wx:if="{{item.posters.length}}" range="{{item.posters}}" range-key="label" data-id="{{item.id}}" bindchange="onPoster" disabled="{{loading || !!error || check}}"><view class="mix-poster">选商品做海报 ›</view></picker>
+        </view>
+      </block>
+    </view>
+  </view>
+  <block wx:else>
+    <view class="group-head mix-heading"><text class="mix-kicker">混款促销 / {{draft.category === 1 ? '水票' : '商品'}}</text><text class="group-title">{{draft.id ? '编辑活动' : '新建活动'}}</text><text class="group-sub">选参加活动的款，再填合计数量和各款单价。</text></view>
+    <view class="group-card mix-form">
+      <label class="group-name"><text class="mix-step">1</text> 活动名称<input class="group-input" value="{{draft.name}}" bindinput="onName" maxlength="100" placeholder="例如 周末任选" disabled="{{busy || check || loading || exitPrompt}}" /></label>
+    </view>
+    <view class="group-card mix-form">
+      <view class="group-section-head">
+        <text class="group-name"><text class="mix-step">2</text> 参加{{draft.category === 1 ? '水票' : '商品'}}</text>
+        <button wx:if="{{selected.length}}" class="af-action af-action--quiet" bindtap="onJumpPrices">去填档价 ↓</button>
+        <text wx:else class="group-sub">未选商品</text>
+      </view>
+      <view wx:if="{{selected.length}}" class="group-picked">
+        <view class="group-picked-item" wx:for="{{selectedSummary}}" wx:key="id">
+          <image wx:if="{{item.thumb && brokenThumbs[item.id] !== item.thumb}}" class="group-thumb" src="{{item.thumb}}" data-id="{{item.id}}" data-src="{{item.thumb}}" mode="aspectFit" binderror="onThumbError" />
+          <view class="group-product-info"><text class="group-product">{{item.label}}</text><text wx:if="{{item.spec || item.unavailable || item.occupied}}" class="group-sub">{{item.spec}}{{item.unavailable ? ' · 已下架或不可用' : ''}}{{item.occupied ? ' · 已参加其他活动' : ''}}</text></view>
+          <button class="af-action af-action--quiet group-remove" data-id="{{item.id}}" bindtap="onSelect" disabled="{{busy || check || loading || exitPrompt}}" aria-label="移出 {{item.label}} {{item.spec}}">移出</button>
+        </view>
+        <button wx:if="{{selected.length > 3}}" class="af-action af-action--quiet" bindtap="onToggleSelection">{{expandedSelection ? '收起已选' : '查看全部 ' + selected.length + ' 款已选'}}</button>
+      </view>
+      <text class="group-sub" wx:if="{{!candidates.length}}">请先到商品库存上架这个类别的商品。</text>
+      <button wx:else class="af-action af-action--secondary mix-pick" bindtap="onTogglePicker" disabled="{{busy || check || loading || exitPrompt}}" aria-expanded="{{picking}}">{{picking ? '收起选择' : (selected.length ? '添加或更换（已选 ' + selected.length + ' 款）' : '选择参加活动的款')}} {{picking ? '⌃' : '＋'}}</button>
+      <block wx:if="{{picking && candidates.length}}">
+        <input class="group-input group-search" value="{{candidateSearch}}" bindinput="onCandidateSearch" placeholder="搜商品名、品牌或规格" disabled="{{busy || check || loading || exitPrompt}}" />
+        <text class="group-sub" wx:if="{{!visibleCandidates.length}}">没有匹配的商品</text>
+        <scroll-view wx:else class="group-candidates" style="height:{{candidateHeight}}px" scroll-y>
+          <button class="group-option {{item.selected ? 'chosen' : ''}}" wx:for="{{visibleCandidates}}" wx:key="id" data-id="{{item.id}}" bindtap="onSelect"
+                  disabled="{{busy || check || loading || exitPrompt || (!item.selected && (item.occupied || item.unavailable))}}">
+            <image wx:if="{{item.thumb && brokenThumbs[item.id] !== item.thumb}}" class="group-thumb" src="{{item.thumb}}" data-id="{{item.id}}" data-src="{{item.thumb}}" mode="aspectFit" binderror="onThumbError" lazy-load />
+            <view class="group-product-info"><text class="group-product">{{item.label}}</text><text wx:if="{{item.spec || item.unavailable || item.occupied}}" class="group-sub">{{item.spec}}{{item.unavailable ? ' · 已下架或不可用' : ''}}{{item.occupied ? ' · 已参加其他活动' : ''}}</text></view>
+            <text class="group-mark">{{item.selected ? '✓ 已选' : (item.occupied ? '不可选' : '选择')}}</text>
+          </button>
+        </scroll-view>
+      </block>
+    </view>
+    <view id="group-prices" class="group-prices">
+      <view class="group-section-head"><text class="group-name"><text class="mix-step">3</text> 档位和活动价</text><text class="group-sub">共 {{draft.tiers.length}} 档</text></view>
+      <text class="group-sub">每档填写合计数量；各款活动价可以不同。</text>
+      <view class="group-card group-tier-card" wx:for="{{draft.tiers}}" wx:for-item="tier" wx:for-index="ti" wx:key="key">
+        <button class="group-open group-tier-switch" data-index="{{ti}}" bindtap="onOpenTier" aria-expanded="{{activeTier === ti}}">
+          <text class="group-name">第 {{ti + 1}} 档</text><text class="group-sub" wx:if="{{tier.minQty}}">满 {{tier.minQty}} {{countUnit}}</text>
+          <text class="group-mark">{{activeTier === ti ? '正在编辑' : '展开 ›'}}</text>
+        </button>
+        <block wx:if="{{activeTier === ti}}">
+          <view class="group-line"><text>合计满</text><input type="number" class="group-number" data-tier="{{ti}}" value="{{tier.minQty}}" placeholder="数量" bindinput="onNumber" disabled="{{busy || check || loading || exitPrompt}}" /><text>{{countUnit}}</text></view>
+          <text wx:if="{{!selected.length}}" class="group-sub">先选参加商品，再填各款单价。</text>
+          <view class="group-price" wx:for="{{selected}}" wx:for-item="product" wx:key="id">
+            <image wx:if="{{product.thumb && brokenThumbs[product.id] !== product.thumb}}" class="group-thumb" src="{{product.thumb}}" data-id="{{product.id}}" data-src="{{product.thumb}}" mode="aspectFit" binderror="onThumbError" />
+            <view class="group-product-info"><text class="group-product">{{product.label}}</text><text class="group-sub">{{product.spec ? product.spec + ' · ' : ''}}{{product.base > 0 ? '平时 ¥' + product.base + '/' + product.unit : '价格待核对'}}</text></view>
+            <label class="group-price-input">¥ <input class="group-number" type="digit" data-tier="{{ti}}" data-id="{{product.id}}" value="{{tier.prices[product.id]}}" placeholder="单价" bindinput="onNumber" disabled="{{busy || check || loading || exitPrompt}}" />/{{product.unit}}</label>
+          </view>
+          <button wx:if="{{draft.tiers.length > 1}}" class="af-action af-action--quiet group-end" data-index="{{ti}}" bindtap="onTier" disabled="{{busy || check || loading || exitPrompt}}">移除这档</button>
+        </block>
+      </view>
+      <button class="af-action af-action--secondary" bindtap="onTier" disabled="{{busy || check || loading || exitPrompt}}">＋ 再加一档</button>
+    </view>
+  </block>
+  <view wx:if="{{notice}}" class="group-notice"><text>{{notice}}</text></view>
+  <view wx:if="{{storageError}}" class="group-error"><text>本机活动记录无法读取，暂不能保存。请重新进入活动页核对。</text></view>
+  <view wx:if="{{check || error}}" class="group-error">
+    <text wx:if="{{check}}" class="group-name">活动结果待核对</text><text wx:if="{{error}}">{{error}}</text>
+    <view class="group-actions group-check-actions">
+      <button wx:if="{{!draft || check}}" class="af-action af-action--quiet" bindtap="load" disabled="{{loading}}">重新核对</button>
+      <button wx:if="{{draft && check}}" class="af-action af-action--quiet" bindtap="onCheckReturn">返回活动列表</button>
+    </view>
+  </view>
+  <view wx:if="{{exitPrompt}}" class="group-card group-exit">
+    <text class="group-name">有修改还没保存</text>
+    <text class="group-sub">{{keptDraft ? '留存会更新本机草稿，不会发布活动。' : '草稿只留在本机，不会发布活动。'}}</text>
+    <view class="group-actions">
+      <button class="af-action af-action--primary" bindtap="onKeepDraft">留存草稿</button>
+      <button class="af-action af-action--quiet group-end" bindtap="onDiscardDraft">放弃本次修改</button>
+      <button class="af-action af-action--quiet" bindtap="onKeepEditing">继续编辑</button>
+    </view>
+  </view>
+  <view wx:if="{{draft && !exitPrompt && !check}}" class="group-actions">
+    <button class="af-action af-action--primary" bindtap="onSave" disabled="{{loading || busy || storageError || !publishable}}" loading="{{busy}}">保存并生效</button>
+    <button class="af-action af-action--quiet" bindtap="onCancel" disabled="{{busy || loading || storageError}}">返回活动列表</button>
+    <button wx:if="{{draft.id}}" class="af-action af-action--quiet group-end" bindtap="onEnd" disabled="{{busy || loading || storageError}}">结束活动</button>
+  </view>
+</view>

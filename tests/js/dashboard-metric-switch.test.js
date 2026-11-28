@@ -7,8 +7,8 @@ const event = key => ({ currentTarget: { dataset: { key } } })
 const ok = data => ({ code: 0, data })
 function report(range = '7d', orders = 3, amount = 120) {
   return { range, label: range === '7d' ? '近7天' : '近30天', summary: { deliveryBucketQty: 8, orderCount: orders, grossAmount: amount, paidAmount: amount, newCustomers: 0, cancelledOrders: 0, barrelsIn: 0 },
-    trend: [{ label: '10/22', orders, amount }, { label: '10/23', orders: 0, amount: 0 }],
-    statusDistribution: [], payMethodDistribution: [], topProducts: [], topCustomers: [], staffPerformance: [], hourDistribution: [{ label: '08', orders }] }
+    trend: [{ label: '10/22', orders, amount, deliveryBucketQty: 8 }, { label: '10/23', orders: 0, amount: 0, deliveryBucketQty: 0 }],
+    statusDistribution: [], payMethodDistribution: [], topProducts: [], topCustomers: [], staffPerformance: [], hourDistribution: [{ label: '08', orders, deliveryBucketQty: 8 }] }
 }
 function fixture(read = async range => ok(report(range))) {
   const page = loadPage('miniapp-delivery/pages/station-mgmt/dashboard/index.js', {
@@ -64,9 +64,9 @@ test('the Mine bucket shortcut opens the today range while the workbench retains
   await t.page.loadData()
   assert.equal(t.page.data.report.range, 'today')
 })
-test('WB-05 order count 3 / amount 120 switch uses the selected values and title, then switches back', async () => {
+test('WB-05 defaults to bucket quantities and can switch to amount or order count', async () => {
   const t = fixture(); await t.page.loadData()
-  assert.deepEqual(t.page.data.trendChart.values, [3, 0])
+  assert.deepEqual(t.page.data.trendChart.values, [8, 0]); assert(t.page.data.trendTitle.includes('下单桶数'))
   t.page.onMetricChange(event('amount'))
   assert.deepEqual(t.page.data.trendChart.values, [120, 0]); assert.equal(t.page.data.trendChart.max, 120)
   assert(t.page.data.trendTitle.includes('订单金额')); assert.equal(t.draws.at(-1).metric, 'amount')
@@ -84,11 +84,21 @@ test('zero amount remains zero instead of falling back to order count', async ()
   const t = fixture(async () => ok(report('7d', 3, 0))); await t.page.loadData()
   t.page.onMetricChange(event('amount')); assert.deepEqual(t.page.data.trendChart.values, [0, 0])
 })
-test('today stays on hourly order distribution and ignores a stale amount tap', async () => {
+test('today defaults to hourly bucket distribution and ignores a stale amount tap', async () => {
   const t = fixture(async () => ok(report('today'))); await t.page.loadData()
   t.page.onMetricChange(event('amount'))
-  assert.equal(t.page.data.trendMetric, 'orders'); assert.equal(t.page.data.metricSwitchable, false)
-  assert.deepEqual(t.page.data.trendChart.values, [3]); assert.equal(t.page.data.trendTitle, '今日下单时段分布')
+  assert.equal(t.page.data.trendMetric, 'buckets'); assert.equal(t.page.data.metricSwitchable, false)
+  assert.deepEqual(t.page.data.trendChart.values, [8]); assert.equal(t.page.data.trendTitle, '今日下单桶数 · 按小时')
+})
+test('unknown bucket points stay missing while true zero is drawn', async () => {
+  const r = report()
+  r.trend[0].deliveryBucketQty = null
+  const t = fixture(async () => ok(r)); await t.page.loadData()
+  assert.deepEqual(t.page.data.trendChart.values, [null, 0])
+  assert.equal(t.page.data.trendChart.hasUnknown, true)
+  assert.equal(t.page.data.trendChart.hasValues, true)
+  t.page.onMetricChange(event('orders'))
+  assert.deepEqual(t.page.data.trendChart.values, [3, 0])
 })
 test('initial draws start after the canvas host is visible in the page condition', async () => {
   const t = fixture(); await t.page.loadData(); assert(t.draws.length)
@@ -157,6 +167,7 @@ test('failed or incomplete report keeps retry state and never produces a comfort
 test('the pre-snapshot response still shows the order overview and only withholds bucket figures', async () => {
   const r = report('7d', 3, 120)
   delete r.summary.deliveryBucketQty
+  r.trend.forEach(point => delete point.deliveryBucketQty)
   r.staffPerformance = [{ staffName: '张师傅', totalOrders: 3, completedOrders: 2, completeRate: 67 }]
   const t = fixture(async () => ok(r)); await t.page.loadData()
   assert.equal(t.page.data.error, '')
@@ -168,6 +179,9 @@ test('the pre-snapshot response still shows the order overview and only withhold
   assert.equal(card.showComparison, false)
   assert.equal(card.comparisonPending, false)
   assert.equal(view.staffPerformance[0].deliveryBucketText, '桶数待核实')
+  assert.deepEqual(t.page.data.trendChart.values, [null, null])
+  assert.equal(t.page.data.trendChart.hasValues, false)
+  t.page.onMetricChange(event('orders'))
   assert.deepEqual(t.page.data.trendChart.values, [3, 0])
 })
 test('comparison period is shown once and zero-baseline wording uses no invented percentage', async () => {
@@ -181,8 +195,15 @@ test('comparison period is shown once and zero-baseline wording uses no invented
   const tree = parseWxml(fs.readFileSync(path.resolve(__dirname, '../../miniapp-delivery/pages/station-mgmt/dashboard/index.wxml'), 'utf8'))
   const text = renderElements(tree, t.page.data, { includeText: true }).map(n => n.text || '').join(' ')
   assert.equal((text.match(/昨日/g) || []).length, 1)
-  assert.equal(renderElements(tree, t.page.data).filter(n => n.attrs.class === 'delta-prev').length, 6)
+  assert.equal(renderElements(tree, t.page.data).filter(n => n.attrs.class === 'delta-prev').length, 3)
   assert.equal(t.page.data.report.metricCards[2].previousText, '¥0.00')
+  assert.equal((text.match(/对比待核实/g) || []).length, 2)
+  const missing = fixture(async () => ok(report('7d', 2, 5)))
+  await missing.page.loadData()
+  const emptyComparisons = renderElements(tree, missing.page.data, { includeText: true })
+  assert.equal(emptyComparisons.filter(n => n.attrs.class === 'delta-prev').length, 0)
+  assert.equal(emptyComparisons.filter(n => n.text && n.text.includes('数据待核实')).length, 1)
+  assert(emptyComparisons.some(n => n.className === 'metric-value' && n.text === '¥5.00'))
 })
 test('quiet icons stay inside confirmed-empty conditions and reuse registered line icons', () => {
   const fs = require('node:fs'), path = require('node:path'), root = path.resolve(__dirname, '../..')
@@ -191,18 +212,22 @@ test('quiet icons stay inside confirmed-empty conditions and reuse registered li
     const empties = [...source.matchAll(/<view class="(?:empty-state|empty)" wx:if="([^"]+)">([\s\S]*?)<\/view>/g)]
     assert(empties.length > 0)
     for (const [, condition, body] of empties) {
-      assert(condition.includes('!loading'))
-      assert(condition.includes('readReady.') || condition.includes('!listError'))
       assert(body.includes('<icon name="order"'))
       // 2026-11-08: the order-list empty state now offers a filter action instead of decorative copy.
       if (relative.includes('/station-mgmt/orders/')) {
+        assert(condition.includes('!loading') && condition.includes('!listError'))
         assert(body.includes('bindtap="onToggleFilters"'))
         assert(body.includes('wx:if="{{!filtersExpanded}}"'))
         assert(body.includes('调整筛选'))
       } else {
-        assert(body.includes('care-note'))
+        assert.match(condition, /readReady\.(assigned|delivering|completed)/)
+        if (condition.includes('readReady.completed')) {
+          assert(body.includes('今日暂无已送达订单'))
+          assert(!body.includes('care-note'))
+          assert(source.includes('bindtap="onGoHandover"'))
+        } else assert(body.includes('care-note'))
         if (condition.includes('readReady.assigned')) {
-          assert(body.includes('class="care-note" wx:if="{{readReady.unpaid && deliveredUnpaidOrders.length === 0}}"'))
+          assert(body.includes('class="care-note" wx:if="{{!onlyAssigned && readReady.unpaid && deliveredUnpaidOrders.length === 0}}"'))
         }
       }
     }
@@ -215,7 +240,7 @@ test('real mine template shows caring copy only for confirmed manager zero order
   const source = fs.readFileSync(path.resolve(__dirname, '../../miniapp-delivery/pages/mine/index.wxml'), 'utf8')
   const page = loadPage('miniapp-delivery/pages/mine/index.js')
   const tree = parseWxml(source), base = { ...page.data, userInfo: {}, displayImageErrors: {}, isLogin: true, canAccessBusiness: true, isManager: true, managerStatsLoading: false, managerStatsError: '', todayProfit: { orderCount: 0, readFailed: false }, risk: {} }
-  const visible = extra => renderElements(tree, { ...base, ...extra }, { includeText: true }).some(n => n.text && n.text.includes('今日暂无订单，趁空喝口水吧。'))
+  const visible = extra => renderElements(tree, { ...base, ...extra }, { includeText: true }).some(n => n.text && n.text.includes('今日暂无订单。'))
   assert.equal(visible({}), true)
   for (const extra of [{ managerStatsLoading: true }, { managerStatsError: '失败' }, { todayProfit: { orderCount: 0, readFailed: true } }, { todayProfit: { orderCount: 1, readFailed: false } }, { isManager: false }]) assert.equal(visible(extra), false)
 })

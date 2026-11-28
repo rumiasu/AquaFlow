@@ -21,6 +21,8 @@ public class OrderTemplateItem {
     /** 商品名称(关联查询字段) */
     private String productName;
 
+    private Integer category;
+
     /** 规格(关联查询字段) */
     private String spec;
 

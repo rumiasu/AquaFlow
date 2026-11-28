@@ -1,3 +1,4 @@
+@import "../../styles/commercial-review.wxss";
 /* [2026-10-13] 必要说明曾误用低对比次要/占位色；只改正常文字为正文辅助色，保留非文本与禁用态原声明。 */
 .container {
   min-height: 100vh;
@@ -157,3 +158,141 @@
 .lv2-role .role-card { box-shadow:none; }
 .lv2-role .role-card.busy { opacity:0.7; }
 @media(max-width:340px) { .lv2-role .role-card { gap:20rpx; padding:24rpx; } .lv2-role-icon { width:88rpx; height:88rpx; } }
+
+.lv2-role .header { text-align:left; padding-bottom:16px; border-bottom:1px solid var(--spring-line); }
+.lv2-role .title { color:var(--spring-ink); font-size:27px; font-weight:500; }
+.lv2-role .subtitle { color:var(--spring-muted); }
+.lv2-role .role-card { justify-content:flex-start; border-radius:8px; background:var(--spring-card); border:1px solid var(--spring-line); }
+.lv2-role .station-manager { border-left:3px solid var(--spring-jade); }
+.lv2-role .delivery { border-left:3px solid var(--spring-warn); }
+.lv2-role .lv2-role-icon { width:48px; height:48px; border-radius:50%; background:var(--spring-soft); }
+.lv2-role .delivery .lv2-role-icon { background:var(--spring-warn-bg); }
+.lv2-role .role-info { flex:1; min-width:0; }
+.lv2-role .role-arrow { color:var(--spring-jade); }
+
+/* 已选图稿的页面级布局。 */
+.approved-ui.lv2-role {
+  padding: 21px 14px calc(21px + env(safe-area-inset-bottom));
+  background: var(--spring-card);
+}
+.approved-ui.lv2-role .header { margin: 0 4px 16px; padding: 0; border: 0; }
+.approved-ui.lv2-role .title { margin-bottom: 8px; font-size: 27px; font-weight: 750; }
+.approved-ui.lv2-role .subtitle { display: block; line-height: 1.52; }
+.role-banner {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 16px;
+  padding: 8px 13px;
+  min-height: 93px;
+  background: var(--spring-soft);
+  border-radius: 11px;
+}
+.role-banner image, .role-banner .role-banner-fallback { width: 106px; height: 77px; flex: none; }
+.role-banner .role-banner-fallback { display: flex; align-items: center; justify-content: center; border: 0; padding: 0; }
+.role-banner > view { padding-left: 13px; border-left: 1px solid var(--spring-line); min-width: 0; }
+.role-banner-title, .role-banner-caption { display: block; }
+.role-banner-title { color: var(--spring-ink); font-size: 18px; font-weight: 700; }
+.role-banner-caption { margin-top: 4px; color: var(--spring-muted); font-size: 13px; line-height: 1.5; }
+.approved-ui.lv2-role .role-list { gap: 11px; }
+.approved-ui.lv2-role .role-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 12px;
+  background: var(--spring-card);
+  border: 1px solid var(--spring-line);
+  border-radius: 10px;
+}
+.approved-ui.lv2-role .role-card::after { border: 0; }
+.approved-ui.lv2-role .role-card.role-selected {
+  background: var(--spring-soft);
+  border-color: var(--spring-link);
+  box-shadow: inset 0 0 0 1px var(--spring-link);
+}
+.role-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 3px;
+  min-height: 36px;
+  padding: 0 3px;
+}
+.approved-ui.lv2-role .role-name { flex: 1; min-width: 0; font-size: 19px; font-weight: 700; color: var(--spring-ink); }
+.role-choice-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1px solid var(--spring-muted);
+  box-sizing: border-box;
+}
+.role-selected .role-choice-dot { background: var(--spring-action); border-color: var(--spring-action); }
+.spring-night .role-selected .role-choice-dot { background:var(--spring-link); border-color:var(--spring-link); }
+.role-fact {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--spring-canvas);
+  line-height: 19px;
+}
+.role-fact-label {
+  flex: none;
+  width: 4.75em;
+  padding-right: 7px;
+  border-right: 1px solid var(--spring-line);
+  color: var(--spring-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.approved-ui.lv2-role .role-desc { min-width: 0; color: var(--spring-muted); }
+.role-process {
+  margin: 15px 0 0;
+  border: 1px solid var(--spring-line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.role-process-title {
+  display: block;
+  padding: 8px 12px;
+  background: var(--spring-canvas);
+  color: var(--spring-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+.role-steps { display: flex; gap: 4px; padding: 10px 7px; }
+.role-step {
+  flex: 1;
+  min-width: 0;
+  color: var(--spring-ink);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+.role-step > text { display: block; white-space: normal; }
+.role-step-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 5px;
+  border-radius: 8px;
+  background: var(--spring-soft);
+}
+.role-step-arrow { margin-top: 6px; flex: none; color: var(--spring-muted); font-size: 18px; }
+.approved-ui.lv2-role .footer-tip { margin: 8px 0; color: var(--spring-muted); }
+.approved-ui.lv2-role .footer-tip > text { margin: 0; }
+.approved-ui.lv2-role .role-continue { margin: 0; }
+.role-error { display: block; margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--af-danger, #b42318); }
+@media (max-width: 340px) {
+  .role-banner { gap: 9px; }
+  .role-banner image, .role-banner .role-banner-fallback { width: 82px; }
+  .role-fact { gap: 7px; padding-inline: 6px; }
+}

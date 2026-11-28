@@ -206,7 +206,7 @@ class TicketPurchaseIdempotencyIntegrationTest extends AbstractIntegrationTest {
     void changedIntentRejectedAndOriginalSurvivesCatalogChanges() {
         long station = createStation("原购票站");
         long customer = createCustomer("原购票客户", "intent-customer");
-        long product = createProduct("原购票水", 2, "20.00", "0.00", 1, "8.00");
+        long product = createProduct("原购票水", 1, "20.00", "30.00", 1, "8.00");
         createInventoryFull(station, product, 100, 1, "8.00");
         String token = customerToken(customer);
         String request = body(product, 3, station, "lost-response");
@@ -224,7 +224,7 @@ class TicketPurchaseIdempotencyIntegrationTest extends AbstractIntegrationTest {
             assertEquals(1, post("/api/tickets/purchase", token, changed).code(), "同编号改内容必须拒绝");
         }
         jdbc.update("UPDATE inventory SET ticket_enabled=0,ticket_price=99 WHERE station_id=? AND product_id=?", station, product);
-        jdbc.update("UPDATE product SET ticket_enabled=0,ticket_price=99,status=0 WHERE id=?", product);
+        jdbc.update("UPDATE product SET category=2,ticket_enabled=0,ticket_price=99,status=0 WHERE id=?", product);
         Api replay = post("/api/tickets/purchase", token, request);
         assertEquals(0, replay.code());
         assertEquals(payment, replay.data().path("paymentId").asLong());

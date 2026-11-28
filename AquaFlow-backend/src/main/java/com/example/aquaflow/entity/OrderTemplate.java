@@ -21,6 +21,9 @@ public class OrderTemplate {
     /** 所属水站ID */
     private Long stationId;
 
+    /** 地址簿中的本人地址；历史清单可能未指定。 */
+    private Long addressId;
+
     /** 模板名称 */
     private String name;
 

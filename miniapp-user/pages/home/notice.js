@@ -1,7 +1,11 @@
 const { getNoticeDetail } = require('../../api/notice')
 const { formatTime } = require('../../utils/format')
 
+const appearance = require('../../utils/spring-appearance')
+
 Page({
+  onHide() { appearance.hide(this) },
+  onShow() { appearance.show(this) },
   data: { notice: null, loading: true, error: '', canRetry: false, titleText: '', timeText: '', hasContent: false },
 
   onLoad(options) {
@@ -15,7 +19,19 @@ Page({
   onRetry(event) { if (event && this.data.loading) return; return this.loadNotice() },
   onRetryTap() { if (!this.data.loading) return this.onRetry() },
   onReturnToList() {
-    wx.redirectTo({ url: '/pages/notice/index', fail: () => wx.navigateBack({ delta: 1 }) })
+    if (this._returning || this._unloaded) return
+    const stack = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+    const previous = stack[stack.length - 2]
+    this._returning = true
+    const fail = () => {
+      if (this._unloaded) return
+      this._returning = false
+      wx.showToast({ title: '暂未返回公告列表，请重试', icon: 'none' })
+    }
+    // Reuse the page just below this detail. Redirect is only for an entry without that list.
+    if (previous && String(previous.route || '').replace(/^\//, '') === 'pages/notice/index') {
+      wx.navigateBack({ delta: 1, fail })
+    } else wx.redirectTo({ url: '/pages/notice/index', fail })
   },
   // 2026-10-02：占位正文曾把失败冒充公告；只读取首次进入的编号，重试不能换公告。
   async loadNotice() {
@@ -60,6 +76,7 @@ Page({
     }
   },
   onUnload() {
+    appearance.hide(this)
     this._unloaded = true
     this._requestVersion = (this._requestVersion || 0) + 1
     this._pullVersion = (this._pullVersion || 0) + 1

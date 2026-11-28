@@ -1,9 +1,9 @@
 <view class="approved-ui container b2-page b2-d41 af2-page lv2-page lv2-history spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
   <view class="page-state" wx:if="{{loading}}"><text class="page-state-text">{{loaded ? '正在刷新...' : '加载中...'}}</text></view>
-  <view class="page-state" wx:if="{{error}}"><text class="page-state-text page-state-error">{{error}}</text><button bindtap="onRetry" class="af-action af-action--quiet"><view class="af-action__face">重试</view></button></view>
+  <view class="page-state page-state--error" wx:if="{{error}}"><text class="page-state-text page-state-error">{{error}}</text><button bindtap="onRetry" class="af-action af-action--quiet"><view class="af-action__face">重试</view></button></view>
   <!-- 统计头部 -->
   <view class="stats-header" wx:if="{{loaded}}">
-    <view class="lv2-history-heading"><icon name="order" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text class="stats-title">配送历史</text></view>
+    <view class="lv2-history-heading"><icon name="order" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /><text class="stats-title">配送历史</text></view>
     <text class="stats-count">已读取 {{orders.length}} 单</text>
   </view>
 
@@ -30,7 +30,7 @@
       <view class="product-list" wx:if="{{item.productItems.length}}">
         <view class="product-info" wx:for="{{item.productItems}}" wx:for-item="product" wx:for-index="productIndex" wx:key="id">
           <image wx:if="{{product.imageUrl}}" class="product-image" src="{{product.imageUrl}}" mode="aspectFit" binderror="onProductImageError" data-order-id="{{item.id}}" data-item-index="{{productIndex}}" data-src="{{product.imageUrl}}" />
-          <view wx:else class="product-image product-placeholder"><icon name="products" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view>
+          <view wx:else class="product-image product-placeholder"><icon name="products" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /></view>
           <view class="product-copy">
             <text class="product-name">{{product.name}}</text>
             <text class="product-spec" wx:if="{{product.spec}}">{{product.spec}}</text>
@@ -63,7 +63,7 @@
 
     <!-- 空状态 -->
     <view class="empty-state" wx:if="{{loaded && !loading && !error && orders.length === 0}}">
-      <image class="af2-empty__image" wx:if="{{!emptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onEmptyImageError" /><view class="af2-icon-tile lv2-neutral-tile" wx:else><icon name="order" size="32px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view><text class="empty-text">暂无配送历史</text>
+      <image class="af2-empty__image" wx:if="{{!emptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onEmptyImageError" /><view class="af2-icon-tile lv2-neutral-tile" wx:else><icon name="order" size="32px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /></view><text class="empty-text">暂无配送历史</text>
     </view>
   </view>
 

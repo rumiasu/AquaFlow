@@ -13,8 +13,9 @@
   padding: 20rpx 24rpx;
   margin-bottom: 32rpx;
   border-radius: var(--radius-sm);
-  background: var(--bg-gray);
-  border-left: 4rpx solid var(--primary-color); color: var(--text-regular); }
+  background: var(--warning-bg);
+  border-left: 4rpx solid var(--warning-color); color: var(--warning-color); }
+.doc-notice.is-error { background:var(--error-bg); border-left-color:var(--error-color); color:var(--error-color); }
 
 .doc-notice-tag {
   flex-shrink: 0;

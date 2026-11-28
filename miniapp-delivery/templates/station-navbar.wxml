@@ -72,7 +72,7 @@
 
       <scroll-view class="st-body" scroll-y>
         <text wx:if="{{allowStationQuickLaunch && stationLaunchError}}" class="st-launch-error">{{stationLaunchError}}</text>
-        <view class="ui-stale" wx:if="{{stationPanelError}}"><text>{{stationPanelError}}</text><button class="af-action af-action--secondary" size="mini" bindtap="onRetryStationPending" loading="{{stationPanelRefreshing}}" disabled="{{stationPanelRefreshing}}">重新核对待填项</button></view>
+        <view class="load-error" wx:if="{{stationPanelError}}"><text>{{stationPanelError}}</text><button class="af-action af-action--secondary" size="mini" bindtap="onRetryStationPending" loading="{{stationPanelRefreshing}}" disabled="{{stationPanelRefreshing}}">重新核对待填项</button></view>
         <text class="st-sub" wx:if="{{stationPanelRefreshing && !stationPanelLoading}}">正在核对待填项，上次记录仅供参考</text>
         <view class="st-next-task" wx:if="{{stationPanelReadReady && !stationPanelRefreshing && stationPanelNext && setupRequiredPending > 0}}">
           <text class="st-next-kicker">还有 {{setupRequiredPending}} 项必填</text>

@@ -27,7 +27,7 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 .load-error,.ui-state { padding:16px; margin:12px 0; border-radius:12px; background:var(--af2-surface-danger); color:var(--af2-ink); line-height:22px; overflow-wrap:anywhere; }
 .ui-state-title { display:block; font-size:16px; font-weight:600; }.ui-state-copy { display:block; margin:6px 0; }
 .load-error .af-action,.ui-state .af-action { margin-top:8px; }
-.mask { position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(25,42,63,.38); z-index:90; }
+.mask { position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(40,40,40,.38); z-index:90; }
 .dialog { position:fixed; left:0; right:0; bottom:0; top:auto; z-index:100; box-sizing:border-box; max-height:88vh; padding:20px 20px calc(20px + env(safe-area-inset-bottom)); border-radius:20px 20px 0 0; background:var(--af2-surface); overflow-y:auto; }
 .dialog-head { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
 .dialog-title { flex:1; min-width:0; font-size:18px; line-height:26px; font-weight:600; overflow-wrap:anywhere; }
@@ -69,10 +69,12 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 .ledger-label { flex:1; min-width:0; overflow-wrap:anywhere; }
 .ledger-value { max-width:65%; overflow-wrap:anywhere; text-align:right; }
 .gross-profit-page .profit-chart-label { font-size:26rpx; color:var(--text-regular); }
-.gross-profit-page .ui-state { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); }
+.gross-profit-page .ui-state { background:var(--bg-white); }
+.gross-profit-page .ui-state--error { background:var(--error-bg); border:1px solid var(--error-color); color:var(--error-color); }
+.gross-profit-page .ui-state--error .ui-state-title,.gross-profit-page .ui-state--error .ui-state-copy { color:var(--error-color); }
 
 /* 已选图稿的页面级布局。 */
 .approved-ui .hero { border: 1px solid var(--spring-line); border-radius: 8px; }
-.approved-ui .hero .hero-profit { background: var(--approved-selected); color: white; border-radius: 7px; padding: 10px; }
-.approved-ui .hero .hero-profit text { color: white; }
+.approved-ui .hero .hero-profit { background: var(--spring-soft); color: var(--spring-ink); border-radius: 7px; padding: 10px; }
+.approved-ui .hero .hero-profit text { color: var(--spring-ink); }
 .approved-ui .profit-chart-card { background: var(--spring-card); border-radius: 8px; box-shadow: none; }

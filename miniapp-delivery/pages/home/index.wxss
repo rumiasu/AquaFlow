@@ -29,7 +29,7 @@
 .tab-item.active { color: var(--primary-color); font-weight: 600; }
 .tab-item.active::after {
   content: ''; position: absolute; bottom: 0; left: 20%; right: 20%; height: 4rpx;
-  background: var(--primary-color); border-radius: 2rpx;
+  background: var(--staff-control-solid,#333); border-radius: 2rpx;
 }
 
 /* ========== 订单列表 ========== */
@@ -122,13 +122,13 @@
 }
 /* 2026-10-25：现场主动作至少48px；保留原动作层级，长文案可撑高。 */
 .btn-accept {
-  flex: 1; height: auto; line-height: 1.5; background: var(--primary-color); color: #fff;
+  flex: 1; height: auto; line-height: 1.5; background: var(--staff-control-solid,#333); color: #fff;
   border-radius:12rpx; font-size: 14px; font-weight: 600; border: none;
   box-shadow: none; min-height:48px; display:flex; align-items:center; justify-content:center; }
 .btn-accept::after { border: none; }
 
 .btn-complete {
-  flex: 1; height: auto; line-height: 1.5; background: #0960D7; color: #fff;
+  flex: 1; height: auto; line-height: 1.5; background: #565656; color: #fff;
   border-radius:12rpx; font-size: 14px; font-weight: 600; border: none;
   box-shadow: none; min-height:48px; display:flex; align-items:center; justify-content:center; }
 .btn-complete::after { border: none; }
@@ -221,7 +221,7 @@
   height: auto;
   line-height: 1.5;
   flex: 1;
-  background: var(--primary-color);
+  background: var(--staff-control-solid,#333);
   color: #ffffff;
   border-radius:12rpx;
   font-size: 16px;
@@ -233,7 +233,7 @@
   height: auto;
   line-height: 1.5;
   padding: 0 24rpx;
-  background: var(--primary-color);
+  background: var(--staff-control-solid,#333);
   color: #ffffff;
   border-radius:12rpx;
   font-size: 14px;
@@ -327,6 +327,10 @@
 
 /* 首页读取失败合并为一个区块；文字、操作独立成列，避免原生按钮与正文内联断句。 */
 .home-read-feedback { display:flex; align-items:center; gap:16rpx; margin:16rpx 24rpx; padding:16rpx 20rpx; border-left:4rpx solid var(--primary-color); border-radius:10rpx; background:var(--bg-gray); }
+.home-read-feedback--error { background:var(--error-bg); border-left-color:var(--error-color); }
+.home-read-feedback--error .home-read-feedback-title,.home-read-feedback--error .home-read-feedback-note { color:var(--error-color); }
+.home-read-feedback--unknown { background:var(--warning-bg); border-left-color:var(--warning-color); }
+.home-read-feedback--unknown .home-read-feedback-title,.home-read-feedback--unknown .home-read-feedback-note { color:var(--warning-color); }
 .home-read-feedback-copy { flex:1; min-width:0; }
 .home-read-feedback-title,.home-read-feedback-note { display:block; white-space:normal; overflow-wrap:anywhere; line-height:1.6; }
 .home-read-feedback-title { color:var(--text-primary); font-size:28rpx; font-weight:600; }
@@ -342,17 +346,18 @@
 .pay-label { font-size: 14px; }
 .pay-amount { font-size: 16px; }
 .modal-item { min-height: 96rpx; box-sizing: border-box; }
-.collection-recovery { margin: 20rpx 24rpx; padding: 24rpx; background: var(--bg-gray); color: var(--text-regular); border-radius: 12rpx; font-size: 28rpx; line-height: 1.6; border-left: 4rpx solid var(--primary-color); }
+.collection-recovery { margin: 20rpx 24rpx; padding: 24rpx; background:var(--warning-bg); color:var(--warning-color); border-radius: 12rpx; font-size: 28rpx; line-height: 1.6; border-left: 4rpx solid var(--warning-color); }
 .collection-recovery text { display: block; white-space: normal; }
 .collection-recovery button:not(.af-action):not(.af-choice) { margin: 16rpx 0 0; min-height: 44px; padding: 16rpx 24rpx; }
 
 .setup-launch-entry { display:flex; align-items:center; gap:12rpx; margin-bottom:20rpx; padding:20rpx; border:1rpx solid var(--af-border); border-radius:12rpx; background:var(--af-soft); color:var(--text-primary); font-size:14px; line-height:1.5; }
-.setup-launch-dot { width:8px; height:8px; flex-shrink:0; border-radius:50%; background:var(--af-primary); }
+.setup-launch-dot { width:8px; height:8px; flex-shrink:0; border-radius:50%; background:var(--staff-control-solid,#333); }
 .setup-launch-main { flex:1; min-width:0; }
 .setup-launch-main text { display:block; }
-.setup-launch-state { margin-top:4rpx; font-size:13px; color:var(--text-regular); }
-.setup-launch-quiet { min-height:36px; display:flex; align-items:center; justify-content:flex-end; margin-bottom:8rpx; font-size:13px; color:var(--text-regular); }
+.setup-launch-state { margin-top:4rpx; font-size:13px; color:var(--warning-color); }
+.setup-launch-quiet { min-height:44px; display:flex; align-items:center; justify-content:flex-end; margin-bottom:8rpx; font-size:13px; color:var(--warning-color); }
 .delivery-launch-state {display:flex;flex-direction:column;gap:8rpx;margin:16rpx 0;padding:20rpx;background:var(--af-soft);border-radius:16rpx;font-size:14px;line-height:1.6;color:var(--af-text-secondary);}
+.delivery-launch-state.is-error { background:var(--error-bg); color:var(--error-color); }
 
 /* 今日送达仅收紧信息间距；电话仍保留现场拨号触控高度。 */
 .completed-order-card { padding: 20rpx 24rpx; }
@@ -379,7 +384,8 @@
 .order-list{padding:12px 16px}
 .order-card,.transfer-in-card{padding:16px;border-radius:14px;border:1px solid var(--af2-line);background:#FFFFFF}
 .transfer-in-card{border-left:4px solid var(--af2-primary)}
-.status-pending,.status-delivering,.status-transfer{color:var(--af2-ink-current);background:var(--af2-surface-current)}
+.status-pending,.status-transfer{color:var(--af2-ink-warning);background:var(--af2-surface-warning)}
+.status-delivering{color:var(--af2-ink-current);background:var(--af2-surface-current)}
 .status-completed{color:var(--af2-ink-success);background:var(--af2-surface-success)}
 .status-tag{font-size:12px;line-height:18px;padding:3px 8px;border-radius:6px}
 .order-id,.order-time,.transfer-from{font-size:13px;line-height:20px;color:var(--af2-muted)}
@@ -405,7 +411,9 @@
 .b2-d08 .card-actions { display:flex; flex-wrap:wrap; gap:16rpx; align-items:stretch; }
 .b2-d08 .card-actions .af-action--primary { flex:1 1 260rpx; min-height:52px; min-height:max(52px,var(--control-h-main)); }
 .b2-d08 .card-actions .task-problem-action { flex-basis:100%; justify-content:flex-start; border-top:1rpx solid var(--border-color); }
-.b2-d08 .home-read-feedback { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); }
+.b2-d08 .home-read-feedback { background:var(--bg-white); }
+.b2-d08 .home-read-feedback--error { background:var(--error-bg); border-left-color:var(--error-color); }
+.b2-d08 .home-read-feedback--unknown { background:var(--warning-bg); border-left-color:var(--warning-color); }
 .b2-d08 .card-header { flex-wrap:wrap; gap:12rpx; }
 
 .spring-work { background:var(--spring-canvas); color:var(--spring-ink); }
@@ -416,7 +424,7 @@
 .spring-night .pay-need,.spring-night .status-warning { color:var(--spring-warn); }
 .spring-night .status-chip { background:var(--spring-soft); color:var(--spring-jade); border-color:var(--spring-line); }
 .spring-night .status-chip-warn { background:var(--spring-warn-bg); color:var(--spring-warn); }
-.spring-night .status-chip-unloaded { background:var(--spring-card); color:var(--spring-muted); }
+.spring-night .status-chip-unloaded { background:var(--error-bg); color:var(--error-color); border-color:var(--error-color); }
 .spring-night .st-panel,.spring-night .modal-content { background:var(--spring-card); color:var(--spring-ink); }
 .spring-night .st-hours-entry,.spring-night .st-item-go,.spring-night .unpaid-toggle { color:var(--spring-link); }
 .spring-night .st-next-task { background:var(--spring-soft); border-color:var(--spring-line); }
@@ -435,7 +443,7 @@
 .spring-work .task-ticket-open { border-left:3px solid var(--spring-jade); padding-left:14px; }
 .task-stop { display:flex; align-items:flex-start; gap:10px; }
 .stop-pin { flex:none; box-sizing:border-box; width:15px; height:15px; margin:5px 1px 0 2px; border:1.6px solid var(--spring-jade); border-radius:50% 50% 50% 0; transform:rotate(-45deg); }
-.stop-pin view { width:3px; height:3px; margin:4.3px auto; border-radius:50%; background:var(--spring-jade); }
+.stop-pin view { width:3px; height:3px; margin:4.3px auto; border-radius:50%; background:var(--staff-surface-mark,#333); }
 .task-destination { min-width:0; flex:1; }
 .spring-work .task-destination .address-text { font-size:20px; font-weight:500; line-height:1.45; color:var(--spring-ink); }
 .task-floor,.task-chevron { color:var(--spring-muted); }
@@ -484,7 +492,7 @@
 .delivery-ref.spring-work .ref-unpaid-banner {width:100%;margin:0 0 10px;border:1px solid var(--ref-warn-border);border-radius:8px;background:var(--ref-warn-soft);color:var(--ref-warn)}
 .delivery-ref.spring-work .ref-unpaid-banner .af-action__face {width:100%;display:flex;justify-content:space-between;gap:5px;padding:8px 10px;background:transparent;color:inherit;font-size:12.5px}
 .delivery-ref.spring-work .order-card,.delivery-ref.spring-work .transfer-in-card {padding:14px;border:1px solid var(--ref-line);border-radius:14px;background:var(--ref-card);box-shadow:var(--ref-shadow)}
-.delivery-ref.spring-work .task-ticket-open {border:1px solid var(--ref-action-border);box-shadow:0 4px 14px rgba(11,92,213,.08)}
+.delivery-ref.spring-work .task-ticket-open {border:1px solid var(--ref-action-border);box-shadow:0 4px 14px rgba(84,84,84,.08)}
 .delivery-ref.spring-work .task-destination .address-text {font-size:17.5px;font-weight:700;line-height:1.38;color:var(--ref-ink)}
 .delivery-ref.spring-work .task-stop .stop-pin {display:none}
 .delivery-ref.spring-work .task-stop .task-chevron {display:none}
@@ -501,11 +509,11 @@
 .delivery-ref.spring-work .ref-task-manifest .pay-need {color:var(--ref-warn)}
 .delivery-ref.spring-work .task-ticket .customer-note-preview {margin:0 0 8px;padding:7px 10px;border:0;border-left:3px solid var(--ref-action);border-radius:0 8px 8px 0;background:var(--ref-subtle);font-size:12.5px;color:var(--ref-muted)}
 .delivery-ref.spring-work .task-ticket .contact-row {justify-content:space-between;padding:4px 0 10px}
-.delivery-ref.spring-work .task-ticket .b2-phone-tool {min-height:32px;border:1px solid var(--ref-line);border-radius:999px;padding:0 10px;background:var(--ref-subtle);color:var(--ref-action)}
+.delivery-ref.spring-work .task-ticket .b2-phone-tool {min-height:44px;border:1px solid var(--ref-line);border-radius:999px;padding:0 10px;background:var(--ref-subtle);color:var(--ref-action)}
 .delivery-ref.spring-work .task-ticket .phone-tool-number,.delivery-ref.spring-work .task-ticket .phone-tool-label {color:var(--ref-action);font-size:12.5px}
 .delivery-ref.spring-work .task-ticket .card-actions {gap:8px;padding-top:10px;border-color:var(--ref-line)}
 .delivery-ref.spring-work .task-ticket .card-actions .af-action--secondary:not([disabled]) {flex:0 0 92px;min-height:44px;border:1px solid var(--ref-border);border-radius:10px;background:var(--ref-card);color:var(--ref-ink)}
-.delivery-ref.spring-work .task-ticket .card-actions .af-action--primary:not([disabled]) {min-height:44px;border-radius:10px;background:var(--ref-action);color:var(--ref-on-action);box-shadow:var(--ref-action-shadow)}
+.delivery-ref.spring-work .task-ticket .card-actions .af-action--primary:not([disabled]) {min-height:44px;border-radius:10px;background:var(--ref-control-solid,#333);color:var(--ref-on-action);box-shadow:var(--ref-action-shadow)}
 .delivery-ref.spring-work .navbar {margin-inline:-12px}
 .delivery-ref.spring-work .order-list {padding:0}
 .delivery-ref.spring-work .ref-task-chips {display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}

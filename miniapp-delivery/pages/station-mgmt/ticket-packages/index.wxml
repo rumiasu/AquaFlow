@@ -20,15 +20,15 @@
         <text class="change-product">{{productId ? '更换' : '选择'}} ›</text></button>
     </block>
     <view class="hint" wx:else>设置范围：本站统一折扣。按张数设置折扣，价格按各款水的票价折算。</view>
-    <view class="hint warning" wx:if="{{productSelectionError}}">{{productSelectionError}}</view>
-    <view class="hint warning" wx:if="{{productLoadError}}">{{productLoadError}}<button class="af-action af-action--quiet b3-load-products" bindtap="loadProducts" disabled="{{productsLoading || saving}}" hover-class="af-action--pressed"><view class="af-action__face">重新加载商品</view></button></view>
+    <view class="hint error" wx:if="{{productSelectionError}}">{{productSelectionError}}</view>
+    <view class="hint error" wx:if="{{productLoadError}}">{{productLoadError}}<button class="af-action af-action--quiet b3-load-products" bindtap="loadProducts" disabled="{{productsLoading || saving}}" hover-class="af-action--pressed"><view class="af-action__face">重新加载商品</view></button></view>
     <view class="compact-state" wx:elif="{{productsLoading}}">正在读取商品…</view>
     <view class="compact-state" wx:elif="{{!products.length}}">本站还没有上架循环桶商品，可先设置站级统一折扣。</view>
   </view>
 
   <block wx:if="{{productId}}">
     <view id="ticket-tiers"></view>
-    <view class="hint warning" wx:if="{{packageLoadError && !productSelectionError}}">{{packageLoadError}}<button class="af-action af-action--quiet b3-load-packages" bindtap="loadPackages" disabled="{{loading || saving}}" hover-class="af-action--pressed"><view class="af-action__face">重新加载档位</view></button></view>
+    <view class="hint error" wx:if="{{packageLoadError && !productSelectionError}}">{{packageLoadError}}<button class="af-action af-action--quiet b3-load-packages" bindtap="loadPackages" disabled="{{loading || saving}}" hover-class="af-action--pressed"><view class="af-action__face">重新加载档位</view></button></view>
     <view class="compact-state" wx:elif="{{loading}}">正在读取档位…</view>
     <!-- ===== 统一折扣列表 ===== -->
     <view class="card" wx:if="{{isUnified}}">
@@ -138,7 +138,7 @@
     <button class="af-entry b3-on-ticket-purchase-history" bindtap="onTicketPurchaseHistory" disabled="{{saving}}" hover-class="af-action--pressed"><view class="af-entry__body">查看购票收款记录 ›</view><text class="af-entry__arrow" aria-hidden="true">›</text></button>
   </view>
 
-  <page-container show="{{showProductPicker}}" position="bottom" overlay="{{true}}" close-on-slide-down="{{false}}" duration="{{0}}" custom-style="height:84%;background:{{appearance === 'dark' ? '#17202e' : '#ffffff'}};border-radius:16rpx 16rpx 0 0;overflow:hidden;" bindbeforeleave="onCloseProductPicker" bindclickoverlay="onCloseProductPicker">
+  <page-container show="{{showProductPicker}}" position="bottom" overlay="{{true}}" close-on-slide-down="{{false}}" duration="{{0}}" custom-style="height:84%;background:{{appearance === 'dark' ? '#1f1f1f' : '#ffffff'}};border-radius:16rpx 16rpx 0 0;overflow:hidden;" bindbeforeleave="onCloseProductPicker" bindclickoverlay="onCloseProductPicker">
     <view class="product-picker">
       <view class="picker-header"><text class="picker-title">选择适用商品</text><button class="af-action af-action--cancel b3-on-close-product-picker" bindtap="onCloseProductPicker" aria-label="关闭商品选择" hover-class="af-action--pressed">×</button></view>
       <view class="picker-search-wrap"><input class="product-search" value="{{productKeyword}}" bindinput="onProductSearch" bindconfirm="hideKeyboard" confirm-type="done" placeholder="搜索名称、品牌或规格" aria-label="搜索商品" /></view>
@@ -160,7 +160,7 @@
     <view class="hint">默认关闭。顾客在这个档位买票，可获一次配送费抵扣，多份合购也只赠一次。抵扣需搭配这次购买的票使用。已发放的抵扣仍按原规则使用。</view>
     <view class="approved-floor-fee-note"><icon name="notice" size="16px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /><text>楼层费另付。</text></view>
     <view class="hint" wx:if="{{deliveryOffersLoading}}">正在核对档位…</view>
-    <view class="hint warning" wx:elif="{{deliveryOffersError}}">{{deliveryOffersError}}<button class="af-action af-action--quiet" bindtap="loadDeliveryOffers"><text class="af-action__face">重新核对</text></button></view>
+    <view class="hint error" wx:elif="{{deliveryOffersError}}">{{deliveryOffersError}}<button class="af-action af-action--quiet" bindtap="loadDeliveryOffers"><text class="af-action__face">重新核对</text></button></view>
     <view class="hint" wx:elif="{{!deliveryOffers.length}}">先保存生效的商品套餐或统一折扣档，再配置赠送。</view>
     <view class="row" wx:for="{{deliveryOffers}}" wx:key="index"><view class="row-main"><text>{{item.label}}</text><text class="hint">{{item.enabled ? '赠一次配送费抵扣' : '不赠送'}}</text></view><button class="af-action af-action--quiet" data-index="{{index}}" disabled="{{deliveryOfferSaving || saving}}" bindtap="onToggleDeliveryOffer"><text class="af-action__face">{{item.enabled ? '关闭' : '开启'}}</text></button></view>
   </view>

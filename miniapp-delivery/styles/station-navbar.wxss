@@ -4,7 +4,7 @@
    结构在 templates/station-navbar.wxml，数据与方法在 behaviors/stationNavbar.js。
    两页统一 @import "../../styles/station-navbar.wxss"; —— 改这里两页一起变。 */
 .navbar {
-  background: var(--primary-color);
+  background: var(--staff-control-solid,#333);
 }
 
 .navbar-inner {
@@ -198,7 +198,7 @@
   margin-bottom: 12rpx;
 }
 
-.st-next-task { background:#eaf3ff; border:1rpx solid #c8dcf9; border-radius:16rpx; padding:20rpx; margin:0 0 16rpx; }
+.st-next-task { background:#f2f2f2; border:1rpx solid #c8dcf9; border-radius:16rpx; padding:20rpx; margin:0 0 16rpx; }
 .st-next-kicker,.st-next-title,.st-next-copy { display:block; }
 .st-next-kicker { color:#345c91; font-size:24rpx; }
 .st-next-title { color:#17365a; font-size:31rpx; line-height:1.4; font-weight:650; }
@@ -317,9 +317,9 @@
 }
 
 /* 读取失败不等于休息/延迟等营业警告；真实提示与待填徽标仍沿用警告色。 */
-.status-chip-unloaded,.st-status-unloaded { background:var(--bg-gray); color:var(--text-regular); }
-.status-chip-unloaded .status-chip-text,.status-chip-unloaded .status-chip-note,.st-status-unloaded .st-status-text { color:var(--text-regular); }
-.status-chip-unloaded .status-dot { background:var(--text-secondary); }
+.status-chip-unloaded,.st-status-unloaded { background:var(--error-bg); color:var(--error-color); border-color:var(--error-color); }
+.status-chip-unloaded .status-chip-text,.status-chip-unloaded .status-chip-note,.st-status-unloaded .st-status-text { color:var(--error-color); }
+.status-chip-unloaded .status-dot { background:var(--error-color); }
 
 .st-module-card { margin:12rpx 0; padding:18rpx; border:1rpx solid var(--border-color); border-radius:10rpx; }
 .st-module-head { gap:12rpx; min-height:40px; }
@@ -328,7 +328,7 @@
 .st-module-copy { display:block; min-width:0; font-size:13px; line-height:1.6; color:var(--text-secondary); }
 
 /* B0: routine readiness uses neutral blue-gray, with real state text intact. */
-.status-chip-warn,.st-status-warn{background:var(--af-soft);color:var(--af-strong);border-color:var(--af-border)}.status-chip-badge{background:var(--af-soft);color:var(--af-strong)}.st-actions{display:flex;gap:8px;align-items:stretch}.st-actions .st-btn.af-action--cancel{flex:0 0 80px;width:80px;min-width:80px;background:var(--af-soft);color:var(--af-ink)}.st-actions .st-btn.af-action--primary{flex:1;min-width:44px;background:var(--af-primary);color:var(--af-on-primary)}
+.status-chip-warn,.st-status-warn{background:var(--af-soft);color:var(--af-strong);border-color:var(--af-border)}.status-chip-badge{background:var(--af-soft);color:var(--af-strong)}.st-actions{display:flex;gap:8px;align-items:stretch}.st-actions .st-btn.af-action--cancel{flex:0 0 80px;width:80px;min-width:80px;background:var(--af-soft);color:var(--af-ink)}.st-actions .st-btn.af-action--primary{flex:1;min-width:44px;background:var(--staff-control-solid,#333);color:var(--af-on-primary)}
 
 /* Completed preparation keeps its module name and accessible check only. */
 .st-module-done{flex:none;font-size:16px;line-height:24px;color:var(--af2-ink-success,#326451)}
@@ -351,8 +351,8 @@
   line-height: 1.15;
 }
 .status-chip::after { border: 0; }
-.status-chip-warn { background: #fff1d9; color: #744509; border-color: #e6bd80; }
-.status-chip-unloaded { background: #edf1f6; color: #344456; border-color: #c7d1dd; }
+.status-chip-warn { background: var(--warning-bg,#fff1d9); color: var(--warning-color,#744509); border-color: var(--warning-color,#e6bd80); }
+.status-chip-unloaded { background: var(--error-bg,#fff1f0); color: var(--error-color,#b42318); border-color: var(--error-color,#b42318); }
 .status-chip .status-dot { width: 6px; height: 6px; margin: 0; background: currentColor; }
 .status-chip .status-chip-text { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; color: inherit; }
 .status-chip .status-chip-badge { margin: 0; padding: 1px 4px; background: #fff; color: #244f82; font-size: 10px; line-height: 14px; }
@@ -361,10 +361,12 @@
 
 .spring-ui .navbar { background:var(--spring-canvas,#fbf9f4); border-bottom:1px solid var(--spring-line,#d4d5cf); }
 .spring-ui .navbar-title { color:var(--spring-ink,#202c35); font-size:17px; font-weight:500; }
-.spring-ui .status-chip { background:var(--spring-soft,#e7eef1); color:var(--spring-ink,#202c35); }
+.spring-ui .status-chip { background:var(--spring-soft,#ededed); color:var(--spring-ink,#202c35); }
 .spring-ui .status-chip-text,.spring-ui .status-chip-arrow { color:var(--spring-ink,#202c35); }
-.spring-ui .status-chip-warn { background:var(--spring-warn-bg,#fff0da); }
-.spring-ui .status-chip-warn .status-chip-text { color:var(--spring-warn,#79501e); }
+.spring-ui .status-chip-warn { background:var(--spring-warn-bg,#fff0da); border-color:var(--spring-warn,#e6bd80); }
+.spring-ui .status-chip-warn .status-chip-text,.spring-ui .status-chip-warn .status-chip-arrow { color:var(--spring-warn,#79501e); }
+.spring-ui .status-chip-unloaded { background:var(--error-bg,#fff1f0); border-color:var(--error-color,#b42318); }
+.spring-ui .status-chip-unloaded .status-chip-text,.spring-ui .status-chip-unloaded .status-chip-note,.spring-ui .status-chip-unloaded .status-chip-arrow { color:var(--error-color,#b42318); }
 
 .st-launch-check {
   display: flex;

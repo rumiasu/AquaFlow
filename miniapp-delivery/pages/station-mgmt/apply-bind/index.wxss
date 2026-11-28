@@ -85,7 +85,7 @@
   width: 160rpx;
   height: auto;
   line-height: 1.5;
-  background: var(--primary-color);
+  background: var(--staff-control-solid,#333);
   color: #ffffff;
   border-radius: 14rpx;
   font-size: 14px;
@@ -240,7 +240,7 @@
 }
 
 .radio.checked {
-  background: var(--primary-color);
+  background: var(--staff-control-solid,#333);
   border-color: var(--primary-color);
 }
 
@@ -329,7 +329,7 @@
   width: 100%;
   height: 92rpx;
   line-height: 92rpx;
-  background: var(--primary-color);
+  background: var(--staff-control-solid,#333);
   color: #ffffff;
   border-radius: 46rpx;
   font-size: 32rpx;
@@ -439,6 +439,6 @@
 .approved-ui .section-card { background: var(--spring-card); border: 1px solid var(--spring-line); border-radius: 8px; box-shadow: none; }
 .approved-ui .search-row { margin: 0 0 8px; background: var(--spring-soft); border-radius: 8px; }
 .approved-ui .approved-distance-compare { background: var(--spring-soft); padding: 8px; border-radius: 8px; }
-.approved-ui .b2-join-action { background: var(--spring-action); color: white; border-radius: 7px; }
+.approved-ui .b2-join-action { background: var(--staff-control-solid,#333); color: white; border-radius: 7px; }
 .approved-ui .b2-join-action text { color: white; }
 .approved-ui .station-item { border-bottom: 1px solid var(--spring-line); }

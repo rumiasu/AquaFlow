@@ -25,7 +25,7 @@ textarea { width: 100%; height: 220rpx; margin-bottom: 24rpx; font-size: 26rpx;
 }
 
 /* 户外阅读与窄屏操作：保持业务字段、动作与风险提示完整。 */
-button:not(.af-action):not(.af-choice) { height: auto; min-height: 44px; box-sizing: border-box; padding: 20rpx 24rpx; line-height: 1.45; white-space: normal; word-break: break-all; display: flex; align-items: center; justify-content: center; border-radius: 12rpx; background: var(--primary-color); color: #fff; }
+button:not(.af-action):not(.af-choice) { height: auto; min-height: 44px; box-sizing: border-box; padding: 20rpx 24rpx; line-height: 1.45; white-space: normal; word-break: break-all; display: flex; align-items: center; justify-content: center; border-radius: 12rpx; background: var(--staff-control-solid,#333); color: #fff; }
 picker .body { min-height: 96rpx; display: flex; align-items: center; border-bottom: 1rpx solid var(--border-color); }
 
 button:not(.af-action):not(.af-choice).secondary, button:not(.af-action):not(.af-choice).details-toggle { background: var(--bg-white); color: var(--primary-color); border: 1rpx solid var(--border-color); }
@@ -73,7 +73,7 @@ button:not(.af-action):not(.af-choice).view-tab.active { color:var(--primary-col
 .lv2-account .view-tabs { display:flex; flex-wrap:wrap; gap:16rpx; }
 .lv2-account .view-tabs > button { flex:1 1 220rpx; min-width:0; }
 .lv2-account .record { min-height:44px; min-height:max(44px,var(--control-h)); box-sizing:border-box; display:flex; align-items:center; overflow-wrap:anywhere; }
-.lv2-account .error { display:block; padding:24rpx; margin:16rpx 0; background:var(--bg-gray); border-left:4rpx solid var(--primary-color); color:var(--text-regular); }
+.lv2-account .error { display:block; padding:24rpx; margin:16rpx 0; background:var(--error-bg); border-left:4rpx solid var(--error-color); color:var(--error-color); }
 .lv2-account .title,.lv2-account .lv2-request-status { overflow-wrap:anywhere; }
 
 /* 办理流程仅作说明；真实申请状态只出现在记录与详情。 */
@@ -92,7 +92,7 @@ button:not(.af-action):not(.af-choice).view-tab.active { color:var(--primary-col
 .lv2-account .card { background:var(--spring-card); border:1px solid var(--spring-line); border-radius:4px; }
 .lv2-account .title { color:var(--spring-ink); font-size:19px; font-weight:500; }
 .lv2-account .account-process { padding:12px 6px; background:var(--spring-soft); }
-.lv2-account .account-process-number { color:var(--spring-card); background:var(--spring-jade); border-radius:50%; font-variant-numeric:tabular-nums; }
+.lv2-account .account-process-number { color:var(--spring-card); background:var(--staff-surface-mark,#333); border-radius:50%; font-variant-numeric:tabular-nums; }
 .lv2-account .lv2-request-impact { background:var(--spring-warn-bg); color:var(--spring-warn); padding:12px; border-radius:4px; }
 .lv2-account .record { border-bottom:1px solid var(--spring-line); }
 

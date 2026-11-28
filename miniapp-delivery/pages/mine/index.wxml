@@ -121,25 +121,25 @@
     <!-- Hide only verified zero counts. Unknown and failed reads stay actionable. -->
     <view class="mine-risk-summary" wx:if="{{isManager && (managerStatsLoading || risk.barrelExceptionFailed || risk.owedCustomerFailed || risk.barrelExceptionCount !== 0 || risk.owedCustomerCount !== 0)}}">
       <view class="mine-risk-entry" bindtap="onGoBarrelException" wx:if="{{managerStatsLoading || risk.barrelExceptionFailed || risk.barrelExceptionCount !== 0}}">
-        <icon name="barrel" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" /><text>桶异常</text><text class="mine-risk-count">{{managerStatsLoading ? '加载中…' : (risk.barrelExceptionFailed || risk.barrelExceptionCount === null || risk.barrelExceptionCount === undefined ? '待核实' : risk.barrelExceptionCount)}}</text><text class="mine-risk-arrow">›</text>
+        <icon name="barrel" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" /><text>桶异常</text><text class="mine-risk-count {{!managerStatsLoading && (risk.barrelExceptionFailed || risk.barrelExceptionCount === null || risk.barrelExceptionCount === undefined) ? 'is-unknown' : ''}}">{{managerStatsLoading ? '加载中…' : (risk.barrelExceptionFailed || risk.barrelExceptionCount === null || risk.barrelExceptionCount === undefined ? '待核实' : risk.barrelExceptionCount)}}</text><text class="mine-risk-arrow">›</text>
       </view>
       <view class="mine-risk-entry" catchtap="onGoOwedBarrels" wx:if="{{managerStatsLoading || risk.owedCustomerFailed || risk.owedCustomerCount !== 0}}">
-        <icon name="barrel" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" /><text>欠桶</text><text class="mine-risk-count">{{managerStatsLoading ? '加载中…' : (risk.owedCustomerFailed || risk.owedCustomerCount === null || risk.owedCustomerCount === undefined ? '待核实' : risk.owedCustomerCount)}}<text wx:if="{{!managerStatsLoading && !risk.owedCustomerFailed && risk.owedCustomerCount !== null && risk.owedCustomerCount !== undefined}}"> 户</text></text><text class="mine-risk-arrow">›</text>
+        <icon name="barrel" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" /><text>欠桶</text><text class="mine-risk-count {{!managerStatsLoading && (risk.owedCustomerFailed || risk.owedCustomerCount === null || risk.owedCustomerCount === undefined) ? 'is-unknown' : ''}}">{{managerStatsLoading ? '加载中…' : (risk.owedCustomerFailed || risk.owedCustomerCount === null || risk.owedCustomerCount === undefined ? '待核实' : risk.owedCustomerCount)}}<text wx:if="{{!managerStatsLoading && !risk.owedCustomerFailed && risk.owedCustomerCount !== null && risk.owedCustomerCount !== undefined}}"> 户</text></text><text class="mine-risk-arrow">›</text>
       </view>
     </view>
   </view>
 
-  <view class="ui-state" wx:if="{{isLogin && !isManager && statsError}}"><text class="ui-state-copy">{{statsError}}</text><button bindtap="onRetryStats" class="af-action af-action--quiet"><view class="af-action__face">重新核对配送统计</view></button></view>
-  <view class="ui-state" wx:if="{{isLogin && !isManager && statsReady && todayStats.deliveryTimeUnverifiedCount > 0}}"><text class="ui-state-copy">另有 {{todayStats.deliveryTimeUnverifiedCount}} 张历史订单的送达日期待核实，未计入今日。</text></view>
-  <view class="ui-state" wx:if="{{isLogin && isManager && managerStatsError}}"><text class="ui-state-copy">{{managerStatsError}}</text><button bindtap="onRetryStats" class="af-action af-action--quiet"><view class="af-action__face">重新核对经营统计</view></button></view>
+  <view class="ui-state ui-state--error" wx:if="{{isLogin && !isManager && statsError}}"><text class="ui-state-copy">{{statsError}}</text><button bindtap="onRetryStats" class="af-action af-action--quiet"><view class="af-action__face">重新核对配送统计</view></button></view>
+  <view class="ui-state ui-state--warning" wx:if="{{isLogin && !isManager && statsReady && todayStats.deliveryTimeUnverifiedCount > 0}}"><text class="ui-state-copy">另有 {{todayStats.deliveryTimeUnverifiedCount}} 张历史订单的送达日期待核实，未计入今日。</text></view>
+  <view class="ui-state ui-state--error" wx:if="{{isLogin && isManager && managerStatsError}}"><text class="ui-state-copy">{{managerStatsError}}</text><button bindtap="onRetryStats" class="af-action af-action--quiet"><view class="af-action__face">重新核对经营统计</view></button></view>
   <view class="personal-shortcuts" wx:if="{{isLogin && canAccessBusiness}}">
     <text class="personal-shortcuts-heading" wx:if="{{isManager}}">我的配送</text>
     <view class="personal-shortcuts-grid">
       <view bindtap="onMyEarnings" class="personal-shortcut personal-shortcut-money" aria-role="button">
-        <icon name="wallet" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text>我的收益</text>
+        <icon name="wallet" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /><text>我的收益</text>
       </view>
       <view bindtap="onBarrelRecords" class="personal-shortcut personal-shortcut-physical" aria-role="button">
-        <icon name="barrel" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text>空桶记录</text>
+        <icon name="barrel" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /><text>空桶记录</text>
       </view>
       <view bindtap="onMyProblemReceipts" class="personal-shortcut" aria-role="button"><icon name="chat" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /><text>我的反馈</text></view>
       <view bindtap="onHistory" class="personal-shortcut" aria-role="button">
@@ -160,7 +160,7 @@
         <view class="mine-station-title"><text class="station-name">{{stationInfo.name || '未命名水站'}}</text><text class="station-edit-hint">资料 ›</text></view>
         <view class="mine-station-detail"><text class="station-address">{{stationInfo.address || '未填写地址'}}</text><text class="station-phone" wx:if="{{stationInfo.phone}}">{{stationInfo.phone}}</text></view>
       </view>
-      <view class="station-info-empty" wx:else>
+      <view class="station-info-empty {{stationInfoError ? 'is-error' : ''}}" wx:else>
         <!-- [2026-09-20] 空态分两种：stationInfo 为空可能是"还没建站"，也可能是这次没查到。
              ⚠️ 本页没开 enablePullDownRefresh，所以只能说"切走再切回来"（见 onShow 会重新拉取）。 -->
         <text wx:if="{{stationInfoError}}">水站资料暂未读取：{{stationInfoError}}</text>
@@ -183,13 +183,13 @@
       <view class="section-header">
         <text class="section-title">员工</text>
         <view class="section-head-right">
-          <text class="staff-summary">配送员 {{staffReadReady ? staffList.length : '待核实'}} · 待审批 {{applicationsReadReady ? bindApplications.length : '待核实'}}</text>
+          <text class="staff-summary {{!staffReadReady || !applicationsReadReady ? 'is-unknown' : ''}}">配送员 {{staffReadReady ? staffList.length : '待核实'}} · 待审批 {{applicationsReadReady ? bindApplications.length : '待核实'}}</text>
           <text bindtap="onToggleStaff" class="af-action af-action--quiet b2-inline-tool"><text class="af-action__face">{{staffExpanded ? '收起' : '展开'}}</text></text>
           <text bindtap="onGoStaff" class="af-action af-action--quiet b2-inline-tool"><text class="af-action__face">更多 ›</text></text>
         </view>
       </view>
 
-      <view class="ui-state" wx:if="{{staffReadError || applicationsReadError}}"><text class="ui-state-copy">{{staffReadError}} {{applicationsReadError}}</text><button bindtap="onRetryStaff" class="af-action af-action--quiet"><view class="af-action__face">重新核对员工与申请</view></button></view>
+      <view class="ui-state ui-state--error" wx:if="{{staffReadError || applicationsReadError}}"><text class="ui-state-copy">{{staffReadError}} {{applicationsReadError}}</text><button bindtap="onRetryStaff" class="af-action af-action--quiet"><view class="af-action__face">重新核对员工与申请</view></button></view>
       <block wx:if="{{staffExpanded}}">
       <view class="mgmt-tabs">
         <text bindtap="onMgmtTabSwitch" data-tab="0" class="af-choice b2-choice {{mgmtActiveTab === 0 ? 'af-choice--selected' : ''}}"><text class="af-choice__face"><text class="af-choice__mark" wx:if="{{mgmtActiveTab === 0}}">✓</text>配送员管理 <text class="tab-count" wx:if="{{staffList.length > 0}}">{{staffList.length}}</text></text></text>
@@ -262,12 +262,12 @@
       </view>
     </block>
     <view bindtap="onReport" class="af-entry b2-menu-entry">
-      <icon name="chat" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" />
+      <icon name="chat" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" />
       <text class="menu-text">意见反馈</text>
       <text class="af-entry__arrow">></text>
     </view>
     <view bindtap="onSettings" class="af-entry b2-menu-entry">
-      <icon name="settings" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" />
+      <icon name="settings" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" />
       <text class="menu-text">设置</text>
       <text class="af-entry__arrow">></text>
     </view>

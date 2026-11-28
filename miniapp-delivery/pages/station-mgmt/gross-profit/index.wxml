@@ -8,7 +8,7 @@
     <view class="hero af2-tone-panel af2-tone-money {{!showProfit ? 'hero-income-only' : ''}} {{splitIncome ? 'hero-split-income' : ''}}">
       <text class="hero-period" wx:if="{{report.from && report.to}}">{{report.from}} 至 {{report.to}}</text>
       <!-- 2026-11-10：销售收入已含服务费，旧 totalProfit 未计服务费，和首屏收入对不上。此处沿用明细的销售净利。 -->
-      <view class="hero-item hero-profit" wx:if="{{showProfit}}"><icon name="chart" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" />
+      <view class="hero-item hero-profit" wx:if="{{showProfit}}"><icon name="chart" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" />
         <text class="hero-label">销售净利</text>
         <text class="hero-num">{{profitView.netProfitText}}</text>
       </view>
@@ -62,9 +62,9 @@
 
   <view class="empty" wx:if="{{loading}}">加载中…</view>
 
-  <view class="ui-state" wx:if="{{reportError}}"><text class="ui-state-title">本期经营数据加载失败</text><text class="ui-state-copy">{{reportError}}</text><button class="af-action af-action--quiet" bindtap="onRetryReport"><text class="af-action__face">重新读取报表</text></button></view>
+  <view class="ui-state ui-state--error" wx:if="{{reportError}}"><text class="ui-state-title">本期经营数据加载失败</text><text class="ui-state-copy">{{reportError}}</text><button class="af-action af-action--quiet" bindtap="onRetryReport"><text class="af-action__face">重新读取报表</text></button></view>
   <block wx:if="{{report}}">
-    <view class="af-entry analysis-entry" wx:if="{{showProfit && profitChart.length}}" bindtap="onToggleAmountComparison"><icon name="bill" size="22px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><text class="af-entry__body">金额结构</text><text class="af-entry__arrow">{{amountComparisonExpanded ? '收起' : '查看 ›'}}</text></view>
+    <view class="af-entry analysis-entry" wx:if="{{showProfit && profitChart.length}}" bindtap="onToggleAmountComparison"><icon name="bill" size="22px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /><text class="af-entry__body">金额结构</text><text class="af-entry__arrow">{{amountComparisonExpanded ? '收起' : '查看 ›'}}</text></view>
     <view class="card profit-chart-card" wx:if="{{amountComparisonExpanded && showProfit && profitChart.length}}">
       <view class="card-title">本期金额结构</view>
       <block wx:if="{{profitChart.length}}">
@@ -80,7 +80,7 @@
 
     <!-- 这里逐项展开首屏与金额结构的同一组金额。票款与履约的跨期选择见 design/16 §12。 -->
     <view class="card" wx:if="{{report.profitBasisNote}}">
-      <view class="af-entry analysis-entry" bindtap="onToggleIncomeDetails"><icon name="bill" size="22px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><text class="af-entry__body">{{showProfit ? '收入与销售净利' : '收入与成本明细'}}</text><text class="af-entry__arrow">{{incomeDetailsExpanded ? '收起' : '展开 ›'}}</text></view>
+      <view class="af-entry analysis-entry" bindtap="onToggleIncomeDetails"><icon name="bill" size="22px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /><text class="af-entry__body">{{showProfit ? '收入与销售净利' : '收入与成本明细'}}</text><text class="af-entry__arrow">{{incomeDetailsExpanded ? '收起' : '展开 ›'}}</text></view>
       <block wx:if="{{incomeDetailsExpanded}}">
       <view class="ledger-row">
         <text class="ledger-label">单数</text>
@@ -136,7 +136,7 @@
 
     <!-- 合作款独立于销售利润；摘要与折叠明细均直接展示服务端行。 -->
     <view class="card cooperation-card" wx:if="{{report.cooperation}}">
-      <view class="finance-section-head"><icon name="wallet" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><view class="card-title">合作待交与待收</view></view>
+      <view class="finance-section-head"><icon name="wallet" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /><view class="card-title">合作待交与待收</view></view>
       <text class="card-sub">合作款单独核对，不并入上方销售利润。</text>
       <view class="ledger-row" wx:for="{{cooperationView.summary}}" wx:key="key">
         <text class="ledger-label">{{item.label}}</text>
@@ -162,7 +162,7 @@
     <!-- 明细 -->
     <view class="card">
       <view class="card-title">按商品明细（{{report.items.length}} 项）</view>
-      <view class="empty finance-empty" wx:if="{{!report.items.length}}"><icon name="chart" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><text>该期间暂无销售记录</text></view>
+      <view class="empty finance-empty" wx:if="{{!report.items.length}}"><icon name="chart" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /><text>该期间暂无销售记录</text></view>
       <view class="row" wx:for="{{report.items}}" wx:key="productId">
         <view class="row-main">
           <view class="row-between">

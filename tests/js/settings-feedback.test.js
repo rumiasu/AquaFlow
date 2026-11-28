@@ -5,7 +5,7 @@ const repo=path.resolve(__dirname,'../..'),tests=[],test=(name,run)=>tests.push(
 const markup=file=>parseWxml(fs.readFileSync(path.join(repo,file),'utf8'))
 function manager(isManager=true){const wx=createWx(),routes=[],app=createApp({isStationManager:()=>isManager});const p=loadPage('miniapp-delivery/pages/station-mgmt/index.js',{wx,app,stubs:{'utils/request':{get:async()=>({data:{items:[],businessWaitingTotal:0}})},'utils/navigation':{open:r=>routes.push(r),show:()=>{},hide:()=>{},dispose:()=>{}}}});return{p,wx,app,routes}}
 test('management keeps distinct routes including phone orders with pending and common actions visible',()=>{const t=manager(),tree=markup('miniapp-delivery/pages/station-mgmt/index.wxml');validateConditionalSiblings(tree);const visible=()=>renderElements(tree,t.p.data,{includeText:true}).filter(n=>n.className?.split(/\s+/).includes('management-tile'));assert.equal(visible().length,7);for(const group of ['aftercare','assets','settings','reports'])t.p.onToggleGroup({currentTarget:{dataset:{group}}});assert.equal(visible().length,21);assert.equal(new Set(visible().map(n=>n.attrs['data-url'])).size,21);assert(visible().some(n=>n.attrs['data-url'].includes('/orders/')));t.p.onToggleGroup({currentTarget:{dataset:{group:'unknown'}}});assert.equal(visible().length,21)})
-test('unknown pending counts stay visible when every low frequency group is collapsed',()=>{const t=manager(),nodes=renderElements(markup('miniapp-delivery/pages/station-mgmt/index.wxml'),t.p.data,{includeText:true});assert.equal(nodes.filter(n=>n.attrs.class==='entry-unknown').length,5);assert.equal(t.p.data.receivablesBadgeCount,null)})
+test('unknown pending counts stay visible when every low frequency group is collapsed',()=>{const t=manager(),nodes=renderElements(markup('miniapp-delivery/pages/station-mgmt/index.wxml'),t.p.data,{includeText:true});assert.equal(nodes.filter(n=>n.className?.split(/\s+/).includes('entry-unknown')).length,5);assert.equal(nodes.filter(n=>n.className?.split(/\s+/).includes('is-unknown')).length,5);assert.equal(t.p.data.receivablesBadgeCount,null)})
 test('delivery role cannot open management destinations or request manager pending data',()=>{const t=manager(false);let reads=0;t.p.loadBadgeCounts=()=>reads++;t.p.onShow();t.p.onNavigate({currentTarget:{dataset:{url:'/pages/station-mgmt/products/index'}}});assert.equal(reads,0);assert.equal(t.routes.length,0)})
 test('Mine has one manager directory card and a real station profile row',()=>{const s=fs.readFileSync(path.join(repo,'miniapp-delivery/pages/mine/index.wxml'),'utf8');assert.equal((s.match(/bindtap="onGoStationMgmt"/g)||[]).length,1);assert(s.includes('进入工作台'));assert(!s.includes('商品、收款、客户与水站设置'));const t=loadPage('miniapp-delivery/pages/mine/index.js',{wx:createWx(),app:createApp()});t.setData({isLogin:true,isManager:true,userInfo:{}});const nodes=renderElements(markup('miniapp-delivery/pages/mine/index.wxml'),{...t.data,stationInfo:{name:'合成水站'}},{includeText:true});assert(nodes.some(n=>n.attrs.bindtap==='onGoStationInfo'));assert(nodes.some(n=>n.attrs.bindtap==='onGoStationMgmt'));const no=renderElements(markup('miniapp-delivery/pages/mine/index.wxml'),{...t.data,isManager:false},{includeText:true});assert(!no.some(n=>['onGoStationMgmt','onGoStationInfo'].includes(n.attrs.bindtap)))})
 test('Mine profile handler uses the existing authorised details route, never map navigation',()=>{const wx=createWx(),routes=[],app=createApp({isStationManager:()=>true});wx.navigateTo=o=>routes.push(o.url);const p=loadPage('miniapp-delivery/pages/mine/index.js',{wx,app});p.setData({isLogin:true,isManager:true});p.onGoStationInfo();assert.deepEqual(routes,['/pages/station-mgmt/station-info/index']);app.isStationManager=()=>false;p.onGoStationInfo();p.onGoStationMgmt();assert.equal(routes.length,1)})
@@ -17,7 +17,7 @@ test('delivery readiness grants only managers a checklist and never hides accept
   const data = { ...page.data, isManager: false, activeTab: 'delivering', deliveringOrders: [{ id: 19 }],
     readReady: { ...page.data.readReady, delivering: true, deliveringActions: true } }
   const render = patch => renderElements(tree, { ...data, ...patch }, { includeText: true })
-  const stateRow = row => row.className === 'delivery-launch-state'
+  const stateRow = row => row.className?.split(/\s+/).includes('delivery-launch-state')
   const checklist = row => row.attrs.bindtap === 'openStationPanel' && row.className === 'setup-launch-entry'
   const pending = { stationOperatingStatus: 3, stationStatusText: '待上线' }
   const manager = render({ ...pending, isManager: true })
@@ -28,7 +28,7 @@ test('delivery readiness grants only managers a checklist and never hides accept
   const checking = render({ stationOperatingStatus: null, stationStatusText: '', stationStatusError: '' })
   assert(!checking.some(stateRow))
   const failed = render({ stationOperatingStatus: null, stationStatusText: '', stationStatusError: '营业状态尚未读取，请重新核实' })
-  assert(failed.some(stateRow))
+  assert(failed.some(row => stateRow(row) && row.className.split(/\s+/).includes('is-error')))
   assert(failed.some(x => x.text.includes('营业状态暂未读到') && x.text.includes('已接订单可继续配送')))
   const online = render({ stationOperatingStatus: 1, stationStatusText: '营业中' })
   assert(!online.some(stateRow))

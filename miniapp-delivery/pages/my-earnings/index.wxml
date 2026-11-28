@@ -31,11 +31,11 @@
         <picker mode="date" value="{{fromDraft}}" bindchange="onFromChange"><view>开始：{{fromDraft || '请选择'}}</view></picker>
         <picker mode="date" value="{{toDraft}}" bindchange="onToChange"><view>结束：{{toDraft || '请选择'}}</view></picker>
       </view>
-      <text class="ui-state-copy" wx:if="{{rangeError}}">{{rangeError}}</text>
+      <view class="ui-state ui-state--error" wx:if="{{rangeError}}"><text class="ui-state-copy">{{rangeError}}</text></view>
       <button bindtap="onApplyPeriod" class="af-action af-action--primary">查看所选期间</button>
     </view>
     <view class="empty" wx:if="{{loading}}">加载中…</view>
-    <view class="ui-state" wx:if="{{loadError}}"><text class="ui-state-title">工资加载失败</text><text class="ui-state-copy">{{loadError}}</text><button bindtap="onRetry" class="af-action af-action--quiet"><view class="af-action__face">重新读取工资</view></button></view>
+    <view class="ui-state ui-state--error" wx:if="{{loadError}}"><text class="ui-state-title">工资加载失败</text><text class="ui-state-copy">{{loadError}}</text><button bindtap="onRetry" class="af-action af-action--quiet"><view class="af-action__face">重新读取工资</view></button></view>
     <block wx:if="{{loaded && !loading && !loadError}}">
       <view class="empty" wx:if="{{items.length === 0}}">这段时间没有收益记录。若有已送达的单，可请站长核对。</view>
       <view class="item" wx:for="{{items}}" wx:key="id">

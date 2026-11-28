@@ -34,7 +34,7 @@
 
 .btn-primary {
   width: 100%; margin-top: 32rpx; padding: 22rpx;
-  background: var(--primary-gradient); color: #fff;
+  background: var(--staff-control-solid,#333); color: #fff;
   border: none; border-radius: 12rpx; font-size: 16px;
 }
 .btn-primary.btn-disabled { opacity: 0.6; }
@@ -62,7 +62,7 @@
 button:not(.af-action):not(.af-choice):not(.af-entry) { min-height:44px; height:auto; line-height:1.45; white-space:normal; box-sizing:border-box; }
 .btn-primary,.primary-button,.btn-confirm { min-height:48px; }
 
-.draft-status { display:block; margin-top:16px; padding:12px; border-left:3px solid var(--spring-link); background:var(--spring-soft,#edf4ff); color:var(--spring-ink,#334b69); font-size:14px; line-height:1.6; }
+.draft-status { display:block; margin-top:16px; padding:12px; border-left:3px solid var(--spring-link); background:var(--spring-soft,#f3f3f3); color:var(--spring-ink,#334b69); font-size:14px; line-height:1.6; }
 .field-input { min-height:48px; height:auto; }
 .field-textarea { min-height:100px; font-size:16px; }
 .btn-secondary { width:100%; margin-top:16px; padding:14px; color:var(--spring-link); background:var(--spring-soft); border:1px solid var(--spring-line); font-size:16px; }
@@ -103,7 +103,9 @@ button.af-entry::after { border:0; }
 .field-hint { color:var(--text-regular); font-size:26rpx; line-height:1.65; overflow-wrap:anywhere; }
 .field-textarea { line-height:1.65; }
 .draft-status { padding:24rpx; background:var(--primary-bg); border-left:4rpx solid var(--primary-color); }
-.ui-state { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); }
+.ui-state { background:var(--bg-white); }
+.ui-state--error { background:var(--error-bg); border:1rpx solid var(--error-color); color:var(--error-color); }
+.ui-state--error .ui-state-title,.ui-state--error .ui-state-copy { color:var(--error-color); }
 
 /* 已选图稿的页面级布局。 */
 .approved-ui .approved-station-map { background: var(--spring-soft); }

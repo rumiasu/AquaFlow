@@ -214,7 +214,7 @@
 }
 .page-state-text { display: block; font-size: 28rpx; color: var(--text-regular); line-height: 1.6; }
 .page-state-error { color: var(--error-color); }
-.page-state-retry { margin-top: 20rpx; font-size: 28rpx; color: #fff; background: var(--primary-color); }
+.page-state-retry { margin-top: 20rpx; font-size: 28rpx; color: #fff; background: var(--staff-control-solid,#333); }
 
 /* 户外阅读与窄屏操作：保持业务字段、动作与风险提示完整。 */
 .page-state-retry { height: auto; min-height: 96rpx; box-sizing: border-box; padding: 20rpx 24rpx; line-height: 1.45; white-space: normal; word-break: break-all; display: flex; align-items: center; justify-content: center; border-radius: 12rpx; }
@@ -266,7 +266,8 @@
 /* 2026-11-07: K3.1 page-specific reading order and narrow-screen safeguards. */
 .lv2-transfer .address-text { font-size:32rpx; line-height:1.6; color:var(--text-primary); white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
 .lv2-transfer .product-name,.lv2-transfer .note-text { white-space:normal; overflow:visible; overflow-wrap:anywhere; }
-.lv2-transfer .page-state { padding:24rpx; margin-bottom:24rpx; background:var(--bg-gray); border-left:4rpx solid var(--primary-color); }
+.lv2-transfer .page-state { padding:24rpx; margin-bottom:24rpx; background:var(--bg-white); }
+.lv2-transfer .page-state--error { background:var(--error-bg); border-left:4rpx solid var(--error-color); }
 .lv2-transfer .lv2-transfer-result { max-width:100%; overflow-wrap:anywhere; }
 
 .lv2-transfer .lv2-title-row { padding-bottom:12px; border-bottom:1px solid var(--spring-line); }

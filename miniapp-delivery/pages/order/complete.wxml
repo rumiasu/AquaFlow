@@ -1,7 +1,7 @@
 <view class="approved-ui container b2-complete af2-page lv2-page lv2-complete {{resultState === 'unknown' ? 'head-unverified' : ''}} spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
   <!-- 隐私授权弹窗：本页用 wx.chooseImage 选送达/回桶照片，必须渲染（原因见 components/PrivacyPopup/index.js 文件头） -->
   <privacy-popup appearance="{{appearance}}" />
-  <view class="ui-state" wx:if="{{orderLoading || orderLoadError}}">
+  <view class="ui-state {{orderLoading ? '' : 'ui-state--error'}}" wx:if="{{orderLoading || orderLoadError}}">
     <text class="ui-state-title">{{orderLoading ? '正在读取订单' : '订单尚未核实'}}</text>
     <text class="ui-state-copy" wx:if="{{!orderLoading}}">{{orderLoadError}}</text>
     <view class="ui-state-actions" wx:if="{{!orderLoading}}">
@@ -48,10 +48,10 @@
     结果未知（网络断开/超时，提交可能已经生效）：必须常驻可见 —— 只弹一次窗，
     下一次进来看页面与"什么都没发生"一样，人会直接再点一次提交。
   -->
-  <view class="load-error" wx:if="{{(resultState === 'unknown' || resultState === 'failed') && unknownHint}}">{{unknownHint}}</view>
+  <view class="{{resultState === 'unknown' ? 'ui-stale' : 'load-error'}}" wx:if="{{(resultState === 'unknown' || resultState === 'failed') && unknownHint}}">{{unknownHint}}</view>
   <button wx:if="{{resultState === 'unknown' || (resultState === 'success' && !collectionReceipt) || (resultState === 'failed' && unknownHint)}}" bindtap="onVerifyOriginalOrder" class="af-action af-action--secondary">核实原订单 #{{orderId}}</button>
 
-  <view class="ui-state" wx:if="{{resultState === 'success' && collectionReceipt && collectionReceiptText}}">
+  <view class="ui-state ui-state--success" wx:if="{{resultState === 'success' && collectionReceipt && collectionReceiptText}}">
     <text class="ui-state-title">{{collectionReceiptText}}</text>
   </view>
   <block wx:if="{{!collectionReceipt}}">
@@ -70,7 +70,7 @@
       ⚠️ 它不参与提交：该回几桶仍取后端 suggestedReturnQty，别拿这里的"送出数量"当默认回桶数。
     -->
     <view class="goods-row" wx:for="{{deliveryItems}}" wx:key="id">
-      <view class="lv2-sku-thumb"><image wx:if="{{item.imageUrl && !displayImageErrors[item.imageUrl]}}" src="{{item.imageUrl}}" mode="aspectFit" binderror="onDisplayImageError" data-src="{{item.imageUrl}}" /><view wx:else class="lv2-sku-fallback"><icon name="products" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view></view>
+      <view class="lv2-sku-thumb"><image wx:if="{{item.imageUrl && !displayImageErrors[item.imageUrl]}}" src="{{item.imageUrl}}" mode="aspectFit" binderror="onDisplayImageError" data-src="{{item.imageUrl}}" /><view wx:else class="lv2-sku-fallback"><icon name="products" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /></view></view>
       <text class="goods-name">{{item.name}}</text>
       <text class="goods-qty" wx:if="{{item.qtyText}}">{{item.qtyText}}</text>
     </view>
@@ -110,7 +110,7 @@
        · 金额取服务端 totalAmount（含水费/押金/配送费/楼层费），不在这里另算；
        · "已收齐 / 未收款"**必须人选**（默认两边都不选），不许自动默认已收。 -->
   <view class="seg-head lv2-group-heading lv2-group-money" wx:if="{{orderInfo && moneyMode !== 'collect'}}">
-    <icon name="wallet" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text class="seg-title">{{needCollect ? '本次收款' : '付款情况'}}</text>
+    <icon name="wallet" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /><text class="seg-title">{{needCollect ? '本次收款' : '付款情况'}}</text>
   </view>
   <view id="delivery-collection" class="money-card {{needCollect ? '' : 'lv2-money-standalone'}}" wx:if="{{orderInfo}}">
     <view class="money-line" wx:if="{{moneyMode === 'collect'}}">
@@ -172,7 +172,7 @@
        标题从卡里提到段头（§4 的段名就叫「实际收回空桶」）：`*` 表示这一单必须填，
        首单（整单都是新买的押金桶、本次不回桶）不挂这个星号 —— 与原来的分支口径一致。 -->
   <view class="seg-head lv2-group-heading lv2-group-physical" wx:if="{{isFirstBarrelOrder || hasBarrelItems}}">
-    <icon name="barrel" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text class="seg-title">实际收回空桶</text>
+    <icon name="barrel" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /><text class="seg-title">实际收回空桶</text>
     <text class="required" wx:if="{{!isFirstBarrelOrder}}">*</text>
     <view class="return-help" wx:if="{{!isFirstBarrelOrder}}"><help-tip title="随单退桶" text="水站会在原退桶申请里引用本次回桶记录，无需再登记一次。" /></view>
   </view>

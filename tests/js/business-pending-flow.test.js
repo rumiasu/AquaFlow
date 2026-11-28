@@ -258,7 +258,7 @@ async function main() {
     const menu = loadPage('miniapp-delivery/pages/station-mgmt/index.js', { wx, app, stubs: { 'utils/request': { get: async () => response({ ...state.res.data, businessWaitingTotal: 0 }) } } })
     await menu.loadBadgeCounts(); assert.strictEqual(menu.data.refundDisputeBadgeCount, null); assert(menu.data.badgeError)
     const tree = parseWxml(fs.readFileSync(path.join(__dirname, '../../miniapp-delivery/pages/station-mgmt/index.wxml'), 'utf8'))
-    assert(renderElements(tree, menu.data, { includeText: true }).some(n => n.className === 'entry-unknown' && n.text === '未核对'))
+    assert(renderElements(tree, menu.data, { includeText: true }).some(n => n.className?.split(/\s+/).includes('entry-unknown') && n.className.split(/\s+/).includes('is-unknown') && n.text === '未核对'))
     state.fail = true; await page.loadTodo(); assert.strictEqual(page.data.todo, old)
     state.fail = false; state.res = response(completeSummary()); await page.onRetryTodo(); await menu.loadBadgeCounts()
     assert.equal(menu.data.refundDisputeBadgeCount, 0); assert.equal(menu.data.badgeError, '')

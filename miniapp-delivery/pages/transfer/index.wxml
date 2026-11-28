@@ -1,8 +1,8 @@
 <view class="approved-ui container b2-page b2-d42 af2-page lv2-page lv2-transfer spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
   <view class="page-state" wx:if="{{loading}}"><text class="page-state-text">{{loaded ? '正在刷新...' : '加载中...'}}</text></view>
-  <view class="page-state" wx:if="{{error}}"><text class="page-state-text page-state-error">{{error}}</text><button bindtap="onRetry" class="af-action af-action--quiet"><view class="af-action__face">重试</view></button></view>
+  <view class="page-state page-state--error" wx:if="{{error}}"><text class="page-state-text page-state-error">{{error}}</text><button bindtap="onRetry" class="af-action af-action--quiet"><view class="af-action__face">重试</view></button></view>
   <!-- 说明头部 -->
-<view class="lv2-title-row"><view class="af2-icon-tile lv2-neutral-tile"><icon name="user" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view><text>转让记录</text></view>
+<view class="lv2-title-row"><view class="af2-icon-tile lv2-neutral-tile"><icon name="user" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /></view><text>转让记录</text></view>
   <view class="approved-transfer-tabs">
     <button class="af-choice {{direction === 'sent' ? 'af-choice--selected' : ''}}" bindtap="onDirection" data-direction="sent"><text class="af-choice__face">已转让</text></button>
     <button class="af-choice {{direction === 'received' ? 'af-choice--selected' : ''}}" bindtap="onDirection" data-direction="received"><text class="af-choice__face">已接收</text></button>
@@ -33,7 +33,7 @@
       <view class="product-list" wx:if="{{item.productItems.length}}">
         <view class="product-info" wx:for="{{item.productItems}}" wx:for-item="product" wx:for-index="productIndex" wx:key="id">
           <image wx:if="{{product.imageUrl}}" class="product-image" src="{{product.imageUrl}}" mode="aspectFit" binderror="onProductImageError" data-order-id="{{item.id}}" data-item-index="{{productIndex}}" data-src="{{product.imageUrl}}" />
-          <view wx:else class="product-image product-placeholder"><icon name="products" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view>
+          <view wx:else class="product-image product-placeholder"><icon name="products" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /></view>
           <view class="product-copy">
             <text class="product-name">{{product.name}}</text>
             <text class="product-spec" wx:if="{{product.spec}}">{{product.spec}}</text>

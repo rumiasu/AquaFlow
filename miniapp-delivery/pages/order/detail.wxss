@@ -375,7 +375,7 @@
 }
 
 .action-complete {
-  background: var(--primary-color);
+  background: var(--staff-control-solid,#333);
   color: #fff;
 }
 
@@ -397,7 +397,7 @@
 }
 
 .action-accept {
-  background: var(--primary-color);
+  background: var(--staff-control-solid,#333);
   color: #ffffff;
 }
 
@@ -704,11 +704,11 @@
 .lv2-detail .section-title { color:var(--spring-ink); }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .fact-card { background: var(--approved-selected); border: 1px solid var(--approved-selected); border-radius: 8px; box-shadow: none; }
-.approved-ui .fact-card .fact-no, .approved-ui .fact-card .fact-name { color: white; }
+.approved-ui .fact-card { background: var(--spring-soft); border: 1px solid var(--spring-soft); border-radius: 8px; box-shadow: none; }
+.approved-ui .fact-card .fact-no, .approved-ui .fact-card .fact-name { color: var(--spring-ink); }
 .approved-ui .fact-card .fact-amount-row { background: var(--spring-card); border-radius: 8px; }
 .approved-ui .contact-card, .approved-ui .info-card { border-radius: 8px; box-shadow: none; }
 .approved-ui .fact-card .fact-top { align-items: center; flex-wrap: nowrap; }
-.approved-ui .fact-card .status-badge, .approved-ui .fact-card .info-text { color: #fff; }
+.approved-ui .fact-card .status-badge, .approved-ui .fact-card .info-text { color: var(--spring-ink); }
 .approved-ui .fact-identity { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
 .approved-ui .fact-truck-art { width: 86px; height: 56px; flex: 0 0 auto; }

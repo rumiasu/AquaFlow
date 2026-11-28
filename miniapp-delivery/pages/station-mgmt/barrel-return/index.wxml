@@ -24,7 +24,7 @@
     <button class="af-action af-action--quiet b3-on-retry" bindtap="onRetry" disabled="{{loading}}" hover-class="af-action--pressed"><view class="af-action__face">重新核对原申请</view></button>
   </view>
   <view class="read-state error" wx:if="{{actionError && !sheetOpen}}"><text>{{actionError}}</text></view>
-  <view class="read-state" wx:if="{{refundRecoveryNeeded && !sheetOpen}}">
+  <view class="read-state warning" wx:if="{{refundRecoveryNeeded && !sheetOpen}}">
     <text>原申请结果待核实，请勿再次交款。</text>
     <button class="af-action af-action--quiet b3-on-reconcile-cash" bindtap="onReconcileCash" disabled="{{actionBusy || loading || !recordsReady}}" hover-class="af-action--pressed"><view class="af-action__face">核实并同步原登记</view></button>
   </view>

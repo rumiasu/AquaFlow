@@ -5,9 +5,9 @@
 -->
 <view class="approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-people">
   <view class="work-head"><text class="work-title">员工与申请</text></view>
-  <view class="work-read-error" wx:if="{{payrollFollowupLoading}}"><text>员工已保存，正在核对薪资结构…</text></view>
+  <view class="work-read-error work-read-error--pending" wx:if="{{payrollFollowupLoading}}"><text>员工已保存，正在核对薪资结构…</text></view>
   <view class="work-read-error" wx:elif="{{payrollFollowupError}}"><text>{{payrollFollowupError}}</text><button bindtap="onRetryPayrollFollowup" class="af-action af-action--quiet b3-on-retry-payroll-followup" hover-class="af-action--pressed"><view class="af-action__face">重新核对薪资</view></button></view>
-  <view class="work-read-error" wx:elif="{{payrollFollowup}}"><text>{{payrollFollowup.levelText}}：{{payrollFollowup.label}}。{{payrollFollowup.why}}</text><button bindtap="onConfigurePayroll" class="af-entry b3-on-configure-payroll" hover-class="af-action--pressed"><view class="af-entry__body">配置薪资结构</view><text class="af-entry__arrow" aria-hidden="true">›</text></button></view>
+  <view class="work-read-error work-read-error--pending" wx:elif="{{payrollFollowup}}"><text>{{payrollFollowup.levelText}}：{{payrollFollowup.label}}。{{payrollFollowup.why}}</text><button bindtap="onConfigurePayroll" class="af-entry b3-on-configure-payroll" hover-class="af-action--pressed"><view class="af-entry__body">配置薪资结构</view><text class="af-entry__arrow" aria-hidden="true">›</text></button></view>
 
   <view class="tabs">
     <view class="af-choice b3-on-tab-switch {{activeTab === 'staff' ? 'af-choice--selected' : ''}}" bindtap="onTabSwitch" data-tab="staff"><view class="af-choice__face">员工<text class="tab-count" wx:if="{{listReady && !listLoading && !listError && list.length > 0}}">{{list.length}}</text></view></view>
@@ -32,7 +32,7 @@
       <view class="af-choice b3-on-filter-status {{filterStatus === '0' ? 'af-choice--selected' : ''}}" data-status="0" bindtap="onFilterStatus"><view class="af-choice__face"><text>离职</text></view></view>
     </view>
 
-    <view class="work-read-error" wx:if="{{listReady && !applicationsReady}}"><text>{{applicationsLoading ? '正在查询绑定与解绑申请…' : '申请暂未读到，可在「绑定申请」里重试。'}}</text><button bindtap="onTabSwitch" data-tab="apply" class="af-choice b3-on-tab-switch" hover-class="af-action--pressed"><view class="af-choice__face">查看绑定申请</view></button></view>
+    <view class="work-read-error work-read-error--pending" wx:if="{{listReady && !applicationsReady}}"><text>{{applicationsLoading ? '正在查询绑定与解绑申请…' : '申请暂未读到，可在「绑定申请」里重试。'}}</text><button bindtap="onTabSwitch" data-tab="apply" class="af-choice b3-on-tab-switch" hover-class="af-action--pressed"><view class="af-choice__face">查看绑定申请</view></button></view>
     <view class="work-read-error" wx:if="{{listError}}"><text>{{listError}}</text><button bindtap="loadData" class="af-action af-action--quiet b3-load-data" hover-class="af-action--pressed"><view class="af-action__face">重新加载员工</view></button></view>
     <view class="loading" wx:if="{{listLoading}}">员工加载中…</view>
     <view class="staff-card" wx:if="{{!listLoading && !listError}}" wx:for="{{list}}" wx:key="id">
@@ -73,7 +73,7 @@
   <block wx:else>
     <view class="work-read-error" wx:if="{{applicationsError}}"><text>{{applicationsError}}</text><button bindtap="loadApplications" class="af-action af-action--quiet b3-load-applications" hover-class="af-action--pressed"><view class="af-action__face">重新核对申请</view></button></view>
     <view class="loading" wx:if="{{applicationsLoading}}">申请加载中…</view>
-    <view class="work-read-error" wx:if="{{!applicationsReady && !applicationsLoading && !applicationsError}}"><text>待审申请尚未核实</text><button bindtap="loadApplications" class="af-action af-action--quiet b3-load-applications" hover-class="af-action--pressed"><view class="af-action__face">核对申请</view></button></view>
+    <view class="work-read-error work-read-error--pending" wx:if="{{!applicationsReady && !applicationsLoading && !applicationsError}}"><text>待审申请尚未核实</text><button bindtap="loadApplications" class="af-action af-action--quiet b3-load-applications" hover-class="af-action--pressed"><view class="af-action__face">核对申请</view></button></view>
     <view class="staff-card" wx:if="{{!applicationsLoading && !applicationsError}}" wx:for="{{applications}}" wx:key="id" wx:for-item="a">
       <view class="avatar avatar-blue">{{a._firstChar}}</view>
       <view class="staff-body">

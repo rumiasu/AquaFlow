@@ -10,7 +10,7 @@
 .source-hint { color: var(--spring-link); font-size: 24rpx; margin-top: 12rpx; }
 /* 2026-10-19 M03：清单页就近显示真实角色与办理站。 */
 .page-scope { color: var(--text-regular); font-size: 28rpx; margin-top: 12rpx; display: block; }
-.record-card { margin-bottom: 22rpx; padding: 28rpx; border: 2rpx solid transparent; border-radius: 24rpx; background: var(--bg-card); box-shadow: 0 6rpx 24rpx rgba(46,74,104,.03); }
+.record-card { margin-bottom: 22rpx; padding: 28rpx; border: 2rpx solid transparent; border-radius: 24rpx; background: var(--bg-card); box-shadow: 0 6rpx 24rpx rgba(70,70,70,.03); }
 .selected-card { border-color: var(--primary-color); }
 .card-header,.summary-row,.card-foot,.detail-row,.sheet-heading,.secondary-actions,.alert-heading { display: flex; align-items: center; justify-content: space-between; gap: 18rpx; }
 .card-header { align-items: flex-start; }
@@ -31,6 +31,7 @@
 .card-foot { margin-top: 24rpx; padding-top: 18rpx; border-top: 1rpx solid var(--border-color); flex-wrap: wrap; color: var(--text-regular); font-size: 24rpx; line-height: 1.6; }
 .card-foot text:last-child { color: var(--spring-link); }
 .read-state { background: var(--bg-card); padding: 24rpx; margin-bottom: 22rpx; border-radius: 18rpx; color: var(--text-regular); font-size: 26rpx; line-height: 1.7; }
+.read-state.warning { color:var(--af-warning); background:var(--af-warning-soft); }
 .error { color: var(--error-color); background: var(--error-bg); }
 .read-state button:not(.af-action):not(.af-choice):not(.af-entry) { margin-top: 16rpx; }
 .alert-card { padding: 24rpx; margin-bottom: 24rpx; border-radius: 20rpx; background: var(--bg-gray); border-left: 4rpx solid var(--warning-color); }
@@ -42,8 +43,8 @@
 .alert-row-text { flex: 1; min-width: 180rpx; color: var(--text-primary); font-size: 24rpx; line-height: 1.6; word-break: break-all; }
 .empty { padding: 100rpx 20rpx; text-align: center; color: var(--text-regular); font-size: 25rpx; line-height: 1.8; }
 .empty-title { display: block; font-size: 30rpx; color: var(--text-primary); margin-bottom: 12rpx; }
-.sheet-mask { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 900; background: rgba(25,34,44,.38); display: flex; align-items: flex-end; }
-.approval-sheet { width: 100%; max-height: 92vh; display: flex; flex-direction: column; box-sizing: border-box; border-radius: 32rpx 32rpx 0 0; padding-top: 16rpx; background: var(--bg-card); box-shadow: 0 -10rpx 50rpx rgba(25,34,44,.1); }
+.sheet-mask { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 900; background: rgba(33,33,33,.38); display: flex; align-items: flex-end; }
+.approval-sheet { width: 100%; max-height: 92vh; display: flex; flex-direction: column; box-sizing: border-box; border-radius: 32rpx 32rpx 0 0; padding-top: 16rpx; background: var(--bg-card); box-shadow: 0 -10rpx 50rpx rgba(33,33,33,.1); }
 .sheet-grip { height: 8rpx; width: 64rpx; border-radius: 8rpx; margin: 0 auto 18rpx; background: var(--border-color); flex-shrink: 0; }
 .sheet-heading { padding: 0 30rpx 22rpx; flex-shrink: 0; }
 /* 2026-10-19 M03：就近显示真实角色与办理站，经理一眼分辨「谁在办、办哪个站的哪条申请」。 */
@@ -77,7 +78,7 @@
 .sheet-footer { position: relative; z-index: 1; flex-shrink: 0; border-top: 1rpx solid var(--border-color); padding: 20rpx 30rpx calc(20rpx + env(safe-area-inset-bottom)); background: var(--bg-card); }
 .step-hint { display: block; font-size: 14px; color: var(--text-regular); line-height: 1.6; margin-bottom: 16rpx; word-break: break-all; }
 .primary-button,.secondary-button,.reject-button { min-height: 86rpx; box-sizing: border-box; padding: 20rpx; border-radius: 16rpx; font-size: 14px; line-height: 1.6; font-weight: 500; white-space: normal; word-break: break-all; }
-.primary-button { color: #fff; background: var(--primary-color); }
+.primary-button { color: #fff; background: var(--staff-control-solid,#333); }
 .primary-button[disabled] { color: var(--text-secondary); background: var(--bg-gray); }
 .secondary-button { color: var(--spring-link); background: var(--bg-card); border: 2rpx solid var(--border-color); }
 .reject-button { background: var(--bg-card); color: var(--error-color); border: 2rpx solid var(--border-color); }
@@ -243,6 +244,6 @@ button.af-entry::after { border:0; }
 .return-approval-progress { margin-top:11px; padding:7px 10px 3px; border:1px solid var(--spring-line); border-radius:8px; background:var(--spring-canvas); }
 .return-approval-progress .timeline-step { padding:0 0 10px 14px; }
 .return-approval-progress .timeline-dot { top:6px; left:-5.5px; width:10px; height:10px; box-sizing:border-box; border:1px solid var(--spring-muted); background:var(--spring-card); }
-.return-approval-progress .completed .timeline-dot { background:var(--spring-action); border-color:var(--spring-action); }
+.return-approval-progress .completed .timeline-dot { background:var(--staff-control-solid,#333); border-color:var(--spring-action); }
 .return-approval-progress .timeline-copy { gap:1px; }
 .return-approval-page .card-foot { margin:11px 0 0; padding:0; border:0; }

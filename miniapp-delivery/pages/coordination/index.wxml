@@ -51,7 +51,7 @@
     <view class="manager-shortcuts" wx:if="{{canOpenWorkbench}}">
       <button bindtap="onFocusPending" class="approved-pending-shortcut" aria-label="查看待分配订单">
         <icon name="order" size="22px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" />
-        <view><text>待分配</text><text class="approved-pending-number">{{sectionRead.pending && lists.pending ? lists.pending.length + ' 单' : queuesLoading ? '…' : '待核实'}}</text></view>
+        <view><text>待分配</text><text class="approved-pending-number {{!sectionRead.pending && !queuesLoading ? 'is-unknown' : ''}}">{{sectionRead.pending && lists.pending ? lists.pending.length + ' 单' : queuesLoading ? '…' : '待核实'}}</text></view>
       </button>
       <button class="af-entry manager-shortcut manager-shortcut-stock" bindtap="onGoProducts" hover-class="af-action--pressed">
         <icon name="products" variant="duotone" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
@@ -79,7 +79,7 @@
         <button class="af-action af-action--quiet v2-todo-toggle" wx:if="{{todo && todo.items.length > 1}}" bindtap="onToggleV2Todo" aria-expanded="{{v2TodoExpanded}}"><text class="af-action__face">{{v2TodoExpanded ? '收起' : '更多待办'}}</text></button>
       </view>
       <text class="v2-todo-read-state" wx:if="{{todoLoading}}">正在核对待办…</text>
-      <text class="v2-todo-read-state" wx:if="{{todoError}}">{{todoError}}</text>
+      <text class="v2-todo-read-state {{todoError ? 'is-error' : ''}}" wx:if="{{todoError}}">{{todoError}}</text>
       <button wx:if="{{todoError}}" bindtap="onRetryTodo" disabled="{{todoLoading}}" class="af-action af-action--quiet"><view class="af-action__face">重新核对</view></button>
       <view class="todo-row" wx:if="{{v2TodoExpanded && todo && todo.items.length > 1}}">
         <view class="todo-item {{item.hasCount ? 'todo-item-on' : ''}}" wx:for="{{todo.items}}" wx:key="key" wx:if="{{index > 0}}" bindtap="onTodoTap" data-key="{{item.key}}">
@@ -189,7 +189,7 @@
           <view class="af-entry__body"><text class="approval-enterprise-title">企业身份申请</text><text class="approval-enterprise-count">{{enterpriseApprovalCount}} 条待审</text></view>
           <text class="af-entry__arrow">去审核 ›</text>
         </button>
-        <view class="ui-state" wx:elif="{{enterpriseApprovalError || (enterpriseApprovalCount === null && todoError)}}">
+        <view class="ui-state ui-state--error" wx:elif="{{enterpriseApprovalError || (enterpriseApprovalCount === null && todoError)}}">
           <text class="ui-state-copy">企业身份申请未能核对</text>
           <button class="af-action af-action--quiet" bindtap="onRetryTodo" disabled="{{todoLoading}}">重新核对</button>
         </view>
@@ -679,7 +679,7 @@
       <scroll-view class="manager-guide-body" scroll-y>
         <view class="guide-illustration" aria-hidden="true">
           <image wx:if="{{guideSteps[guideStep].target === 'orders' && !v2SceneFailed}}" class="guide-art" src="/assets/ui/scene-station-delivery.webp" mode="aspectFit" binderror="onV2SceneError" />
-          <icon wx:else name="{{guideSteps[guideStep].icon}}" size="40px" variant="duotone" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" />
+          <icon wx:else name="{{guideSteps[guideStep].icon}}" size="40px" variant="duotone" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" />
         </view>
         <view class="guide-step">{{guideSteps[guideStep].text}}</view>
         <view class="guide-detail">{{guideSteps[guideStep].detail}}</view>

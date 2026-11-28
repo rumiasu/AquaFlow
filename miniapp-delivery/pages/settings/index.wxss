@@ -185,5 +185,5 @@ button:not(.af-action):not(.af-choice) { min-height:44px; height:auto; line-heig
 /* 已选图稿的页面级布局。 */
 .approved-ui .spring-settings { background: var(--spring-card); border-radius: 8px; border: 1px solid var(--spring-line); }
 .approved-ui .section { border-radius: 8px; box-shadow: none; }
-.approved-ui .b2-logout { background: var(--spring-action); border-radius: 8px; }
+.approved-ui .b2-logout { background: var(--staff-control-solid,#333); border-radius: 8px; }
 .approved-ui .logout-text { color: #fff; }

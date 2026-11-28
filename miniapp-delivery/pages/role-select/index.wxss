@@ -231,8 +231,8 @@
   border: 1px solid var(--spring-muted);
   box-sizing: border-box;
 }
-.role-selected .role-choice-dot { background: var(--spring-action); border-color: var(--spring-action); }
-.spring-night .role-selected .role-choice-dot { background:var(--spring-link); border-color:var(--spring-link); }
+.role-selected .role-choice-dot { background: var(--staff-control-solid,#333); border-color: var(--spring-action); }
+.spring-night .role-selected .role-choice-dot { background:var(--staff-surface-mark,#333); border-color:var(--spring-link); }
 .role-fact {
   display: flex;
   align-items: flex-start;

@@ -9,7 +9,7 @@
 
   <view class="loading" wx:if="{{loading}}">加载中…</view>
 
-  <view class="ui-state" wx:elif="{{loadError}}"><text class="ui-state-title">水站资料加载失败</text><text class="ui-state-copy">{{loadError}}</text><button size="mini" bindtap="onRetry" class="af-action af-action--quiet b3-on-retry" hover-class="af-action--pressed"><view class="af-action__face">重新读取资料</view></button></view>
+  <view class="ui-state ui-state--error" wx:elif="{{loadError}}"><text class="ui-state-title">水站资料加载失败</text><text class="ui-state-copy">{{loadError}}</text><button size="mini" bindtap="onRetry" class="af-action af-action--quiet b3-on-retry" hover-class="af-action--pressed"><view class="af-action__face">重新读取资料</view></button></view>
   <block wx:elif="{{origin}}">
     <view class="draft-status" wx:if="{{infoDraftAvailable}}"><text>上次修改的水站资料还没保存。</text><button bindtap="onRestoreInfoDraft" class="af-action af-action--quiet b3-on-restore-info-draft" hover-class="af-action--pressed"><view class="af-action__face">继续填写</view></button><button bindtap="onDiscardInfoDraft" class="af-action af-action--cancel b3-on-discard-info-draft" hover-class="af-action--pressed">放弃草稿</button></view>
     <text class="draft-status" wx:if="{{infoDraftStatus}}">{{infoDraftStatus}}</text>

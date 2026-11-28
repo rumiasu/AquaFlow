@@ -28,7 +28,7 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 .load-error,.ui-state { padding:16px; margin:12px 0; border-radius:12px; background:var(--af2-surface-danger); color:var(--af2-ink); line-height:22px; overflow-wrap:anywhere; }
 .ui-state-title { display:block; font-size:16px; font-weight:600; }.ui-state-copy { display:block; margin:6px 0; }
 .load-error .af-action,.ui-state .af-action { margin-top:8px; }
-.mask { position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(25,42,63,.38); z-index:90; }
+.mask { position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(40,40,40,.38); z-index:90; }
 .dialog { position:fixed; left:0; right:0; bottom:0; top:auto; z-index:100; box-sizing:border-box; max-height:88vh; padding:20px 20px calc(20px + env(safe-area-inset-bottom)); border-radius:20px 20px 0 0; background:var(--af2-surface); overflow-y:auto; }
 .dialog-head { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
 .dialog-title { flex:1; min-width:0; font-size:18px; line-height:26px; font-weight:600; overflow-wrap:anywhere; }
@@ -95,7 +95,7 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 .payroll-page .slip-actions { flex-wrap:wrap; gap:16rpx; }
 .payroll-page .slip-detail-entry { min-height:44px; }
 .payroll-page .pay-caution { color:var(--text-regular); font-size:26rpx; line-height:1.65; }
-.payroll-page .load-error { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); }
+.payroll-page .load-error { background:var(--error-bg); border-left:4rpx solid var(--error-color); color:var(--error-color); }
 
 /* 已选图稿的页面级布局。 */
 .approved-ui .tabs { border-radius: 8px; background: var(--spring-card); }
@@ -107,6 +107,7 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 .approved-ui .approved-payroll-overview { display: grid; grid-template-columns: .95fr 1fr; align-items: center; gap: 10px; }
 .approved-ui .approved-payroll-overview text { display: block; }
 .approved-ui .approved-payroll-amount { color: var(--spring-link); font-size: 32px; font-weight: 750; margin: 2px 0; }
+.approved-ui .approved-payroll-amount.is-unknown { color:var(--spring-warn,#79501e); }
 .approved-ui .approved-payroll-state { color: var(--approved-teal); font-size: 12px; font-weight: 700; }
 .approved-ui .approved-payroll-period { padding-left: 10px; border-left: 1px solid var(--spring-line); font-size: 12px; line-height: 1.65; }
 .approved-ui .approved-payroll-link { margin: 0; width: 100%; }

@@ -2,7 +2,7 @@
 <view class="delivery-ref approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-stock {{tab === 'all' ? 'add-directory' : 'stock-layout'}}">
   <!-- 隐私授权弹窗：本页用 wx.chooseImage 传商品图，必须渲染（原因见 components/PrivacyPopup/index.js 文件头） -->
   <privacy-popup appearance="{{appearance}}" />
-  <view class="work-read-error" wx:if="{{productCreationRecovery}}">
+  <view class="work-read-error {{productCreationRecovery.phase === 'unreadable' ? '' : 'is-warning'}}" wx:if="{{productCreationRecovery}}">
     <text>{{productCreationRecovery.productId ? '原商品已创建，建档尚未全部完成' : '原商品创建结果待核实'}}</text>
     <text>{{productCreationRecovery.message}}</text>
     <button wx:if="{{productCreationRecovery.phase === 'packages-pending'}}" bindtap="onContinueCreatedProduct" disabled="{{saving || inboundBusy}}" class="af-action af-action--quiet b3-on-continue-created-product" hover-class="af-action--pressed"><view class="af-action__face">继续原商品档位</view></button>
@@ -262,7 +262,7 @@
       <button wx:if="{{quickPrice.groupId || quickPrice.canStartGroup}}" class="af-action af-action--secondary ref-price-link" bindtap="onOpenGroupPromotions" data-source="price" data-id="{{quickPrice.groupId}}" disabled="{{quickPriceSaving || posterLoading || quickPrice.dirty || quickPrice.checkValue !== null}}"><text>{{quickPrice.groupId ? (quickPrice.groupName || '查看已参加的混款促销') : '用这款新建混款促销'}}</text><text class="ref-price-link__target">{{quickPrice.groupId ? '查看 ›' : '去设置 ›'}}</text></button>
       <button wx:if="{{quickPrice.category === 1}}" class="af-action af-action--secondary ref-price-link" bindtap="onQuickTicketTiers" disabled="{{quickPriceSaving || posterLoading || quickPrice.dirty || quickPrice.checkValue !== null}}"><text>设置水票套餐</text><text class="ref-price-link__target">去设置 ›</text></button>
       <block wx:if="{{quickPrice.promoAvailable}}">
-        <label class="quick-promotion-toggle"><text>同款多买优惠</text><switch checked="{{quickPrice.promoActive}}" color="{{appearance === 'dark' ? '#4b92ff' : '#0b5cd5'}}" bindchange="onQuickPromotionSwitch" disabled="{{quickPriceSaving || posterLoading || quickPrice.checkValue !== null}}" /></label>
+        <label class="quick-promotion-toggle"><text>同款多买优惠</text><switch checked="{{quickPrice.promoActive}}" color="{{appearance === 'dark' ? '#8b8b8b' : '#545454'}}" bindchange="onQuickPromotionSwitch" disabled="{{quickPriceSaving || posterLoading || quickPrice.checkValue !== null}}" /></label>
         <block wx:if="{{quickPrice.promoActive}}">
           <text class="product-field-help">{{quickPrice.legacy ? '保存后替换原促销。' : ''}}买到哪一档，本次同款都按该档单价。</text>
           <view class="bundle-edit-row" wx:for="{{quickPrice.tiers}}" wx:key="key">
@@ -300,12 +300,12 @@
       </view>
       <scroll-view class="product-edit-body" scroll-y enhanced show-scrollbar scroll-top="{{productEditorScrollTop}}" scroll-into-view="{{productEditorAnchor}}">
         <view class="product-edit-content">
-          <view class="ui-state" wx:if="{{productCreationPending}}">
+          <view class="ui-state ui-state--warning" wx:if="{{productCreationPending}}">
             <text class="ui-state-copy">{{productCreationRecovery.message}}</text>
             <button wx:if="{{productCreationRecovery.phase === 'packages-pending'}}" bindtap="onContinueCreatedProduct" disabled="{{saving || inboundBusy}}" class="af-action af-action--quiet b3-on-continue-created-product" hover-class="af-action--pressed"><view class="af-action__face">继续原商品档位</view></button>
             <button wx:else bindtap="onVerifyProductCreation" disabled="{{saving || inboundBusy}}" class="af-action af-action--quiet b3-on-verify-product-creation" hover-class="af-action--pressed"><view class="af-action__face">重新读取商品目录</view></button>
           </view>
-          <view class="ui-state" wx:if="{{productSaveError}}"><text class="ui-state-copy">{{productSaveError}}</text></view>
+          <view class="ui-state ui-state--error" wx:if="{{productSaveError}}"><text class="ui-state-copy">{{productSaveError}}</text></view>
           <view class="product-template-summary" wx:if="{{isAdd && editTemplateId}}">
             <image wx:if="{{editForm.imageUrl && !brokenImages[editForm.imageUrl]}}" src="{{catalogDisplaySources[editForm.imageUrl] || editForm.imageUrl}}" data-src="{{editForm.imageUrl}}" data-display-src="{{catalogDisplaySources[editForm.imageUrl] || editForm.imageUrl}}" binderror="onDisplayImageError" mode="aspectFit" />
             <view><text>已带入模板资料</text><text>{{editForm.spec || '请在下方补充规格'}}</text></view>
@@ -416,7 +416,7 @@
         </view>
         <text class="pkg-validation-error" wx:if="{{pkgValidationError}}">{{pkgValidationError}}</text>
         <text class="pkg-empty" wx:if="{{pkgLoading}}">正在读取水票档位…</text>
-        <view class="ui-state" wx:elif="{{pkgError}}"><text class="ui-state-copy">{{pkgError}}</text><button size="mini" bindtap="onRetryPkgRows" class="af-action af-action--quiet b3-on-retry-pkg-rows" hover-class="af-action--pressed"><view class="af-action__face">重新读取档位</view></button></view>
+        <view class="ui-state ui-state--error" wx:elif="{{pkgError}}"><text class="ui-state-copy">{{pkgError}}</text><button size="mini" bindtap="onRetryPkgRows" class="af-action af-action--quiet b3-on-retry-pkg-rows" hover-class="af-action--pressed"><view class="af-action__face">重新读取档位</view></button></view>
         <text class="pkg-empty" wx:elif="{{pkgReady && !pkgRows.length}}">尚无水票档位</text>
         <text class="link" wx:if="{{pkgReady && !pkgLoading && !pkgError}}" catchtap="onAddPkgRow">＋ 加一档</text>
       </view>
@@ -438,7 +438,7 @@
                 <text wx:else>暂无商品图片</text>
               </view>
             </view>
-            <text class="product-image-status {{productImageState === 'failed' ? 'is-warning' : ''}}" wx:if="{{productImageHint}}">{{productImageHint}}</text>
+            <text class="product-image-status {{productImageState === 'failed' ? 'is-error' : ''}}" wx:if="{{productImageHint}}">{{productImageHint}}</text>
             <view class="product-image-actions">
               <block wx:if="{{!productImageBusy}}">
                 <button class="af-action af-action--quiet b3-on-retry-product-image" wx:if="{{productImageState === 'failed' && productImagePreviewUrl}}" bindtap="onRetryProductImage" disabled="{{productInactive || saving}}" hover-class="af-action--pressed"><view class="af-action__face">重试上传</view></button>
@@ -490,13 +490,13 @@
       <view class="preset-groups">
         <button wx:for="{{presetGroups}}" wx:key="*this" data-group="{{item}}" bindtap="onPresetGroupChange" class="af-choice {{presetGroup === item ? 'af-choice--selected' : ''}}"><view class="af-choice__face">{{item}}</view></button>
       </view>
-      <view class="preset-status" wx:if="{{!presetTemplateMode && (presetLoading || presetError)}}">
+      <view class="preset-status {{presetError ? 'is-error' : ''}}" wx:if="{{!presetTemplateMode && (presetLoading || presetError)}}">
         <text>{{presetLoading ? '正在读取平台图片' : presetError}}</text>
         <button wx:if="{{!presetLoading && presetError}}" bindtap="openPresetPicker" class="af-action af-action--quiet b3-open-preset-picker"><view class="af-action__face">重试</view></button>
       </view>
       <scroll-view scroll-y class="preset-scroll">
-        <view class="preset-empty" wx:if="{{!visiblePresetImages.length}}">暂无可选图片</view>
-        <view class="preset-grid" wx:else>
+        <view class="preset-empty" wx:if="{{!visiblePresetImages.length && (presetTemplateMode || (presetReady && !presetLoading && !presetError))}}">暂无可选图片</view>
+        <view class="preset-grid" wx:elif="{{visiblePresetImages.length}}">
           <view
             class="preset-item {{!presetTemplateMode && editForm.imageUrl === item.path ? 'active' : ''}}"
             wx:for="{{visiblePresetImages}}"
@@ -569,11 +569,11 @@
         </view>
         <scroll-view class="product-edit-body inventory-body" scroll-y enhanced show-scrollbar>
           <view class="inventory-content">
-            <view class="ui-state" wx:if="{{inboundRecovery}}">
+            <view class="ui-state ui-state--warning" wx:if="{{inboundRecovery}}">
               <text class="ui-state-copy">原入库 {{inboundRecovery.quantity}} 件（{{inboundRecovery.costText}}）尚待完成，请继续原入库，勿另记一笔。</text>
               <button bindtap="onContinueOriginalInbound" loading="{{inboundBusy}}" disabled="{{saving || inboundBusy || stockOperationBusy}}" class="af-action af-action--secondary b3-on-continue-original-inbound" hover-class="af-action--pressed">继续原入库</button>
             </view>
-            <view class="ui-state" wx:if="{{inboundError}}"><text class="ui-state-copy">{{inboundError}}</text></view>
+            <view class="ui-state ui-state--error" wx:if="{{inboundError}}"><text class="ui-state-copy">{{inboundError}}</text></view>
             <view class="inventory-primary-nav" wx:if="{{stockMode !== 'loss'}}">
               <button class="af-choice b3-on-stock-mode-change {{stockMode === 'in' ? 'af-choice--selected' : ''}}" bindtap="onStockModeChange" data-mode="in" disabled="{{saving || inboundBusy || stockOperationBusy}}" hover-class="af-action--pressed"><view class="af-choice__face">补货入库</view></button>
               <button class="af-choice b3-on-stock-mode-change {{stockMode === 'check' ? 'af-choice--selected' : ''}}" bindtap="onStockModeChange" data-mode="check" disabled="{{inboundRecovery || saving || inboundBusy || stockOperationBusy}}" hover-class="af-action--pressed"><view class="af-choice__face">盘点校正</view></button>
@@ -641,7 +641,7 @@
         </view>
       </view>
       <text wx:if="{{recordDateError}}" class="inventory-error">{{recordDateError}}</text>
-      <view class="ui-state" wx:if="{{recordsError}}"><text class="ui-state-copy">{{recordsError}}</text><button size="mini" bindtap="loadRecords" class="af-action af-action--quiet b3-load-records" hover-class="af-action--pressed"><view class="af-action__face">重新读取流水</view></button></view>
+      <view class="ui-state ui-state--error" wx:if="{{recordsError}}"><text class="ui-state-copy">{{recordsError}}</text><button size="mini" bindtap="loadRecords" class="af-action af-action--quiet b3-load-records" hover-class="af-action--pressed"><view class="af-action__face">重新读取流水</view></button></view>
       <scroll-view class="records inventory-records-body" scroll-y enhanced show-scrollbar wx:if="{{recordsReady}}">
         <view wx:for="{{recordGroups}}" wx:for-item="group" wx:key="day">
           <view class="inventory-day inventory-record-day"><text>{{group.day}}</text><text>入 {{group.inQty}} · 出 {{group.outQty}}（已加载）</text></view>
@@ -671,7 +671,7 @@
       <view class="modal-header">上报记录</view>
       <view class="modal-sub">上报供平台审核，纳入通用目录后可供其他水站选用。</view>
       <view class="loading" wx:if="{{submissionsLoading}}">正在读取上报记录…</view>
-      <view class="ui-state" wx:elif="{{submissionsError}}"><text class="ui-state-copy">{{submissionsError}}</text><button size="mini" bindtap="onOpenSubmissions" class="af-action af-action--quiet b3-on-open-submissions" hover-class="af-action--pressed"><view class="af-action__face">重新读取上报记录</view></button></view>
+      <view class="ui-state ui-state--error" wx:elif="{{submissionsError}}"><text class="ui-state-copy">{{submissionsError}}</text><button size="mini" bindtap="onOpenSubmissions" class="af-action af-action--quiet b3-on-open-submissions" hover-class="af-action--pressed"><view class="af-action__face">重新读取上报记录</view></button></view>
       <view class="records" wx:elif="{{submissionsReady && submissions.length}}">
         <view class="record" wx:for="{{submissions}}" wx:key="id">
           <view class="record-main">

@@ -78,7 +78,7 @@
   font-size: 14px;
   font-weight: 600;
 }
-.btn-main { background: var(--primary-gradient); color: #fff; }
+.btn-main { background: var(--staff-control-solid,#333); color: #fff; }
 .btn-danger { background: var(--spring-card); color: var(--error-color); border: 2rpx solid var(--error-color); }
 .footer-tip {
   margin: 8rpx 24rpx 60rpx;

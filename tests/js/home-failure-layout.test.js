@@ -36,7 +36,7 @@ test('catalog failure retains a standalone retry when the shared overview has no
 })
 test('delivery merges ordinary and financial read failures, with a separate action and short unknown counts', () => {
   validateConditionalSiblings(deliveryTree); const f=delivery(), nodes=renderElements(deliveryTree,f.page.data,{includeText:true})
-  assert.equal(nodes.filter(n=>n.className==='home-read-feedback').length,1)
+  const feedback=nodes.filter(n=>n.className?.split(/\s+/).includes('home-read-feedback')); assert.equal(feedback.length,1); assert(feedback[0].className.split(/\s+/).includes('home-read-feedback--error'))
   assert.equal(nodes.filter(n=>n.tag==='button'&&n.attrs.bindtap==='onRetryVisibleData').length,1)
   assert(nodes.some(n=>n.text==='待收款未加载，不代表结清。'))
   const units=nodes.filter(n=>n.className==='stat-unit'); assert.equal(units.length,3); assert(units.every(n=>n.text==='—'))
@@ -47,8 +47,9 @@ test('confirmed zero and unknown financial data stay distinguishable', () => {
   const nodes=renderElements(deliveryTree,f.page.data,{includeText:true})
   assert(nodes.filter(n=>n.className==='stat-unit').every(n=>n.text==='0 桶 · 0 单'))
   assert(nodes.some(n=>n.text==='待收款未加载，不代表结清。'))
+  assert(nodes.some(n=>n.className?.split(/\s+/).includes('home-read-feedback--unknown')))
   f.page.setData({readReady:{assigned:true,delivering:true,completed:true,unpaid:true,transfers:true}})
-  assert(!renderElements(deliveryTree,f.page.data).some(n=>n.className==='home-read-feedback'))
+  assert(!renderElements(deliveryTree,f.page.data).some(n=>n.className?.split(/\s+/).includes('home-read-feedback')))
 })
 test('unread station status is neutral while a real business warning retains its warning class', () => {
   validateConditionalSiblings(navTree); const f=delivery(); f.page.setData({stationStatusError:'合成读取失败',stationStatusText:'',stationStatusHint:'',stationPendingCount:0})

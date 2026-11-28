@@ -64,7 +64,7 @@
 
 .btn-agree {
   flex: 1;
-  background: var(--primary-gradient);
+  background: var(--staff-control-solid,#333);
   color: #fff;
   border: none;
   border-radius: var(--radius-md);
@@ -82,7 +82,7 @@
 .privacy-btn.reject, .btn-reject { color: var(--text-regular); background: var(--bg-gray); }
 
 /* B0: one primary authorization and a compact neutral exit. */
-.privacy-btns{display:flex;gap:8px;align-items:stretch}.privacy-btns button.reject{flex:0 0 80px;width:80px;min-width:80px;background:var(--af-soft);color:var(--af-ink)}.privacy-btns button.agree{flex:1;min-width:44px;background:var(--af-primary);color:var(--af-on-primary)}
+.privacy-btns{display:flex;gap:8px;align-items:stretch}.privacy-btns button.reject{flex:0 0 80px;width:80px;min-width:80px;background:var(--af-soft);color:var(--af-ink)}.privacy-btns button.agree{flex:1;min-width:44px;background:var(--staff-control-solid,#333);color:var(--af-on-primary)}
 
 /* Visual 28: readable consent with the same authorization and refusal paths. */
 .privacy-mask{padding-left:20px;padding-right:20px}
@@ -92,7 +92,7 @@
 .privacy-link{display:inline-block;min-height:44px;line-height:44px;color:var(--spring-link,#244d69)}
 .privacy-buttons{gap:8px;align-items:stretch}
 .privacy-buttons .btn-reject{flex:0 0 80px;min-height:48px;margin:0;color:var(--af-ink);background:var(--af-soft)}
-.privacy-buttons .btn-agree{flex:1;min-width:44px;min-height:48px;margin:0;color:var(--af-on-primary);background:var(--af-primary)}
+.privacy-buttons .btn-agree{flex:1;min-width:44px;min-height:48px;margin:0;color:var(--af-on-primary);background:var(--staff-control-solid,#333)}
 
 .privacy-night {
   --af-primary:#23594b;

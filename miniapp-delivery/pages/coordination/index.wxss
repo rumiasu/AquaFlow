@@ -39,7 +39,7 @@
   width: 100%;
   height: auto;
   line-height: 1.5;
-  background: var(--primary-color);
+  background: var(--staff-control-solid,#333);
   color: #ffffff;
   border-radius:12rpx;
   font-size: 14px;
@@ -112,7 +112,7 @@
 .tab-item.active {
   color: #ffffff;
   font-weight: 600;
-  background: var(--primary-color);
+  background: var(--staff-control-solid,#333);
 }
 
 .tab-count {
@@ -186,11 +186,11 @@
   font-weight: 500;
 }
 
-.risk-tag.risk-warn { background: var(--af-soft); color: var(--af-text-secondary); border: 2rpx solid var(--af-soft); }
+.risk-tag.risk-warn { background: var(--warning-bg); color: var(--warning-color); border: 2rpx solid var(--warning-bg); }
 .risk-tag.risk-danger { background: var(--error-bg); color: var(--error-color); border: 2rpx solid var(--error-bg); }
 .risk-tag.risk-plain { background: var(--bg-gray); color: var(--text-regular); border: 2rpx solid var(--border-color); }
 
-.order-card.risk-warn { border-left: 8rpx solid var(--af-text-secondary); }
+.order-card.risk-warn { border-left: 8rpx solid var(--warning-color); }
 .order-card.risk-danger { border-left: 8rpx solid var(--error-color); }
 
 .risk-note {
@@ -199,7 +199,7 @@
   margin: -8rpx 0 18rpx;
 }
 
-.risk-note.risk-warn { color: var(--af-text-secondary); }
+.risk-note.risk-warn { color: var(--warning-color); }
 .risk-note.risk-danger { color: var(--error-color); }
 .risk-note.risk-plain { color: var(--text-secondary); }
 
@@ -224,7 +224,7 @@
 .sub-tab-item.active {
   color: #ffffff;
   font-weight: 600;
-  background: var(--primary-color);
+  background: var(--staff-control-solid,#333);
 }
 
 .sub-tab-item.active .tab-count {
@@ -371,7 +371,7 @@
 }
 
 .btn-primary, .btn-primary-small {
-  background: var(--primary-color);
+  background: var(--staff-control-solid,#333);
   color: #ffffff;
 }
 
@@ -739,15 +739,15 @@
    与上面 .dispatch-info 同一形状，只是底色偏暖表示"要你决定"，与"信息展示"区分开。 */
 .dispatch-stale {
   padding: 12rpx 16rpx;
-  background: var(--bg-gray);
+  background: var(--warning-bg);
   border-radius: 10rpx;
-  margin-bottom: 12rpx; border-left: 4rpx solid var(--primary-color); color: var(--text-regular); }
+  margin-bottom: 12rpx; border-left: 4rpx solid var(--warning-color); color: var(--warning-color); }
 
 .dispatch-stale-text {
   display: block;
   font-size: 25rpx;
   line-height: 1.5;
-  color: var(--af-text-secondary);
+  color: var(--warning-color);
   margin-bottom: 12rpx;
 }
 
@@ -889,7 +889,7 @@
 
 /* 常亮提示点；不使用呼吸或闪烁，已营业后只保留紧凑查看入口。 */
 .setup-launch-entry { display:flex; align-items:center; gap:12rpx; margin-bottom:20rpx; padding:20rpx; border:1rpx solid var(--af-border); border-radius:12rpx; background:var(--af-soft); color:var(--text-primary); font-size:14px; line-height:1.5; }
-.setup-launch-dot { width:8px; height:8px; flex-shrink:0; border-radius:50%; background:var(--af-primary); }
+.setup-launch-dot { width:8px; height:8px; flex-shrink:0; border-radius:50%; background:var(--staff-control-solid,#333); }
 .setup-launch-main { flex:1; min-width:0; }
 .setup-launch-main text { display:block; }
 .setup-launch-state { margin-top:4rpx; font-size:13px; color:var(--text-regular); }
@@ -901,14 +901,14 @@
 
 /* Visual v2: scenes are below measured stationNavbar; no synthetic metrics. */
 .v2-workbench { background:var(--af2-page); padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
-.v2-work-overview { display:flex; align-items:center; gap:8px; margin:12px 16px; min-height:132px; padding:16px; background:var(--af2-strong); color:#FFFFFF; }
+.v2-work-overview { display:flex; align-items:center; gap:8px; margin:12px 16px; min-height:132px; padding:16px; background:var(--spring-soft); color:var(--spring-ink); }
 .v2-overview-copy { flex:1; min-width:0; position:relative; z-index:1; }
 .v2-overview-title { display:block; font-size:20px; line-height:28px; font-weight:600; overflow-wrap:anywhere; }
 .v2-overview-note { display:block; margin-top:8px; font-size:13px; line-height:20px; color:#DCE8F1; }
-.v2-management-link { box-sizing:border-box; width:calc(100% - 32px); margin:12px 16px; min-height:44px; padding:5px 12px; border:0; gap:10px; font-size:14px; line-height:22px; color:#253D59; background:#F5F9FC; }
+.v2-management-link { box-sizing:border-box; width:calc(100% - 32px); margin:12px 16px; min-height:44px; padding:5px 12px; border:0; gap:10px; font-size:14px; line-height:22px; color:#253D59; background:#f8f8f8; }
 .manager-shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 16px; }
 .manager-shortcuts .manager-shortcut { display:flex; align-items:center; gap:8px; margin:0; min-height:64px; min-width:0; width:100%; padding:9px 10px; text-align:left; background:#fff; border:1px solid #dce7f1; border-radius:12px; box-sizing:border-box; }
-.manager-shortcuts .manager-shortcut-stock { background:#eaf3ff; border-color:#c8dcf9; }
+.manager-shortcuts .manager-shortcut-stock { background:#f2f2f2; border-color:#c8dcf9; }
 .manager-shortcut-title,.manager-shortcut-note { display:block; white-space:normal; }
 .manager-shortcut-title { color:#193b61; font-size:16px; font-weight:500; line-height:1.35; }
 .manager-shortcut-note { color:#526982; font-size:12px; line-height:1.45; margin-top:3px; }
@@ -927,6 +927,7 @@
 .v2-todo-toggle { margin-left:auto; }
 .v2-todo-toggle .af-action__face { padding:4px; background:transparent; color:var(--spring-link); }
 .v2-todo-read-state { display:block; padding:4px 0 8px; font-size:14px; line-height:22px; color:var(--af2-ink); overflow-wrap:anywhere; }
+.v2-todo-read-state.is-error { color:var(--error-color); background:var(--error-bg); }
 .v2-todo .todo-row { padding-bottom:12px; gap:8px; }
 .v2-todo .todo-item { flex:1 1 110px; min-height:72px; width:auto; padding:10px; border:1px solid var(--af2-line); border-radius:10px; background:var(--af2-page); }
 .v2-workbench .v2-queues { box-sizing:border-box; display:flex; width:calc(100% - 32px); margin:12px 16px; padding:0; background:transparent; overflow:visible; border-radius:0; }
@@ -936,7 +937,7 @@
 .v2-queue-label { font-size:13px; line-height:20px; color:var(--af2-muted); }
 .v2-queue-tab.af-choice--selected .af-choice__face { background:#FFFFFF; color:var(--af2-primary); box-shadow:var(--af2-shadow); }
 .v2-queue-tab.af-choice--selected .tab-count,.v2-queue-tab.af-choice--selected .v2-queue-label { color:var(--af2-primary); }
-.v2-queue-indicator { position:absolute; bottom:2px; width:20px; height:3px; border-radius:2px; background:var(--af2-primary); }
+.v2-queue-indicator { position:absolute; bottom:2px; width:20px; height:3px; border-radius:2px; background:var(--staff-control-solid,#333); }
 .v2-workbench .list { margin-top:16px; padding:0 16px; }
 .v2-workbench .queue-head { padding:0; margin-bottom:10px; }
 .v2-workbench .queue-title { font-size:18px; line-height:26px; }
@@ -998,7 +999,7 @@
 .approval-enterprise .af-entry__body { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .approval-enterprise-title { font-weight: 600; }
 .approval-enterprise-count { color: var(--af-danger); }
-.approval-claim-unknown { color: #586779; }
+.approval-claim-unknown { color: var(--warning-color); }
 .approval-enterprise .af-entry__arrow { color: var(--spring-link); white-space: nowrap; }
 
 /* The station queue stays alongside its operational entry points. */
@@ -1011,7 +1012,7 @@
 .dispatch-route { position:relative; width:80px; height:58px; flex:none; opacity:.88; }
 .route-track { position:absolute; left:11px; top:15px; width:50px; height:27px; border:1px solid var(--spring-line); border-left:0; border-radius:0 16px 16px 0; }
 .route-origin,.route-stop,.route-end { position:absolute; box-sizing:border-box; width:9px; height:9px; border:2px solid var(--spring-link); border-radius:50%; background:var(--spring-soft); }
-.route-origin { left:7px; top:11px; } .route-stop { left:57px; top:24px; } .route-end { left:7px; top:38px; background:var(--spring-link); }
+.route-origin { left:7px; top:11px; } .route-stop { left:57px; top:24px; } .route-end { left:7px; top:38px; background:var(--staff-surface-mark,#333); }
 .spring-ui .manager-shortcuts { gap:0; border-top:1px solid var(--spring-line); border-bottom:1px solid var(--spring-line); }
 .spring-ui .manager-shortcuts .manager-shortcut { min-height:52px; padding:8px 10px; border:0; border-radius:0; background:transparent; }
 .spring-ui .manager-shortcuts .manager-shortcut + .manager-shortcut { border-left:1px solid var(--spring-line); }
@@ -1022,17 +1023,17 @@
 .spring-ui .v2-queue-tab .tab-count,.spring-ui .v2-queue-label { color:var(--spring-muted); }
 .spring-ui .v2-queue-tab.af-choice--selected .tab-count,.spring-ui .v2-queue-tab.af-choice--selected .v2-queue-label { color:var(--spring-jade); }
 .spring-ui .v2-queue-tab .tab-count { font-weight:500; font-variant-numeric:tabular-nums; }
-.spring-ui .v2-queue-indicator { height:2px; background:var(--spring-jade); }
+.spring-ui .v2-queue-indicator { height:2px; background:var(--staff-surface-mark,#333); }
 .spring-ui .list .order-card { background:var(--spring-card); border:1px solid var(--spring-line); border-radius:8px; box-shadow:none; }
 .spring-ui .info-address { align-items:flex-start; gap:8px; }
 .spring-ui .info-address .info-value { min-width:0; flex:1; color:var(--spring-ink); font-size:20px; line-height:1.45; font-weight:500; }
 .stop-pin { flex:none; width:13px; height:13px; box-sizing:border-box; margin:4px 3px 0 1px; border:1.6px solid var(--spring-jade); border-radius:50% 50% 50% 0; transform:rotate(-45deg); }
-.stop-pin view { width:3px; height:3px; margin:3.4px auto; border-radius:50%; background:var(--spring-jade); }
+.stop-pin view { width:3px; height:3px; margin:3.4px auto; border-radius:50%; background:var(--staff-surface-mark,#333); }
 .spring-ui .pending-order-timing { align-items:baseline; background:transparent; color:var(--spring-link); padding:3px 0; font-variant-numeric:tabular-nums; }
 .spring-ui .modal-content { background:var(--spring-card); color:var(--spring-ink); }
 .guide-track { display:flex; gap:5px; height:3px; margin:2px 0 14px; }
 .guide-track-part { flex:1; background:var(--spring-line); border-radius:2px; }
-.guide-track-on { background:var(--spring-jade); }
+.guide-track-on { background:var(--staff-surface-mark,#333); }
 .guide-illustration { display:flex; justify-content:center; align-items:center; height:80px; margin-bottom:10px; border-radius:4px; background:var(--spring-soft); }
 .guide-art { width:122px; height:74px; }
 .assign-workload { color:var(--spring-ink); font-size:14px; font-variant-numeric:tabular-nums; }
@@ -1047,7 +1048,7 @@
 .dispatch-aside .manager-guide-replay .af-action__face { padding:4px; color:var(--spring-muted); background:transparent; }
 
 .assignment-open .card-actions .af-action--primary { background:var(--spring-disabled); color:var(--spring-muted); }
-.assignment-sheet { background:rgba(22,34,44,.26); }
+.assignment-sheet { background:rgba(32,32,32,.26); }
 .assignment-sheet.spring-night { background:rgba(5,18,13,.52); }
 .assignment-sheet .modal-content { padding:12px 18px calc(12px + env(safe-area-inset-bottom)); border-radius:16px 16px 0 0; }
 .assignment-sheet .modal-content::before { content:""; flex:none; width:34px; height:4px; margin:0 auto 14px; border-radius:2px; background:var(--spring-line); }
@@ -1079,6 +1080,7 @@
   .approved-ui .manager-shortcut-stock .manager-shortcut-title { font-size: 14px; }
 }
 .approved-ui .approved-pending-number { display: block; font-size: 17px; font-weight: 750; color: var(--spring-link); }
+.approved-ui .approved-pending-number.is-unknown { color:var(--spring-warn,#79501e); }
 .approved-ui .approved-dispatch-guide { display: flex; flex: none; align-items: center; }
 .approved-ui .approved-dispatch-guide .af-action { display: inline-flex; align-items: center; justify-content: center; width: auto; min-height: 44px; margin: 0; padding: 0; white-space: nowrap; }
 .approved-ui .approved-dispatch-guide .af-action__face { padding: 0 6px; font-size: 13px; line-height: 20px; color: var(--spring-link); background: transparent; }
@@ -1087,22 +1089,23 @@
 .approved-ui .v2-queue-tab.af-choice--selected .af-choice__face { background: transparent; border-bottom: 3px solid var(--spring-action); }
 .approved-ui #pending-dispatch-queue .order-card { border: 1px solid var(--spring-line); border-radius: 8px; background: var(--spring-card); box-shadow: none; }
 .approved-ui #pending-dispatch-queue .info-address { border-bottom: 1px solid var(--spring-line); padding: 0 0 8px; margin-bottom: 8px; }
-.approved-ui .approved-order-number { flex: none; color: white; background: var(--spring-action); border-radius: 4px; padding: 0 5px; font-size: 12px; }
+.approved-ui .approved-order-number { flex: none; color: white; background: var(--staff-control-solid,#333); border-radius: 4px; padding: 0 5px; font-size: 12px; }
 .approved-ui .approved-delivery-deadline { color: var(--spring-danger); font-weight: 700; }
 .approved-ui .pending-order-goods { align-items: center; flex-wrap: wrap; gap: 5px; }
-.approved-ui .pending-goods-photo { display: block; width: 38px; height: 42px; flex: 0 0 auto; background: #edf4fb; border-radius: 6px; }
+.approved-ui .pending-goods-photo { display: block; width: 38px; height: 42px; flex: 0 0 auto; background: #f3f3f3; border-radius: 6px; }
 
 /* delivery-ui-compare.html: approved page-specific appearance. */
 .delivery-ref.v2-workbench {background:var(--ref-canvas);color:var(--ref-ink)}
 .delivery-ref.approved-ui .approved-dispatch-heading {min-height:44px;padding:2px 12px 4px}
 .delivery-ref.approved-ui .v2-overview-title {font-size:18px;font-weight:700;color:var(--ref-ink)}
 .delivery-ref.approved-ui .approved-station-state {background:var(--ref-subtle);color:var(--ref-muted);border:1px solid var(--ref-line)}
-.delivery-ref.approved-ui .approved-dispatch-guide .af-action {min-height:32px;padding:0 5px;border:1px solid var(--ref-line);border-radius:8px;background:var(--ref-subtle)}
+.delivery-ref.approved-ui .approved-dispatch-guide .af-action {min-height:44px;padding:0 8px;border:1px solid var(--ref-line);border-radius:8px;background:var(--ref-subtle)}
 .delivery-ref.approved-ui .approved-dispatch-guide .af-action__face {font-size:12.5px;color:var(--ref-muted)}
 .delivery-ref.approved-ui .manager-shortcuts {gap:8px;margin:8px 12px 10px}
 .delivery-ref.approved-ui .manager-shortcuts .manager-shortcut,.delivery-ref.approved-ui .approved-pending-shortcut {min-height:58px;border:1px solid var(--ref-line);border-radius:12px;background:var(--ref-card);color:var(--ref-ink);box-shadow:var(--ref-shadow);font-size:13px;font-weight:600}
 .delivery-ref.approved-ui .approved-pending-shortcut {border-color:var(--ref-action-border);background:var(--ref-action-soft)}
 .delivery-ref.approved-ui .approved-pending-number {font-size:15.5px;font-weight:700;color:var(--ref-action)}
+.delivery-ref.approved-ui .approved-pending-number.is-unknown {color:var(--ref-warn)}
 .delivery-ref.approved-ui .manager-shortcut .manager-shortcut-title {font-size:13px;font-weight:600}
 .delivery-ref.approved-ui .v2-todo {margin-bottom:10px;padding:10px 12px;border:1px solid var(--ref-line);border-radius:12px;background:var(--ref-card);box-shadow:var(--ref-shadow)}
 .delivery-ref.approved-ui .v2-todo .todo-title {font-size:13px;color:var(--ref-ink)}
@@ -1120,13 +1123,13 @@
 .delivery-ref.approved-ui #pending-dispatch-queue .order-card {padding:14px;border:1px solid var(--ref-line);border-radius:14px;background:var(--ref-card);box-shadow:var(--ref-shadow)}
 .delivery-ref.approved-ui #pending-dispatch-queue .info-address {gap:8px;padding-bottom:9px;border-color:var(--ref-line)}
 .delivery-ref.approved-ui #pending-dispatch-queue .info-address .info-value {font-size:16px;font-weight:700;color:var(--ref-ink)}
-.delivery-ref.approved-ui .approved-order-number {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:20px;height:20px;border-radius:6px;padding:0 4px;background:var(--ref-action);color:var(--ref-on-action);font-size:11.5px;font-weight:700}
+.delivery-ref.approved-ui .approved-order-number {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:20px;height:20px;border-radius:6px;padding:0 4px;background:var(--ref-control-solid,#333);color:var(--ref-on-action);font-size:11.5px;font-weight:700}
 .delivery-ref.approved-ui .pending-order-goods .pending-goods-photo {background:var(--ref-subtle)}
 .delivery-ref.approved-ui .pending-order-age {padding:2px 8px;border:1px solid var(--ref-line);border-radius:6px;background:var(--ref-subtle);color:var(--ref-muted);font-size:11.5px}
 .delivery-ref.approved-ui .pending-order-timing .info-label,.delivery-ref.approved-ui .approved-delivery-deadline {color:var(--ref-bad)}
 .delivery-ref.approved-ui #pending-dispatch-queue .card-actions {gap:8px;padding-top:10px;border-color:var(--ref-line)}
 .delivery-ref.approved-ui #pending-dispatch-queue .card-actions .af-action--secondary:not([disabled]) {flex:0 0 86px;min-height:44px;border:1px solid var(--ref-border);border-radius:10px;background:var(--ref-card);color:var(--ref-ink)}
-.delivery-ref.approved-ui #pending-dispatch-queue .card-actions .af-action--primary:not([disabled]) {flex:1;min-height:44px;border-radius:10px;background:var(--ref-action);color:var(--ref-on-action);box-shadow:var(--ref-action-shadow)}
+.delivery-ref.approved-ui #pending-dispatch-queue .card-actions .af-action--primary:not([disabled]) {flex:1;min-height:44px;border-radius:10px;background:var(--ref-control-solid,#333);color:var(--ref-on-action);box-shadow:var(--ref-action-shadow)}
 .delivery-ref.approved-ui .approved-delivery-deadline {padding:2px 8px;border:1px solid transparent;border-radius:6px;background:var(--ref-bad-soft);font-size:11.5px}
-.delivery-ref.approved-ui .v2-todo-first {flex:0 1 auto;width:auto;min-height:28px}
+.delivery-ref.approved-ui .v2-todo-first {flex:0 1 auto;width:auto;min-height:44px}
 .delivery-ref.approved-ui .v2-todo-toggle {margin-left:auto}

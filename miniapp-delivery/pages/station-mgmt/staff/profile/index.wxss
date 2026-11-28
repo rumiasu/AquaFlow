@@ -184,7 +184,7 @@ button.af-entry::after { border:0; }
 .order-address { color:var(--text-regular); font-size:28rpx; line-height:1.65; white-space:normal; overflow:visible; text-overflow:clip; }
 .order-amount { color:var(--af2-ink-money); font-size:32rpx; font-weight:500; }
 .section .value { overflow-wrap:anywhere; }
-.error-banner { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); color:var(--text-regular); }
+.error-banner { background:var(--error-bg); border-left:4rpx solid var(--error-color); color:var(--error-color); }
 
 /* 已选图稿的页面级布局。 */
 .approved-ui .profile-header { background: var(--spring-card); border-radius: 8px; border: 1px solid var(--spring-line); }

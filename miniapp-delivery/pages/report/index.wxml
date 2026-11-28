@@ -1,7 +1,7 @@
 <view class="approved-ui container b2-page b2-d43 af2-page lv2-page lv2-report spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
   <view class="form-card">
   <view class="section">
-    <view class="lv2-form-head"><view class="af2-icon-tile"><icon name="chat" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view><text class="lv2-form-title">意见反馈</text><help-tip title="未提交内容" text="本次登录可恢复反馈类型；正文与联系方式离页不保存。" /></view><text class="section-title">反馈类型</text>
+    <view class="lv2-form-head"><view class="af2-icon-tile"><icon name="chat" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /></view><text class="lv2-form-title">意见反馈</text><help-tip title="未提交内容" text="本次登录可恢复反馈类型；正文与联系方式离页不保存。" /></view><text class="section-title">反馈类型</text>
     <text class="draft-notice lv2-draft-fact">正文与联系方式离页不保存</text>
     <text class="draft-notice" wx:if="{{categoryDraftNotice}}">{{categoryDraftNotice}}</text>
     <view class="draft-actions" wx:if="{{categoryDraftAvailable || categoryDraftBlocked}}"><button wx:if="{{categoryDraftAvailable}}" bindtap="onRestoreCategoryDraft" disabled="{{submitting}}" class="af-action af-action--secondary">恢复类型</button><button bindtap="onDiscardCategoryDraft" disabled="{{submitting}}" class="af-action af-action--quiet"><view class="af-action__face">放弃旧类型</view></button></view>
@@ -40,7 +40,7 @@
 
   <view class="section approved-report-history" wx:if="{{!historyLoading || historyList.length > 0}}">
     <view bindtap="onToggleHistory" class="af-entry b2-history-entry lv2-history-entry"><text class="section-title">反馈记录 · {{historyExpanded ? '收起' : '展开'}}</text></view>
-    <view class="ui-state" wx:if="{{historyError}}"><text class="ui-state-copy">{{historyError}}</text><text class="ui-state-copy" wx:if="{{historyList.length}}">以下为上次读取记录。</text><button bindtap="onRetryHistory" class="af-action af-action--quiet"><view class="af-action__face">重新读取反馈记录</view></button></view>
+    <view class="ui-state ui-state--error" wx:if="{{historyError}}"><text class="ui-state-copy">{{historyError}}</text><text class="ui-state-copy" wx:if="{{historyList.length}}">以下为上次读取记录。</text><button bindtap="onRetryHistory" class="af-action af-action--quiet"><view class="af-action__face">重新读取反馈记录</view></button></view>
     <view class="history-item" wx:if="{{!historyExpanded && historyList.length}}" bindtap="onToggleHistory">
       <icon name="chat" size="22px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" />
       <view><text class="history-content">{{historyList[0].content}}</text><view class="history-meta"><text class="history-cat" wx:if="{{historyList[0].category}}">{{historyList[0].category === 'bug' ? '功能问题' : historyList[0].category === 'feature' ? '功能建议' : historyList[0].category === 'ui' ? '界面优化' : '其他'}}</text><text class="history-time">已提交</text></view></view>

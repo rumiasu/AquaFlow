@@ -8,7 +8,7 @@
     · **不显示桶损耗**：2026-09-18 已定本站不做损耗出账，那张卡恒为 0 只会让这页显乱。
 -->
 <view class="approved-ui page spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-case">
-  <view class="ui-state" wx:if="{{actionNotice}}"><text class="ui-state-copy">{{actionNotice}}</text><button wx:if="{{uncertainId}}" bindtap="onVerifyHandling" class="af-action af-action--quiet">核对原办理结果</button></view>
+  <view class="ui-state {{uncertainId ? 'ui-state--warning' : 'ui-state--error'}}" wx:if="{{actionNotice}}"><text class="ui-state-copy">{{actionNotice}}</text><button wx:if="{{uncertainId}}" bindtap="onVerifyHandling" class="af-action af-action--quiet">核对原办理结果</button></view>
 
   <view class="empty" wx:if="{{loading}}">加载中…</view>
   <view class="empty" wx:if="{{denied}}">仅当前水站站长可查看和处理桶异常。</view>
@@ -145,7 +145,7 @@
         <text class="notify">{{item.notifyText}}</text>
       </view>
 
-      <view class="ui-state" wx:if="{{alertsError}}"><text class="ui-state-copy">{{alertsError}}</text><button size="mini" bindtap="onRetryOverview" class="af-action af-action--quiet b3-on-retry-overview" hover-class="af-action--pressed"><view class="af-action__face">重新读取处理留痕</view></button></view>
+      <view class="ui-state ui-state--error" wx:if="{{alertsError}}"><text class="ui-state-copy">{{alertsError}}</text><button size="mini" bindtap="onRetryOverview" class="af-action af-action--quiet b3-on-retry-overview" hover-class="af-action--pressed"><view class="af-action__face">重新读取处理留痕</view></button></view>
       <view class="empty" wx:if="{{!alertsError && visibleAlerts.length === 0}}">
         <text>{{alerts.length === 0 ? '暂无处理留痕' : '此类暂无记录'}}</text>
         <text class="empty-hint" wx:if="{{alerts.length > 0}}">试试切到「全部」</text>

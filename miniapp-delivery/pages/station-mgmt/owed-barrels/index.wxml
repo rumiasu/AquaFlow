@@ -1,6 +1,6 @@
 <view class="approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-case">
   <view class="page-state" wx:if="{{loading}}"><text class="page-state-text">{{loaded ? '正在刷新...' : '加载中...'}}</text></view>
-  <view class="page-state" wx:if="{{error}}"><text class="page-state-text page-state-error">{{error}}</text><button class="af-action af-action--quiet b3-on-retry" bindtap="onRetry" hover-class="af-action--pressed"><view class="af-action__face">重试</view></button></view>
+  <view class="page-state page-state--error" wx:if="{{error}}"><text class="page-state-text page-state-error">{{error}}</text><button class="af-action af-action--quiet b3-on-retry" bindtap="onRetry" hover-class="af-action--pressed"><view class="af-action__face">重试</view></button></view>
   <view class="hint"><text class="hint-title">当前仍欠桶 · 只提醒，不拦截下单</text><text>已回收部分不在此表中。</text></view>
   <view class="filter-bar">
     <view class="af-choice b3-on-filter {{minDays === item.value ? 'af-choice--selected' : ''}}"

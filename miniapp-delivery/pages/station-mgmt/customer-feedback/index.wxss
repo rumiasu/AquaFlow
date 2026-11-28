@@ -123,7 +123,7 @@
 .refund-note-form { margin-top:20rpx; padding-top:20rpx; border-top:1rpx solid var(--border-color); }
 
 .fb-card button:not(.af-action):not(.af-choice):not(.af-entry) { background: var(--bg-white); color: var(--spring-link); border: 1rpx solid var(--border-color); }
-.fb-card button:not(.af-action):not(.af-choice):not(.af-entry).primary-action { min-height: 48px; background: var(--primary-color); color: #fff; }
+.fb-card button:not(.af-action):not(.af-choice):not(.af-entry).primary-action { min-height: 48px; background: var(--staff-control-solid,#333); color: #fff; }
 .retry-btn { min-height: 44px; }
 
 .section-tabs { display:flex; gap:12rpx; margin-bottom:20rpx; }
@@ -175,7 +175,7 @@ button.af-entry::after { border:0; }
 .fb-card .content { font-size:30rpx; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; }
 .fb-card .category { font-size:24rpx; color:var(--text-secondary); }
 .b3-dispute-history { padding:16rpx 0 24rpx 28rpx; margin-left:8rpx; border-left:2rpx solid var(--border-color); line-height:1.65; }
-.state.error { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); color:var(--text-regular); }
+.state.error { background:var(--error-bg); border-left:4rpx solid var(--error-color); color:var(--error-color); }
 
 /* 已选图稿的页面级布局。 */
 .approved-ui .section-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }

@@ -166,7 +166,7 @@
   color: #fff;
   flex-shrink: 0;
 }
-.record-cat.cat-barrel { background: var(--primary-color); }
+.record-cat.cat-barrel { background: var(--staff-control-solid,#333); }
 .record-cat.cat-ticket { background: var(--warning-color); }
 .record-cat.cat-deposit { background: var(--success-color); }
 .record-type { font-size: 25rpx; color: var(--text-primary); }
@@ -362,7 +362,7 @@
   display: flex; align-items: center; justify-content: center;
   font-size: 14px; min-height:44px; display:flex; align-items:center; justify-content:center; }
 .modal-btn.cancel { background: var(--bg-gray); color: var(--text-secondary); }
-.modal-btn.confirm { background: var(--primary-color); color: #fff; }
+.modal-btn.confirm { background: var(--staff-control-solid,#333); color: #fff; }
 .modal-btn.confirm.disabled { opacity: 0.6; }
 
 /* 2026-10-22：经营任务层级与窄屏触控；业务状态和数据来源保持原样。 */
@@ -374,7 +374,7 @@
 .phone { display:flex; align-items:center; min-height:44px; font-size:30rpx; color:var(--spring-link); }
 .section-title { border-left:0; padding-left:0; line-height:1.5; font-size:30rpx; }
 .link-btn,.priv-btn,.asset-retry,.record-toggle { min-height: 44px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; padding:16rpx; font-size: 14px; border-radius:8rpx; }
-.link-row .link-btn { display:flex; width:100%; background:var(--primary-color); color:#fff; font-weight:600; }
+.link-row .link-btn { display:flex; width:100%; background:var(--staff-control-solid,#333); color:#fff; font-weight:600; }
 .metric-grid,.asset-grid { display:flex; flex-wrap:wrap; }
 .metric { flex:none; width:50%; min-width:0; box-sizing:border-box; padding:20rpx 8rpx; align-items:flex-start; border-radius:0; background:var(--spring-card,#fff); border-bottom:1rpx solid var(--border-color); }
 .metric-value,.metric-value.small { font-size:34rpx; overflow-wrap:anywhere; max-width:100%; }
@@ -443,7 +443,7 @@ button.af-entry::after { border:0; }
 .asset-item-name,.asset-item-sub { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; line-height:1.65; }
 .record-item { padding:24rpx 0; align-items:flex-start; gap:20rpx; }
 .record-left,.record-right { min-width:0; overflow-wrap:anywhere; }
-.error-banner,.asset-error { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); color:var(--text-regular); }
+.error-banner,.asset-error { background:var(--error-bg); border-left:4rpx solid var(--error-color); color:var(--error-color); }
 .asset-group {
   margin-top: 16px;
   padding: 12px;

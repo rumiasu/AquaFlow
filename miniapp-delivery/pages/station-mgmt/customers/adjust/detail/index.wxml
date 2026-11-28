@@ -5,7 +5,7 @@
 
   <view class="loading" wx:elif="{{loading && !detail}}"><text>加载中...</text></view>
 
-  <view class="ui-state" wx:elif="{{loadError}}"><text class="ui-state-title">调整单尚未读取</text><text class="ui-state-copy" wx:if="{{id}}">调整单编号：{{id}}</text><text class="ui-state-copy">{{loadError}}</text><view class="ui-state-actions"><button wx:if="{{id}}" size="mini" bindtap="onRetry" class="af-action af-action--quiet b3-on-retry" hover-class="af-action--pressed"><view class="af-action__face">重新读取</view></button><button size="mini" bindtap="onBackList" class="af-action af-action--cancel b3-on-back-list" hover-class="af-action--pressed">返回列表</button></view></view>
+  <view class="ui-state ui-state--error" wx:elif="{{loadError}}"><text class="ui-state-title">调整单尚未读取</text><text class="ui-state-copy" wx:if="{{id}}">调整单编号：{{id}}</text><text class="ui-state-copy">{{loadError}}</text><view class="ui-state-actions"><button wx:if="{{id}}" size="mini" bindtap="onRetry" class="af-action af-action--quiet b3-on-retry" hover-class="af-action--pressed"><view class="af-action__face">重新读取</view></button><button size="mini" bindtap="onBackList" class="af-action af-action--cancel b3-on-back-list" hover-class="af-action--pressed">返回列表</button></view></view>
   <view class="empty" wx:elif="{{!loading && !detail}}"><text>暂未读取到调整单，请返回列表重新选择</text></view>
 
   <block wx:elif="{{detail}}">

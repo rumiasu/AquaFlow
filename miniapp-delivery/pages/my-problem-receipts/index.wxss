@@ -31,9 +31,10 @@
 .receipt-heading { padding-bottom:12px; border-bottom:1px solid var(--spring-line); }
 .receipt-card-head { border-color:var(--spring-line); }
 .receipt-page .card,.receipt-page .state { border:1px solid var(--spring-line); background:var(--spring-card); border-radius:4px; }
+.receipt-page .state.receipt-error { color:var(--error-color); background:var(--error-bg); border-color:var(--error-color); }
 .receipt-page .receipt-status { color:var(--spring-jade); background:var(--spring-soft); border-radius:3px; }
 .receipt-page .receipt-event { position:relative; margin-left:3px; padding:7px 0 7px 16px; border:0; border-left:1px solid var(--spring-line); }
-.receipt-event::before { content:""; position:absolute; width:6px; height:6px; top:16px; left:-4px; border-radius:50%; background:var(--spring-jade); }
+.receipt-event::before { content:""; position:absolute; width:6px; height:6px; top:16px; left:-4px; border-radius:50%; background:var(--staff-surface-mark,#333); }
 .receipt-page .receipt-event-value { color:var(--spring-ink); }
 
 /* 已选图稿的页面级布局。 */

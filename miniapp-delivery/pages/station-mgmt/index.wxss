@@ -42,7 +42,7 @@ button.af-entry::after { border:0; }
 
 /* Visual v2: native navigation stays native; no financial figures added. */
 .v2-management { padding:12px 16px 32px; background:var(--af2-page); }
-.v2-management-overview { min-height:126px; padding:16px; display:flex; align-items:center; gap:8px; background:var(--af2-strong); color:#ffffff; }
+.v2-management-overview { min-height:126px; padding:16px; display:flex; align-items:center; gap:8px; background:var(--spring-soft); color:var(--spring-ink); }
 .v2-management-copy { flex:1; min-width:0; }
 .v2-management-title { display:block; font-size:22px; line-height:30px; font-weight:600; overflow-wrap:anywhere; }
 .v2-management-note { display:block; margin-top:10px; color:var(--spring-ink); font-size:14px; line-height:22px; }
@@ -112,6 +112,7 @@ button.af-entry::after { border:0; }
 .v2-management .entry-title { flex:1; min-width:0; margin:0; color:var(--spring-ink,#223247); font-size:14px; line-height:22px; overflow-wrap:anywhere; }
 .v2-management .pending-value,.v2-management .entry-unknown { flex:0 1 auto; min-width:0; margin:0; color:var(--spring-ink,#223247); font-size:16px; line-height:24px; overflow-wrap:anywhere; }
 .v2-management .pending-value.pending-asset-value { color:var(--af-danger); }
+.v2-management .entry-unknown.is-unknown { color:var(--warning-color); font-weight:600; }
 .v2-management .entry-desc { flex:none; margin:0; color:var(--spring-jade,#1264D6); font-size:18px; line-height:24px; }
 
 /* 2026-11-02：长页末项与操作保留底部安全区；只调整本页容器，不改变业务分支。 */
@@ -126,7 +127,7 @@ button.af-entry::after { border:0; }
 .v2-management .pending-value { font-size:36rpx; }
 .v2-management .management-grid { gap:16rpx; }
 .v2-management .group-toggle { border-radius:var(--radius-lg); }
-.badge-error { background:var(--bg-gray); border-left:4rpx solid var(--primary-color); color:var(--text-regular); padding:24rpx; min-height:88rpx; box-sizing:border-box; }
+.badge-error { background:var(--error-bg); border-left:4rpx solid var(--error-color); color:var(--error-color); padding:24rpx; min-height:88rpx; box-sizing:border-box; }
 
 /* 已选图稿的页面级布局。 */
 .approved-ui .v2-management-overview { background: var(--spring-card); border-radius: 8px; box-shadow: none; }
@@ -137,4 +138,4 @@ button.af-entry::after { border:0; }
 .approved-ui.v2-management .pending-card .af-entry__body { width: 100%; min-width: 0; }
 .approved-ui .pending-card .af-entry__arrow { display: none; }
 
-.stock-alert-board{margin:16rpx 0;padding:14rpx;background:var(--spring-soft,#e7eef1);color:var(--spring-ink,#16302a);border-radius:14rpx}.stock-alert-links,.stock-alert-row{display:flex;justify-content:space-between;align-items:center;gap:8rpx;flex-wrap:wrap}.stock-alert-row+.stock-alert-row{border-top:1rpx solid var(--spring-border,#a9b9b6)}
+.stock-alert-board{margin:16rpx 0;padding:14rpx;background:var(--spring-soft,#ededed);color:var(--spring-ink,#16302a);border-radius:14rpx}.stock-alert-links,.stock-alert-row{display:flex;justify-content:space-between;align-items:center;gap:8rpx;flex-wrap:wrap}.stock-alert-row+.stock-alert-row{border-top:1rpx solid var(--spring-border,#a9b9b6)}

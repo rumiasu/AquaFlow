@@ -131,7 +131,7 @@
   width: 100%;
   height: auto;
   line-height: 1.5;
-  background: var(--primary-color);
+  background: var(--staff-control-solid,#333);
   color: #ffffff;
   border-radius:12rpx;
   font-size: 32rpx;
@@ -163,7 +163,7 @@
 .location-sub { color:var(--text-regular); font-size:26rpx; line-height:1.6; }
 .location-sub.warn { color:var(--af-text-secondary); }
 .footer { border-color:var(--border-color); }
-.btn-submit { border-radius:12rpx; min-height: 44px; background:var(--primary-color); }
+.btn-submit { border-radius:12rpx; min-height: 44px; background:var(--staff-control-solid,#333); }
 .footer-action { min-height:88rpx; box-sizing:border-box; display:flex; align-items:center; justify-content:center; margin-top:12rpx; color:var(--text-regular); }
 
 .container { padding-bottom:calc(160rpx + env(safe-area-inset-bottom)); }

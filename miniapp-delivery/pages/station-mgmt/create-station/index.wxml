@@ -3,7 +3,7 @@
   <privacy-popup appearance="{{appearance}}" />
   <view class="form-card">
     <view class="form-header">
-      <view class="lv2-create-head"><view class="af2-icon-tile"><icon name="building" size="24px" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /></view><text class="form-title">创建水站</text></view>
+      <view class="lv2-create-head"><view class="af2-icon-tile"><icon name="building" size="24px" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /></view><text class="form-title">创建水站</text></view>
       <text class="form-subtitle">离开这页会放弃未提交的资料。</text>
     </view>
 
@@ -23,7 +23,7 @@
     </view>
 
     <view bindtap="onChooseLocation" class="form-group location-group {{locationText ? 'location-filled' : ''}} af-entry">
-      <view class="lv2-location-label"><icon name="location" size="24px" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><text class="form-label">水站位置 <text class="required">*</text></text></view>
+      <view class="lv2-location-label"><icon name="location" size="24px" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /><text class="form-label">水站位置 <text class="required">*</text></text></view>
       <view class="location-value {{locationText ? '' : 'placeholder'}}">
         <view class="location-text-wrap">
           <text class="location-text">{{locationText || '选择地图位置'}}</text>

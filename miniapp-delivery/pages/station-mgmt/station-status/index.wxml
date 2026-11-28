@@ -7,8 +7,8 @@
     本页只管：营业状态 + 留言 + 公告。
   -->
 
-  <view class="ui-state" wx:if="{{statusError}}"><text class="ui-state-copy">{{statusError}}</text><button size="mini" bindtap="onRetryStatus" class="af-action af-action--quiet b3-on-retry-status" hover-class="af-action--pressed"><view class="af-action__face">重新读取营业状态</view></button></view>
-  <view class="ui-state" wx:if="{{exitGuardError}}"><text class="ui-state-copy">{{exitGuardError}}</text></view>
+  <view class="ui-state ui-state--error" wx:if="{{statusError}}"><text class="ui-state-copy">{{statusError}}</text><button size="mini" bindtap="onRetryStatus" class="af-action af-action--quiet b3-on-retry-status" hover-class="af-action--pressed"><view class="af-action__face">重新读取营业状态</view></button></view>
+  <view class="ui-state ui-state--error" wx:if="{{exitGuardError}}"><text class="ui-state-copy">{{exitGuardError}}</text></view>
   <!-- ============ 营业状态（软状态：不阻断下单，只提示顾客）============ -->
   <view class="card" id="status-operation">
     <view class="card-header">
@@ -102,7 +102,7 @@
       <view class="af-entry b3-open-add-notice" bindtap="openAddNotice"><view class="af-entry__body">＋ 发公告</view><text class="af-entry__arrow" aria-hidden="true">›</text></view>
     </view>
 
-    <view class="ui-state" wx:if="{{noticesError}}"><text class="ui-state-copy">{{noticesError}}</text><button size="mini" bindtap="onRetryNotices" class="af-action af-action--quiet b3-on-retry-notices" hover-class="af-action--pressed"><view class="af-action__face">重新读取公告</view></button></view>
+    <view class="ui-state ui-state--error" wx:if="{{noticesError}}"><text class="ui-state-copy">{{noticesError}}</text><button size="mini" bindtap="onRetryNotices" class="af-action af-action--quiet b3-on-retry-notices" hover-class="af-action--pressed"><view class="af-action__face">重新读取公告</view></button></view>
     <view class="notice" wx:for="{{notices}}" wx:key="id">
       <view class="notice-head">
         <text class="notice-title">{{item.title}}</text>

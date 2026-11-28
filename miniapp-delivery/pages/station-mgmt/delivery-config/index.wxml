@@ -1,6 +1,6 @@
 <import src="../../../templates/setup-module-tasks.wxml" />
 <view class="approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-form" style="{{feeBodyStyle}}" bindtouchstart="onFeeManualScroll">
-  <view class="ui-state" wx:if="{{configError}}"><text class="ui-state-title">计费规则加载失败</text><text class="ui-state-copy">{{configError}}</text><button size="mini" bindtap="reload" class="af-action af-action--quiet b3-reload" hover-class="af-action--pressed"><view class="af-action__face">重新读取计费</view></button></view>
+  <view class="ui-state ui-state--error" wx:if="{{configError}}"><text class="ui-state-title">计费规则加载失败</text><text class="ui-state-copy">{{configError}}</text><button size="mini" bindtap="reload" class="af-action af-action--quiet b3-reload" hover-class="af-action--pressed"><view class="af-action__face">重新读取计费</view></button></view>
   <view class="card">
     <view class="card-header">
       <view class="card-title-row">
@@ -42,7 +42,7 @@
   <view class="fee-section-nav" wx:if="{{!firstDeliveryEligible || showFullFeeRules}}">
     <button wx:for="{{sectionTabs}}" wx:key="key" class="af-choice b3-on-section-tap {{activeSection === item.key ? 'af-choice--selected' : ''}}" data-section="{{item.key}}" bindtap="onSectionTap" hover-class="af-action--pressed"><view class="af-choice__face">{{item.label}}</view></button>
   </view>
-  <view class="ui-state" wx:if="{{saveError || configConflict}}"><text class="ui-state-copy">{{saveError || '已保存规则有变化，请先记录本页修改，再重新读取后核对。'}}</text><button size="mini" bindtap="onReloadLatest" disabled="{{saving || loading}}" class="af-action af-action--quiet" hover-class="af-action--pressed"><view class="af-action__face">重新读取计费</view></button></view>
+  <view class="ui-state ui-state--error" wx:if="{{saveError || configConflict}}"><text class="ui-state-copy">{{saveError || '已保存规则有变化，请先记录本页修改，再重新读取后核对。'}}</text><button size="mini" bindtap="onReloadLatest" disabled="{{saving || loading}}" class="af-action af-action--quiet" hover-class="af-action--pressed"><view class="af-action__face">重新读取计费</view></button></view>
 
   <!--
     金额门槛引导（2026-09-19）：本站上架了非桶装商品（瓶装水/一次性桶/饮水器）却只配了桶数门槛时，

@@ -8,7 +8,7 @@
     <view class="station-step {{step === 3 ? 'step-current' : ''}}"><view class="step-node"></view><text>核对订单</text></view>
   </view>
 
-  <view class="ui-state" wx:if="{{stationError}}"><text class="ui-state-copy">{{stationError}}</text><button size="mini" bindtap="onBackCustomers" class="af-entry b3-on-back-customers" hover-class="af-action--pressed"><view class="af-entry__body">返回上一页</view><text class="af-entry__arrow" aria-hidden="true">›</text></button></view>
+  <view class="ui-state ui-state--error" wx:if="{{stationError}}"><text class="ui-state-copy">{{stationError}}</text><button size="mini" bindtap="onBackCustomers" class="af-entry b3-on-back-customers" hover-class="af-action--pressed"><view class="af-entry__body">返回上一页</view><text class="af-entry__arrow" aria-hidden="true">›</text></button></view>
   <block wx:if="{{!stationError}}">
   <block wx:if="{{!unknownOrder}}">
   <!-- 已选摘要：让站长在滚动到下半屏时仍知道"这单是给谁的、送到哪" -->
@@ -34,7 +34,7 @@
       <view class="af-action af-action--quiet b3-on-search" bindtap="onSearch"><view class="af-action__face">搜索</view></view>
     </view>
     <view class="empty" wx:if="{{loading}}">加载中…</view>
-    <view class="ui-state" wx:elif="{{customerError}}"><text class="ui-state-copy">{{customerError}}</text><button size="mini" bindtap="onRetryCustomers" class="af-action af-action--quiet b3-on-retry-customers" hover-class="af-action--pressed"><view class="af-action__face">重新读取客户</view></button></view>
+    <view class="ui-state ui-state--error" wx:elif="{{customerError}}"><text class="ui-state-copy">{{customerError}}</text><button size="mini" bindtap="onRetryCustomers" class="af-action af-action--quiet b3-on-retry-customers" hover-class="af-action--pressed"><view class="af-action__face">重新读取客户</view></button></view>
     <view class="empty" wx:elif="{{!stationError && !customers.length}}">
       未找到匹配客户，请核对搜索内容或客户在本站的资料。
     </view>
@@ -55,7 +55,7 @@
     <view class="card-title">选择收货地址</view>
     <button wx:if="{{addresses.length && products.length && !cartLines.length && !productError && !addressError}}" class="af-action af-action--quiet" bindtap="onRepeatLastOrder" disabled="{{productsLoading || addressesLoading || repeatLoading}}" loading="{{repeatLoading}}">照上次订</button>
     <view class="empty" wx:if="{{addressesLoading}}">正在读取收货地址…</view>
-    <view class="ui-state" wx:elif="{{addressError}}"><text class="ui-state-copy">{{addressError}}</text><button size="mini" bindtap="onRetryAddresses" class="af-action af-action--quiet b3-on-retry-addresses" hover-class="af-action--pressed"><view class="af-action__face">重新读取地址</view></button></view>
+    <view class="ui-state ui-state--error" wx:elif="{{addressError}}"><text class="ui-state-copy">{{addressError}}</text><button size="mini" bindtap="onRetryAddresses" class="af-action af-action--quiet b3-on-retry-addresses" hover-class="af-action--pressed"><view class="af-action__face">重新读取地址</view></button></view>
     <view class="empty" wx:elif="{{!addresses.length}}">
       客户还没添加收货地址。添加后可在这里刷新。
       <button class="af-action af-action--quiet" size="mini" bindtap="onRetryAddresses">刷新地址</button>
@@ -77,7 +77,7 @@
     <view class="card">
       <view class="card-title">选择商品</view>
       <view class="empty" wx:if="{{productsLoading}}">正在读取商品…</view>
-      <view class="ui-state" wx:elif="{{productError}}"><text class="ui-state-copy">{{productError}}</text><button size="mini" bindtap="onRetryProducts" class="af-action af-action--quiet b3-on-retry-products" hover-class="af-action--pressed"><view class="af-action__face">重新读取商品</view></button></view>
+      <view class="ui-state ui-state--error" wx:elif="{{productError}}"><text class="ui-state-copy">{{productError}}</text><button size="mini" bindtap="onRetryProducts" class="af-action af-action--quiet b3-on-retry-products" hover-class="af-action--pressed"><view class="af-action__face">重新读取商品</view></button></view>
       <view class="empty" wx:elif="{{!products.length}}">本站还没有上架商品</view>
       <product-selector wx:if="{{!productsLoading && !productError && products.length}}" items="{{productOptions}}" selected-id="{{selectedProductId}}" disabled="{{submitting || unknownOrder}}" bind:change="onSelectProduct" />
       <text class="selector-hint" wx:if="{{!productsLoading && !productError && activeProduct}}">选好商品后，填写数量。</text>
@@ -161,8 +161,8 @@
   </block>
 
   </block>
-  <view class="ui-state" wx:if="{{orderRecoverySummary && unknownOrder}}"><text class="ui-state-copy">{{orderRecoverySummary}}</text></view>
-  <view class="ui-state" wx:if="{{orderRecoveryError}}"><text class="ui-state-copy">{{orderRecoveryError}}</text></view>
+  <view class="ui-state ui-state--warning" wx:if="{{orderRecoverySummary && unknownOrder}}"><text class="ui-state-copy">{{orderRecoverySummary}}</text></view>
+  <view class="ui-state ui-state--error" wx:if="{{orderRecoveryError}}"><text class="ui-state-copy">{{orderRecoveryError}}</text></view>
   <button wx:if="{{unknownOrder}}" bindtap="onRetryOriginal" disabled="{{submitting}}" class="af-action af-action--quiet b3-on-retry-original" hover-class="af-action--pressed"><view class="af-action__face">核实原下单请求</view></button>
   </block>
 

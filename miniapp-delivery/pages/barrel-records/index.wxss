@@ -1,7 +1,7 @@
 @import "../../styles/commercial-review.wxss";
 .container { background: var(--bg-color); min-height: 100vh; padding: 24rpx; }
 
-.summary-card { background: var(--primary-gradient); border-radius: 12rpx; padding: 32rpx 24rpx; display: flex; margin-bottom: 24rpx;
+.summary-card { background: var(--staff-control-solid,#333); border-radius: 12rpx; padding: 32rpx 24rpx; display: flex; margin-bottom: 24rpx;
   box-shadow: none;
   border: 1rpx solid var(--border-color);
 }
@@ -47,7 +47,7 @@
 }
 .page-state-text { display: block; font-size: 28rpx; color: var(--text-regular); line-height: 1.6; }
 .page-state-error { color: var(--error-color); }
-.page-state-retry { margin-top: 20rpx; font-size: 28rpx; color: #fff; background: var(--primary-color); }
+.page-state-retry { margin-top: 20rpx; font-size: 28rpx; color: #fff; background: var(--staff-control-solid,#333); }
 
 .meta-bucket { font-size: 28rpx; }
 
@@ -72,7 +72,7 @@ button:not(.af-action):not(.af-choice) { min-height:44px; height:auto; line-heig
 .record-top { flex-wrap:wrap; gap:8px; }
 .record-customer,.record-address,.meta-bucket { overflow-wrap:anywhere; }
 .record-meta { flex-wrap:wrap; gap:8px; }
-.discrepancy-tag.unknown { color:#526276; background:#edf2f7; }
+.discrepancy-tag.unknown { color:#526276; background:#f1f1f1; }
 .record-time,.discrepancy-note { font-size:14px; line-height:1.6; }
 
 /* 2026-10-28 B2: local layout only; B0 owns action/choice faces and tokens. */
@@ -115,7 +115,8 @@ button:not(.af-action):not(.af-choice) { min-height:44px; height:auto; line-heig
 .lv2-barrels .record-time { min-width:0; overflow-wrap:anywhere; }
 .lv2-barrels .record-address { color:var(--text-primary); font-size:30rpx; }
 .lv2-barrels .discrepancy-note { white-space:normal; overflow-wrap:anywhere; }
-.lv2-barrels .page-state { padding:24rpx; margin-bottom:24rpx; border-left:4rpx solid var(--primary-color); background:var(--bg-gray); }
+.lv2-barrels .page-state { padding:24rpx; margin-bottom:24rpx; background:var(--bg-white); }
+.lv2-barrels .page-state--error { background:var(--error-bg); border-left:4rpx solid var(--error-color); }
 .lv2-barrels .record-detail-link { min-height:44px; min-height:max(44px,88rpx); display:flex; align-items:center; justify-content:flex-end; }
 
 .lv2-barrels .lv2-title-row { padding-bottom:12px; border-bottom:1px solid var(--spring-line); }

@@ -9,7 +9,7 @@
 .claim-banner, .claim-notice, .claim-error { padding: 22rpx; margin-bottom: 18rpx; border-radius: 12rpx; font-size: 26rpx; line-height: 1.7; }
 .claim-banner { background: var(--spring-soft); color:var(--spring-jade,#1264D6); }
 .claim-notice { background: var(--bg-gray); color: var(--warning-color); border-left: 4rpx solid var(--warning-color); }
-.claim-error { background: var(--bg-gray); color: var(--text-regular); border-left: 4rpx solid var(--error-color); }
+.claim-error { background: var(--error-bg); color: var(--error-color); border-left: 4rpx solid var(--error-color); }
 .claim-muted, .claim-row { display: block; font-size: 25rpx; line-height: 1.7; margin-top: 12rpx; color: var(--text-secondary, #637083); }
 .claim-amount { display: block; font-size: 29rpx; line-height: 1.7; font-weight: 600; margin-top: 16rpx; color: var(--text-primary, #182230); }
 .claim-material { display: block; font-size: 27rpx; line-height: 1.8; white-space: pre-wrap; word-break: break-all; margin-top: 18rpx; }
@@ -19,7 +19,7 @@
 .claim-input { display: block; box-sizing: border-box; width: 100%; min-height: 84rpx; padding: 18rpx; margin-top: 12rpx; background: var(--bg-gray); border-radius: 10rpx; font-size: 28rpx; color: var(--text-primary, #182230); }
 .claim-textarea { height: 200rpx; margin-bottom: 22rpx; }
 .claim-primary, .claim-secondary { margin-top: 18rpx; min-height: 48px; font-size: 16px; border-radius: 12rpx; }
-.claim-primary { background: var(--spring-action); color: #fff; }
+.claim-primary { background: var(--staff-control-solid,#333); color: #fff; }
 .claim-secondary { background: var(--bg-gray); color: var(--spring-link); }
 .claim-actions { display: flex; }
 .claim-actions button:not(.af-action):not(.af-choice):not(.af-entry) { flex: 1; }
@@ -101,7 +101,7 @@ button.af-entry::after { border:0; }
 .claim-page .claim-amount { display:block; font-size:36rpx; line-height:1.5; color:var(--af2-ink-money); overflow-wrap:anywhere; }
 .claim-page .claim-line { padding:24rpx 0; border-bottom:1rpx solid var(--border-light); border-radius:0; background:transparent; }
 .claim-material,.claim-row { white-space:normal; overflow-wrap:anywhere; line-height:1.65; }
-.claim-page .claim-error { background:var(--bg-gray); color:var(--text-regular); border-left:4rpx solid var(--primary-color); }
+.claim-page .claim-error { background:var(--error-bg); color:var(--error-color); border-left:4rpx solid var(--error-color); }
 
 /* 已选图稿的页面级布局。 */
 .approved-ui .claim-select { display: block; }

@@ -85,7 +85,7 @@
   font-weight: 500; min-height:44px; display:flex; align-items:center; justify-content:center; }
 
 .btn-primary {
-  background: var(--primary-color);
+  background: var(--staff-control-solid,#333);
   color: #ffffff;
   border: none;
 }
@@ -169,7 +169,9 @@
 .lv2-bind .status-row { align-items:baseline; }
 .lv2-bind .status-value { min-width:0; max-width:100%; }
 .lv2-bind .btn-wrap { align-items:stretch; }
-.lv2-bind .ui-state { text-align:left; background:var(--bg-gray); border-left:4rpx solid var(--primary-color); }
+.lv2-bind .ui-state { text-align:left; background:var(--bg-white); }
+.lv2-bind .ui-state--error { background:var(--error-bg); border:1rpx solid var(--error-color); color:var(--error-color); }
+.lv2-bind .ui-state--error .ui-state-copy { color:var(--error-color); }
 
 .lv2-bind .lv2-bind-scene { width:132px; height:93px; border-bottom:2px solid var(--spring-line); }
 .lv2-bind .empty-title { color:var(--spring-ink); font-size:24px; font-weight:500; }

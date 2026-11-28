@@ -82,7 +82,7 @@
 
 .chip-on {
   color: #ffffff;
-  background: var(--primary-color);
+  background: var(--staff-control-solid,#333);
 }
 
 .card {

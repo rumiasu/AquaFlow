@@ -103,11 +103,11 @@ input { height: 88rpx; } textarea { height: 200rpx; }
 .work-title { color: var(--spring-ink); }
 .section { margin-bottom: 20rpx; padding: 28rpx; border-radius: 20rpx; }
 .title { border: 0; padding: 0; color:var(--spring-ink,#172b45); font-weight: 500; }
-.task-row { margin-top: 16rpx; padding: 22rpx; border: 1rpx solid var(--spring-line); border-radius: 14rpx; background:var(--spring-canvas,#f8fafc); word-break: break-all; }
+.task-row { margin-top: 16rpx; padding: 22rpx; border: 1rpx solid var(--spring-line); border-radius: 14rpx; background:var(--spring-canvas,#fafafa); word-break: break-all; }
 .task-row text.card-title { margin-top: 0; color:var(--spring-ink,#172b45); font-size: 30rpx; font-weight: 500; }
 .task-row text.card-amount { color: var(--spring-link); font-size: 29rpx; font-weight: 500; }
 .task-row text.card-action { color: var(--spring-link); font-weight: 600; }
-.task-row button:not(.af-action):not(.af-choice):not(.af-entry) { background: var(--spring-action); color: #fff; border-color: var(--spring-link); }
+.task-row button:not(.af-action):not(.af-choice):not(.af-entry) { background: var(--staff-control-solid,#333); color: #fff; border-color: var(--spring-link); }
 .task-row button:not(.af-action):not(.af-choice):not(.af-entry)[disabled] { opacity: .5; }
 .ticket-tool { border: 1rpx solid var(--spring-line); }
 
@@ -119,7 +119,7 @@ button:not(.af-action):not(.af-choice):not(.af-entry) { min-height:44px; height:
 .waiting-nav button:not(.af-action):not(.af-choice):not(.af-entry) { flex:1 1 96px; margin:0; padding:10px; background:var(--spring-card,#fff); color:var(--spring-muted,#475569); border:1px solid var(--spring-line); font-size:14px; }
 .waiting-nav button:not(.af-action):not(.af-choice):not(.af-entry).selected { background:var(--spring-soft); border-color:var(--spring-link); color:var(--spring-jade,#1264d6); font-weight:600; }
 .section { border:1px solid var(--spring-line); box-shadow:none; }
-.section button:not(.af-action):not(.af-choice):not(.af-entry) { margin-top:10px; background:var(--spring-soft,#f4f8ff); color:var(--spring-jade,#1264d6); border:1px solid var(--spring-line); font-size:14px; }
+.section button:not(.af-action):not(.af-choice):not(.af-entry) { margin-top:10px; background:var(--spring-soft,#f8f8f8); color:var(--spring-jade,#1264d6); border:1px solid var(--spring-line); font-size:14px; }
 .section button:not(.af-action):not(.af-choice):not(.af-entry).waiting-danger { color:var(--spring-danger); background:var(--spring-card,#fff); border-color:var(--spring-danger); }
 .section button:not(.af-action):not(.af-choice):not(.af-entry).waiting-secondary { color:var(--spring-muted); background:var(--spring-card,#fff); border-color:var(--spring-line); }
 .title,.card-title,.card-amount { overflow-wrap:anywhere; line-height:1.5; }
@@ -162,7 +162,7 @@ button.af-entry::after { border:0; }
 .ticket-recovery { padding:24rpx; background:var(--warning-bg); border-left:4rpx solid var(--warning-color); }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .work-heading { background: var(--approved-selected); padding: 12px; border-radius: 8px; color: #fff; }
+.approved-ui .work-heading { background: var(--spring-soft); padding: 12px; border-radius: 8px; color: var(--spring-ink); }
 .approved-ui .work-heading text { color: inherit; }
 .approved-ui .task-row { background: var(--spring-card); border-radius: 8px; box-shadow: none; }
 .approved-ui .task-row .card-action { color: var(--spring-link); }

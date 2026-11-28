@@ -21,9 +21,9 @@
     </view>
   </view>
   <view class="delivery-launch-state" wx:elif="{{stationOperatingStatus === 3}}"><text>本站{{stationStatusText}}</text><text>请联系站长完成上线准备；已接配送任务仍可处理。</text></view>
-  <view class="delivery-launch-state" wx:elif="{{stationStatusError}}"><text>营业状态暂未读到，已接订单可继续配送。</text></view>
+  <view class="delivery-launch-state is-error" wx:elif="{{stationStatusError}}"><text>营业状态暂未读到，已接订单可继续配送。</text></view>
 
-  <view class="home-read-feedback" wx:if="{{loadError || (!loading && !readReady.unpaid)}}">
+  <view class="home-read-feedback {{loadError ? 'home-read-feedback--error' : 'home-read-feedback--unknown'}}" wx:if="{{loadError || (!loading && !readReady.unpaid)}}">
     <view class="home-read-feedback-copy">
       <text class="home-read-feedback-title">{{loadError || '待收款记录暂未加载'}}</text>
       <text class="home-read-feedback-note" wx:if="{{!readReady.unpaid}}">待收款未加载，不代表结清。</text>

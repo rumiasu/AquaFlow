@@ -178,22 +178,6 @@
 .approved-ui.lv2-role .header { margin: 0 4px 16px; padding: 0; border: 0; }
 .approved-ui.lv2-role .title { margin-bottom: 8px; font-size: 27px; font-weight: 750; }
 .approved-ui.lv2-role .subtitle { display: block; line-height: 1.52; }
-.role-banner {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  margin-bottom: 16px;
-  padding: 8px 13px;
-  min-height: 93px;
-  background: var(--spring-soft);
-  border-radius: 11px;
-}
-.role-banner image, .role-banner .role-banner-fallback { width: 106px; height: 77px; flex: none; }
-.role-banner .role-banner-fallback { display: flex; align-items: center; justify-content: center; border: 0; padding: 0; }
-.role-banner > view { padding-left: 13px; border-left: 1px solid var(--spring-line); min-width: 0; }
-.role-banner-title, .role-banner-caption { display: block; }
-.role-banner-title { color: var(--spring-ink); font-size: 18px; font-weight: 700; }
-.role-banner-caption { margin-top: 4px; color: var(--spring-muted); font-size: 13px; line-height: 1.5; }
 .approved-ui.lv2-role .role-list { gap: 11px; }
 .approved-ui.lv2-role .role-card {
   flex-direction: column;
@@ -292,11 +276,8 @@
 .approved-ui.lv2-role .role-continue { margin: 0; }
 .role-error { display: block; margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--af-danger, #b42318); }
 @media (max-width: 340px) {
-  .role-banner { gap: 9px; }
-  .role-banner image, .role-banner .role-banner-fallback { width: 82px; }
   .role-fact { gap: 7px; padding-inline: 6px; }
 }
 
 
 /* Reference review: reserve blue fills for focus and status, not content panels. */
-.role-banner{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px}

@@ -1,5 +1,4 @@
 <view class="approved-ui container b2-page b2-d05 af2-page lv2-page lv2-bind spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
-  <view class="lv2-bind-scene" wx:if="{{statusReady && !refreshError}}"><image wx:if="{{!sceneImageFailed}}" src="/assets/ui/scene-station-delivery.webp" mode="aspectFit" binderror="onSceneImageError" /><view wx:else><icon name="building" size="40px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view></view>
   <!-- 文案必须区分模式：申请解绑（PENDING_UNBIND）时说成"绑定申请已提交"会让人以为自己点错了 -->
   <view class="empty-title">{{!statusReady ? '水站申请进度' : (mode === 'PENDING_UNBIND' ? '解绑申请已提交' : '绑定申请已提交')}}</view>
   <view class="empty-desc">
@@ -8,7 +7,7 @@
   </view>
   <view class="status-card b2-current-state">
     <view class="status-row">
-      <view class="lv2-wait-symbol"><icon name="building" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view><text class="status-label">当前状态</text>
+      <view class="lv2-wait-symbol"><icon name="opsQueue" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" /></view><text class="status-label">当前状态</text>
       <text class="status-value status-pending">{{refreshLoading ? '正在查询…' : (refreshError ? '暂未读到最新状态' : (statusReady ? '审核中' : '暂未读到最新状态'))}}</text>
     </view>
     <view class="status-row" wx:if="{{applyTime}}">

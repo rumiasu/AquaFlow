@@ -358,7 +358,6 @@
 .modal-footer { display: flex; gap: 20rpx; margin-top: 28rpx; }
 .modal-btn {
   flex: 1; height: auto; border-radius: 12rpx;
-  display: flex; align-items: center; justify-content: center;
   font-size: 14px; min-height:44px; display:flex; align-items:center; justify-content:center; }
 .modal-btn.cancel { background: var(--bg-gray); color: var(--text-secondary); }
 .modal-btn.confirm { background: var(--primary-color); color: #fff; }

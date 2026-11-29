@@ -360,7 +360,7 @@
 .spring-work .task-ticket .pay-line { justify-content:flex-start; gap:6px; padding:0 0 6px; }
 .spring-work .task-ticket .pay-label,.spring-work .task-ticket .pay-amount { font-size:14px; color:var(--spring-muted); font-variant-numeric:tabular-nums; }
 .spring-work .task-ticket .pay-need { color:var(--spring-warn); font-weight:500; }
-.spring-work .task-ticket .customer-note-preview { margin:7px 0 0 27px; padding:5px 8px; background:var(--spring-soft); color:var(--spring-ink); font-size:14px; }
+.spring-work .task-ticket .customer-note-preview { margin:7px 0 0 27px; padding:5px 8px; background:transparent;border-left:2px solid var(--spring-line); color:var(--spring-ink); font-size:14px; }
 .spring-work .task-ticket .card-actions { margin-top:4px; padding-top:8px; border-top:1px solid var(--spring-line); gap:6px; }
 .spring-work .task-ticket .card-actions .af-action--primary { flex:1 1 100px; }
 .spring-work .task-ticket .task-problem-action { border-top:0; min-height:44px; }
@@ -389,7 +389,7 @@
 .delivery-ref.spring-work {padding-inline:12px;background:var(--ref-canvas)}
 .delivery-ref.spring-work .tab-bar {display:flex;gap:4px;padding:4px;margin:0 0 10px;border:1px solid var(--ref-line);border-radius:12px;background:var(--ref-card);box-shadow:var(--ref-shadow)}
 .delivery-ref.spring-work .tab-bar .af-choice__face {align-items:center;justify-content:center;gap:1px;padding:7px 4px;border:0;border-radius:9px;background:transparent;color:var(--ref-muted);box-shadow:none}
-.delivery-ref.spring-work .tab-bar .af-choice--selected .af-choice__face {background:var(--ref-action-soft);color:var(--ref-action);box-shadow:none}
+.delivery-ref.spring-work .tab-bar .af-choice--selected .af-choice__face {background:transparent;color:var(--ref-action);box-shadow:inset 0 -2px var(--ref-action)}
 .delivery-ref.spring-work .tab-bar .stat-label {font-size:13.5px;font-weight:600;color:inherit}
 .delivery-ref.spring-work .tab-bar .stat-unit {font-size:11.5px;color:inherit}
 .delivery-ref.spring-work .ref-unpaid-banner {width:100%;margin:0 0 10px;border:1px solid var(--ref-warn-border);border-radius:8px;background:var(--ref-warn-soft);color:var(--ref-warn)}
@@ -402,7 +402,7 @@
 .delivery-ref.spring-work .task-floor,.delivery-ref.spring-work .task-deadline {display:inline-flex;width:fit-content;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:600}
 .delivery-ref.spring-work .task-floor {margin-top:6px;background:var(--ref-warn-soft);color:var(--ref-warn)}
 .delivery-ref.spring-work .task-timing {gap:6px;margin:6px 0 0}
-.delivery-ref.spring-work .task-deadline {background:var(--ref-action-soft);color:var(--ref-action)}
+.delivery-ref.spring-work .task-deadline {background:transparent;color:var(--ref-muted)}
 .delivery-ref.spring-work .ref-task-manifest {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:9px 11px;margin:9px 0 8px;border-radius:10px;background:var(--ref-subtle)}
 .delivery-ref.spring-work .ref-task-manifest .product-info {flex:1;min-width:110px;margin:0;padding:0;border:0;background:transparent}
 .delivery-ref.spring-work .ref-task-manifest .product-name {font-size:14px;font-weight:600;color:var(--ref-ink)}

@@ -162,7 +162,7 @@ button.af-entry::after { border:0; }
 .ticket-recovery { padding:24rpx; background:var(--warning-bg); border-left:4rpx solid var(--warning-color); }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .work-heading { background: var(--approved-selected); padding: 12px; border-radius: 8px; color: #fff; }
+.approved-ui .work-heading {background:transparent;padding:9px 2px;border-bottom:1px solid var(--spring-line);color:var(--spring-ink)}
 .approved-ui .work-heading text { color: inherit; }
 .approved-ui .task-row { background: var(--spring-card); border-radius: 8px; box-shadow: none; }
 .approved-ui .task-row .card-action { color: var(--spring-link); }

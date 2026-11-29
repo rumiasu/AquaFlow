@@ -46,31 +46,9 @@
 
 
 
-.tab-bar {
-  display: flex;
-  background: #ffffff;
-  margin: 20rpx 24rpx 0;
-  border-radius: 12rpx;
-  overflow-x: auto;
-  white-space: nowrap;
-  padding: 0;
-  box-sizing: border-box;
-  box-shadow: none;
-  border: 1rpx solid var(--border-color);
-}
 
 
 
-.tab-count {
-  min-width: 32rpx;
-  height: 32rpx;
-  line-height: 32rpx;
-  padding: 0 8rpx;
-  font-size: 24rpx;
-  border-radius: 16rpx;
-  background: rgba(0, 0, 0, 0.08);
-  text-align: center;
-}
 
 
 .list {
@@ -597,74 +575,15 @@
   flex: 1;
 }
 
-/* ========== 其他待处理（首页顶部，只列不在本页 tab 里的项） ==========
-   [2026-09-19 收敛] 原先是 15 项分三级带分组标题的大卡，现在只留 8 项、**不分级标题**。
-   `.todo-item-on` 标的是"**这个计数非零**"（wxml 绑的是 `hasCount`），**不是等级** ——
-   卡里 8 项全是 P1/P2，一项 P0 都没有；P0 只体现在「首页」tab 红点上（走 `p0Total`）。
-   ⚠️ 别再加回 `.todo-group` / `.todo-group-title` / `.todo-item-p0` 那几条 ——
-      它们是给"三级分组"用的，那套结构已经去掉（要恢复三级显示时再从 git 历史取）。
-   [2026-09-26 文案] 标题改成「其他待处理」，原副标题（`不在订单页里的`）按 §7 去掉，
-   那条 `.todo-hint` 规则一并删掉（留着就是死样式）。**显隐条件与 8 项口径都没动**。
-*/
-.todo-card {
-  margin: 16rpx 20rpx 4rpx;
-  padding: 22rpx 20rpx 16rpx;
-  background: #ffffff;
-  border-radius: 12rpx;
-  box-shadow: none;
-  border: 1rpx solid var(--border-color);
-}
 
 
-.todo-title {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: var(--text-primary);
-}
 
-.todo-row {
-  display: flex;
-  flex-wrap: wrap;
-}
 
-.todo-item {
-  width: 25%;
-  min-width: 0;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 8rpx 0;
-}
 
-.todo-count {
-  font-size: 40rpx;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
 
-/* 非零 = 有东西要办，转红（0 保持灰：显示但不着色，站长一眼能分出今天有没有事） */
-.todo-item-on .todo-count {
-  color: var(--error-color);
-}
 
-.todo-label {
-  font-size: 30rpx;
-  color: var(--text-regular);
-  margin-top: 6rpx;
-  text-align: center;
-  white-space: normal;
-  overflow-wrap: break-word;
-}
 
 /* 金额只有"逾期应收"那一项有（服务端只给有金额含义的项下发 amount） */
-.todo-amount {
-  font-size: 34rpx;
-  color: var(--error-color);
-  margin-top: 4rpx;
-  white-space: normal;
-  overflow-wrap: break-word;
-}
 
 
 .guide-step { line-height:1.55; font-size:16px; color:var(--spring-ink); }
@@ -681,9 +600,8 @@
 .section-caption { padding: 20rpx 4rpx; color: var(--text-regular); font-size: 26rpx; }
 
 /* 户外阅读与窄屏操作：保持业务字段、动作与风险提示完整。 */
-.card-actions button:not(.af-action):not(.af-choice), .no-auth-btn, .modal-cancel, .todo-card button:not(.af-action):not(.af-choice) { height: auto; min-height: 44px; box-sizing: border-box; padding: 20rpx 24rpx; line-height: 1.45; white-space: normal; word-break: break-all; display: flex; align-items: center; justify-content: center; border-radius: 12rpx; }
+.card-actions button:not(.af-action):not(.af-choice), .no-auth-btn, .modal-cancel { height: auto; min-height: 44px; box-sizing: border-box; padding: 20rpx 24rpx; line-height: 1.45; white-space: normal; word-break: break-all; display: flex; align-items: center; justify-content: center; border-radius: 12rpx; }
 .card-actions button:not(.af-action):not(.af-choice) { flex: 1 1 240rpx; }
-.todo-item { min-height: 112rpx; box-sizing: border-box; }
 /* 2026-10-22：单项仍占四分之一列曾留下大片空白；改成一行，计数和金额口径不动。 */
 .risk-box, .risk-note, .exception-reason, .dispatch-stale-text { font-size: 28rpx; line-height: 1.6; overflow-wrap: anywhere; }
 .info-phone { flex-basis: 100%; margin-left: 116rpx; font-size: 28rpx; }
@@ -705,36 +623,10 @@
 /* Visual v2: scenes are below measured stationNavbar; no synthetic metrics. */
 .v2-workbench { background:var(--af2-page); padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
 .v2-overview-title { display:block; font-size:20px; line-height:28px; font-weight:600; overflow-wrap:anywhere; }
-.v2-management-link { box-sizing:border-box; width:calc(100% - 32px); margin:12px 16px; min-height:44px; padding:5px 12px; border:0; gap:10px; font-size:14px; line-height:22px; color:#253D59; background:#F5F9FC; }
-.manager-shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 16px; }
-.manager-shortcuts .manager-shortcut { display:flex; align-items:center; gap:8px; margin:0; min-height:64px; min-width:0; width:100%; padding:9px 10px; text-align:left; background:#fff; border:1px solid #dce7f1; border-radius:12px; box-sizing:border-box; }
-.manager-shortcuts .manager-shortcut-stock { background:#eaf3ff; border-color:#c8dcf9; }
-.manager-shortcut-title,.manager-shortcut-note { display:block; white-space:normal; }
-.manager-shortcut-title { color:#193b61; font-size:16px; font-weight:500; line-height:1.35; }
 .workbench-label { display:flex; align-items:center; gap:8px; }
 .workbench-pending-dot { width:8px; height:8px; flex:none; border-radius:50%; background:var(--af-danger); }
 .v2-workbench .setup-launch-entry { margin:8px 16px; }
 .v2-workbench .ui-state,.v2-workbench > view > .load-error { margin:8px 16px; }
-.v2-todo { margin:12px 16px; padding:0 12px; background:#FFFFFF; border:1px solid var(--af2-line); border-radius:14px; box-shadow:var(--af2-shadow); }
-.v2-todo-summary { display:flex; align-items:center; gap:8px; min-height:48px; flex-wrap:wrap; }
-.v2-todo .todo-title { flex:none; font-size:14px; line-height:22px; margin:0; }
-.v2-todo-first { flex:1; min-width:0; min-height:44px; margin:0; padding:4px; background:transparent; display:flex; align-items:center; flex-wrap:wrap; gap:4px; font-size:14px; line-height:20px; color:var(--af2-primary); overflow-wrap:anywhere; }
-.v2-todo-first::after { border:0; }
-.v2-todo-first-count { font-weight:600; }
-.v2-todo-toggle { margin-left:auto; }
-.v2-todo-toggle .af-action__face { padding:4px; background:transparent; color:var(--spring-link); }
-.v2-todo-read-state { display:block; padding:4px 0 8px; font-size:14px; line-height:22px; color:var(--af2-ink); overflow-wrap:anywhere; }
-.v2-todo-read-state.is-error { color:var(--error-color); background:var(--error-bg); }
-.v2-todo .todo-row { padding-bottom:12px; gap:8px; }
-.v2-todo .todo-item { flex:1 1 110px; min-height:72px; width:auto; padding:10px; border:1px solid var(--af2-line); border-radius:10px; background:var(--af2-page); }
-.v2-workbench .v2-queues { box-sizing:border-box; display:flex; width:calc(100% - 32px); margin:12px 16px; padding:0; background:transparent; overflow:visible; border-radius:0; }
-.v2-queue-tab { flex:1 1 0; width:25%; padding:0 3px; min-height:68px; }
-.v2-queue-tab .af-choice__face { min-height:68px; position:relative; flex-direction:column; gap:2px; padding:4px 0 9px; border:0; background:transparent; border-radius:12px; }
-.v2-queue-tab .tab-count { display:block; margin:0; min-width:0; padding:0; border-radius:0; background:transparent; color:var(--af2-ink); font-size:24px; line-height:30px; font-weight:600; overflow-wrap:anywhere; }
-.v2-queue-label { font-size:13px; line-height:20px; color:var(--af2-muted); }
-.v2-queue-tab.af-choice--selected .af-choice__face { background:#FFFFFF; color:var(--af2-primary); box-shadow:var(--af2-shadow); }
-.v2-queue-tab.af-choice--selected .tab-count,.v2-queue-tab.af-choice--selected .v2-queue-label { color:var(--af2-primary); }
-.v2-queue-indicator { position:absolute; bottom:2px; width:20px; height:3px; border-radius:2px; background:var(--af2-primary); }
 .v2-workbench .list { margin-top:16px; padding:0 16px; }
 .v2-workbench .queue-head { padding:0; margin-bottom:10px; }
 .v2-workbench .queue-title { font-size:18px; line-height:26px; }
@@ -751,15 +643,9 @@
 .v2-empty-image { width:176px; max-width:100%; height:117px; display:block; }
 @media screen and (max-width:359px) {   .v2-overview-title { font-size:18px; line-height:26px; } }
 
-.v2-workbench .v2-todo { background:var(--staff-quiet-panel, #fff); border-color:var(--af2-surface-current); }
 
 /* Explicit block spacing survives native text layout without relying on flex gap. */
-.v2-workbench .v2-queue-tab .af-choice__face { display:flex; flex-direction:column; align-items:center; justify-content:center; height:auto; min-height:88px; padding:10px 4px 14px; box-sizing:border-box; }
-.v2-workbench .v2-queue-tab .tab-count { position:static; display:block; flex:none; height:auto; max-width:100%; line-height:32px; margin:0 0 8px; white-space:normal; word-break:break-all; }
-.v2-workbench .v2-queue-label { position:static; display:block; flex:none; line-height:22px; white-space:nowrap; }
-.v2-workbench .v2-queue-tab { min-width:0; box-sizing:border-box; }
 
-/* 2026-11-06：原装饰横幅抢占调度清单空间，保留标题和插画但降低视觉权重。 */
 .v2-overview-title { font-size:16px; line-height:24px; }
 @media screen and (max-width:359px) {  .v2-overview-title { font-size:16px; line-height:24px; }  }
 
@@ -771,42 +657,22 @@
 .v2-workbench .card-actions { flex-wrap:wrap; gap:16rpx; }
 .v2-workbench .card-actions .af-action--primary { min-height:52px; min-height:max(52px,var(--control-h-main)); }
 .v2-workbench .no-auth { padding:48rpx 32rpx; background:var(--bg-white); border-radius:var(--radius-lg); }
-.approval-enterprise {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 56px;
-  box-sizing: border-box;
-  margin: 12px 0;
-  padding: 10px 14px;
-  border: 1px solid #c8ddfa;
-  border-radius: 12px;
-  background: var(--af-soft);
-  color: var(--af-ink);
-  text-align: left;
+/* Quiet entry for each real approval; the number is information, not an alert. */
+.delivery-ref.approved-ui button.approval-enterprise {
+  box-sizing:border-box;display:flex;width:100%;min-height:60px;
+  align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:8px 12px;
+  border:1px solid var(--ref-line);border-radius:12px;box-shadow:none;
+  background:var(--ref-card);color:var(--ref-ink);text-align:left;line-height:1.4;
 }
-
-.approval-enterprise::after { border: 0; }
-.approval-enterprise .af-entry__body { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.delivery-ref.approved-ui button.approval-enterprise::after {border:0}
+.approval-enterprise .af-entry__body {min-width:0;flex:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 7px;font-size:14px}
 .approval-enterprise-title { font-weight: 600; }
-.approval-enterprise-count { color: var(--af-danger); }
-.approval-claim-unknown { color: var(--warning-color); }
-.approval-enterprise .af-entry__arrow { color: var(--spring-link); white-space: nowrap; }
-
+.approval-enterprise-count {color:var(--ref-muted);font-size:12px;white-space:nowrap}
+.approval-claim-unknown {color:var(--ref-muted);font-size:12px}
+.delivery-ref.approved-ui .approval-enterprise .af-entry__arrow {flex:none;color:var(--ref-action);white-space:nowrap;font-size:13px;font-weight:600}
 /* The station queue stays alongside its operational entry points. */
 .v2-workbench.spring-ui { background:var(--spring-canvas); color:var(--spring-ink); }
 
-.spring-ui .manager-shortcuts { gap:0; border-top:1px solid var(--spring-line); border-bottom:1px solid var(--spring-line); }
-.spring-ui .manager-shortcuts .manager-shortcut { min-height:52px; padding:8px 10px; border:0; border-radius:0; background:transparent; }
-.spring-ui .manager-shortcuts .manager-shortcut + .manager-shortcut { border-left:1px solid var(--spring-line); }
-.spring-ui .manager-shortcut-title,.spring-ui .queue-title { color:var(--spring-ink); }
-.spring-ui .v2-todo { background:var(--spring-card); border-color:var(--spring-line); border-radius:4px; box-shadow:none; }
-.spring-ui .v2-queue-tab .af-choice__face { min-height:62px; border-radius:0; background:transparent; }
-.spring-ui .v2-queue-tab.af-choice--selected .af-choice__face { background:var(--spring-soft); box-shadow:none; }
-.spring-ui .v2-queue-tab .tab-count,.spring-ui .v2-queue-label { color:var(--spring-muted); }
-.spring-ui .v2-queue-tab.af-choice--selected .tab-count,.spring-ui .v2-queue-tab.af-choice--selected .v2-queue-label { color:var(--spring-jade); }
-.spring-ui .v2-queue-tab .tab-count { font-weight:500; font-variant-numeric:tabular-nums; }
-.spring-ui .v2-queue-indicator { height:2px; background:var(--spring-jade); }
 .spring-ui .list .order-card { background:var(--spring-card); border:1px solid var(--spring-line); border-radius:8px; box-shadow:none; }
 .spring-ui .info-address { align-items:flex-start; gap:8px; }
 .spring-ui .info-address .info-value { min-width:0; flex:1; color:var(--spring-ink); font-size:20px; line-height:1.45; font-weight:500; }
@@ -838,30 +704,26 @@
 .assignment-sheet .af-action--cancel { margin:6px 0 0; background:transparent; color:var(--spring-muted); min-height:44px; }
 .spring-ui .list .info-phone { color:var(--spring-jade); }
 
+/* 紧凑调度入口：同一行可扫读四个队列，库存与工作台是工具入口，不重复展示待分配。 */
+.delivery-ref.approved-ui .manager-shortcuts {display:flex;align-items:center;gap:6px;margin:0 12px 6px;border-bottom:1px solid var(--ref-line)}
+.delivery-ref.approved-ui button.manager-shortcut {display:flex;flex:1;align-items:center;justify-content:center;min-width:0;min-height:44px;gap:7px;margin:0;padding:0 6px;background:transparent;border:0;border-radius:6px;color:var(--ref-ink);font-size:13px;line-height:20px}
+.delivery-ref.approved-ui button.manager-shortcut::after {border:0}
+.delivery-ref.approved-ui .manager-shortcut-title {white-space:nowrap}
+.delivery-ref.approved-ui .v2-queues {display:grid;grid-template-columns:minmax(0,1.25fr) repeat(3,minmax(0,1fr));margin:6px 12px 8px;border-bottom:1px solid var(--ref-line)}
+.delivery-ref.approved-ui .v2-queue-tab {display:flex;justify-content:center;min-width:0;min-height:46px;color:var(--ref-muted)}
+.delivery-ref.approved-ui .v2-queue-face {box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;padding:0 1px;border-bottom:2px solid transparent}
+.delivery-ref.approved-ui .v2-queue-label {white-space:nowrap;font-size:13px;line-height:18px}
+.delivery-ref.approved-ui .v2-queue-tab .tab-count {min-width:0;color:inherit;font-size:11px;font-weight:650;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.delivery-ref.approved-ui .v2-queue-tab.is-current {color:var(--ref-action);font-weight:700}
+.delivery-ref.approved-ui .v2-queue-tab.is-current .v2-queue-face {border-bottom-color:var(--ref-action)}
+
 /* 已选图稿的页面级布局。 */
 .approved-ui .approved-dispatch-heading { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; padding: 4px 12px 0; min-height: 48px; box-sizing: border-box; }
 .approved-ui .approved-dispatch-station { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }
 .approved-ui .approved-dispatch-station .v2-overview-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.approved-ui .approved-dispatch-station .approved-station-state { flex: none; white-space: nowrap; }
-.approved-ui .approved-station-state { background: var(--approved-teal-bg); color: var(--approved-teal); border-radius: 999px; padding: 3px 8px; font-size: 12px; }
-.approved-ui .manager-shortcuts { display: grid; grid-template-columns: minmax(0,1.13fr) minmax(0,1.12fr) minmax(0,1fr); gap: 7px; margin: 7px 12px 4px; }
-.approved-ui .manager-shortcut, .approved-ui .approved-pending-shortcut { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 5px; margin: 0; min-height: 58px; width: 100%; background: var(--spring-card); color: var(--spring-ink); border: 1px solid var(--spring-line); border-radius: 8px; font-size: 12px; line-height: 1.4; }
-.approved-ui .approved-pending-shortcut { background: var(--spring-soft); text-align: left; }
-.approved-ui .manager-shortcuts .manager-shortcut-stock { gap: 4px; padding: 8px 4px; }
-.approved-ui .manager-shortcut-stock > icon { flex: none; }
-.approved-ui .manager-shortcut-stock .af-entry__body { flex: 0 0 auto; }
-.approved-ui .manager-shortcut-stock .manager-shortcut-title { font-size: 15px; white-space: nowrap; overflow-wrap: normal; }
-@media screen and (max-width: 359px) {
-  .approved-ui .manager-shortcut-stock .manager-shortcut-title { font-size: 14px; }
-}
-.approved-ui .approved-pending-number { display: block; font-size: 17px; font-weight: 750; color: var(--spring-link); }
-.approved-ui .approved-pending-number.is-unknown { color:var(--spring-warn,#79501e); }
 .approved-ui .approved-dispatch-guide { display: flex; flex: none; align-items: center; }
 .approved-ui .approved-dispatch-guide .af-action { display: inline-flex; align-items: center; justify-content: center; width: auto; min-height: 44px; margin: 0; padding: 0; white-space: nowrap; }
 .approved-ui .approved-dispatch-guide .af-action__face { padding: 0 6px; font-size: 13px; line-height: 20px; color: var(--spring-link); background: transparent; }
-.approved-ui .v2-queues { background: var(--spring-card); border-radius: 0; border-bottom: 1px solid var(--spring-line); }
-.approved-ui .v2-queue-tab .af-choice__face { background: transparent; border: 0; box-shadow: none; }
-.approved-ui .v2-queue-tab.af-choice--selected .af-choice__face { background: transparent; border-bottom: 3px solid var(--spring-action); }
 .approved-ui #pending-dispatch-queue .order-card { border: 1px solid var(--spring-line); border-radius: 8px; background: var(--spring-card); box-shadow: none; }
 .approved-ui #pending-dispatch-queue .info-address { border-bottom: 1px solid var(--spring-line); padding: 0 0 8px; margin-bottom: 8px; }
 .approved-ui .approved-order-number { flex: none; color: white; background: var(--spring-action); border-radius: 4px; padding: 0 5px; font-size: 12px; }
@@ -871,67 +733,27 @@
 
 /* delivery-ui-compare.html: approved page-specific appearance. */
 .delivery-ref.v2-workbench {background:var(--ref-canvas);color:var(--ref-ink)}
-.delivery-ref.approved-ui .approved-dispatch-heading {min-height:44px;padding:2px 12px 4px}
+.delivery-ref.approved-ui .approved-dispatch-heading {min-height:44px;padding:0 12px;background:transparent}
 .delivery-ref.approved-ui .v2-overview-title {font-size:18px;font-weight:700;color:var(--ref-ink)}
-.delivery-ref.approved-ui .approved-station-state {background:var(--ref-subtle);color:var(--ref-muted);border:1px solid var(--ref-line)}
-.delivery-ref.approved-ui .approved-dispatch-guide .af-action {min-height:44px;padding:0 8px;border:1px solid var(--ref-line);border-radius:8px;background:var(--ref-subtle)}
+.delivery-ref.approved-ui .approved-dispatch-guide .af-action {min-height:44px;padding:0 6px;border:0;border-radius:8px;background:transparent}
 .delivery-ref.approved-ui .approved-dispatch-guide .af-action__face {font-size:12.5px;color:var(--ref-muted)}
-.delivery-ref.approved-ui .manager-shortcuts {gap:8px;margin:8px 12px 10px}
-.delivery-ref.approved-ui .manager-shortcuts .manager-shortcut,.delivery-ref.approved-ui .approved-pending-shortcut {min-height:58px;border:1px solid var(--ref-line);border-radius:12px;background:var(--ref-card);color:var(--ref-ink);box-shadow:var(--ref-shadow);font-size:13px;font-weight:600}
-.delivery-ref.approved-ui .approved-pending-shortcut {border-color:var(--ref-action-border);background:var(--ref-action-soft)}
-.delivery-ref.approved-ui .approved-pending-number {font-size:15.5px;font-weight:700;color:var(--ref-action)}
-.delivery-ref.approved-ui .approved-pending-number.is-unknown {color:var(--ref-warn)}
-.delivery-ref.approved-ui .manager-shortcut .manager-shortcut-title {font-size:13px;font-weight:600}
-.delivery-ref.approved-ui .v2-todo {margin-bottom:10px;padding:10px 12px;border:1px solid var(--ref-line);border-radius:12px;background:var(--ref-card);box-shadow:var(--ref-shadow)}
-.delivery-ref.approved-ui .v2-todo .todo-title {font-size:13px;color:var(--ref-ink)}
-.delivery-ref.approved-ui .v2-todo-first {padding:2px 8px;border-radius:6px;border:0;background:var(--ref-action-soft);color:var(--ref-action);font-size:11.5px}
-.delivery-ref.approved-ui .v2-todo-first .v2-todo-first-count {color:inherit}
-.delivery-ref.approved-ui .v2-todo-toggle .af-action__face {color:var(--ref-muted);background:transparent;font-size:12.5px}
-.delivery-ref.approved-ui .v2-queues {gap:4px;box-sizing:border-box;padding:4px;margin-bottom:12px;border:1px solid var(--ref-line);border-radius:12px;background:var(--ref-card);box-shadow:var(--ref-shadow)}
-.delivery-ref.approved-ui .v2-queues .v2-queue-tab {box-sizing:border-box;width:25%;min-height:48px;padding:0 2px}
-.delivery-ref.approved-ui .v2-queue-tab .af-choice__face {min-height:48px;gap:1px;padding:5px 2px;border:0;border-radius:9px;background:transparent;box-shadow:none}
-.delivery-ref.approved-ui .v2-queue-tab.af-choice--selected .af-choice__face {background:var(--ref-action-soft);border:0;box-shadow:none}
-.delivery-ref.approved-ui .v2-queue-tab .tab-count {font-size:18px;line-height:22px;font-weight:700;color:var(--ref-ink)}
-.delivery-ref.approved-ui .v2-queue-tab .v2-queue-label {font-size:11.5px;color:var(--ref-muted)}
-.delivery-ref.approved-ui .v2-queue-tab.af-choice--selected .tab-count,.delivery-ref.approved-ui .v2-queue-tab.af-choice--selected .v2-queue-label {color:var(--ref-action)}
-.delivery-ref.approved-ui .v2-queue-indicator {display:none}
 .delivery-ref.approved-ui #pending-dispatch-queue .order-card {padding:14px;border:1px solid var(--ref-line);border-radius:14px;background:var(--ref-card);box-shadow:var(--ref-shadow)}
 .delivery-ref.approved-ui #pending-dispatch-queue .info-address {gap:8px;padding-bottom:9px;border-color:var(--ref-line)}
 .delivery-ref.approved-ui #pending-dispatch-queue .info-address .info-value {font-size:16px;font-weight:700;color:var(--ref-ink)}
-.delivery-ref.approved-ui .approved-order-number {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:20px;height:20px;border-radius:6px;padding:0 4px;background:var(--ref-action);color:var(--ref-on-action);font-size:11.5px;font-weight:700}
-.delivery-ref.approved-ui .pending-order-goods .pending-goods-photo {background:var(--ref-subtle)}
+.delivery-ref.approved-ui .approved-order-number {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:20px;height:20px;border-radius:6px;padding:0 4px;background:var(--ref-subtle);color:var(--ref-muted);font-size:11.5px;font-weight:700}
+.delivery-ref.approved-ui .pending-order-goods .pending-goods-photo {background:var(--ref-card)}
 .delivery-ref.approved-ui .pending-order-age {padding:2px 8px;border:1px solid var(--ref-line);border-radius:6px;background:var(--ref-subtle);color:var(--ref-muted);font-size:11.5px}
 .delivery-ref.approved-ui .pending-order-timing .info-label,.delivery-ref.approved-ui .approved-delivery-deadline {color:var(--ref-bad)}
 .delivery-ref.approved-ui #pending-dispatch-queue .card-actions {gap:8px;padding-top:10px;border-color:var(--ref-line)}
 .delivery-ref.approved-ui #pending-dispatch-queue .card-actions .af-action--secondary:not([disabled]) {flex:0 0 86px;min-height:44px;border:1px solid var(--ref-border);border-radius:10px;background:var(--ref-card);color:var(--ref-ink)}
 .delivery-ref.approved-ui #pending-dispatch-queue .card-actions .af-action--primary:not([disabled]) {flex:1;min-height:44px;border-radius:10px;background:var(--ref-action);color:var(--ref-on-action);box-shadow:var(--ref-action-shadow)}
 .delivery-ref.approved-ui .approved-delivery-deadline {padding:2px 8px;border:1px solid transparent;border-radius:6px;background:var(--ref-bad-soft);font-size:11.5px}
-.delivery-ref.approved-ui .v2-todo-first {flex:0 1 auto;width:auto;min-height:44px}
-.delivery-ref.approved-ui .v2-todo-toggle {margin-left:auto}
 
-/* Opt-in water texture: only top workbench panels; no asset replacement. */
-.delivery-ref.approved-ui .approved-dispatch-heading {
-  background-image:
-    radial-gradient(circle at 91% 23%, rgba(40,114,205,.18) 0, rgba(40,114,205,.18) 2px, transparent 3px),
-    radial-gradient(circle at 51% 34%, rgba(40,114,205,.14) 0, rgba(40,114,205,.14) 1.5px, transparent 2.5px),
-    radial-gradient(circle at 96% 55%, rgba(40,114,205,.12) 0, rgba(40,114,205,.12) 1px, transparent 2px),
-    radial-gradient(ellipse at 96% 162%, transparent 41%, rgba(36,114,210,.14) 42%, rgba(36,114,210,.06) 55%, transparent 57%),
-    radial-gradient(ellipse at 96% 193%, transparent 47%, rgba(36,114,210,.09) 48%, rgba(36,114,210,.04) 51%, transparent 52%),
-    radial-gradient(ellipse at 99% 201%, rgba(36,114,210,.12) 0, rgba(36,114,210,.07) 45%, transparent 46%);
-  background-repeat: no-repeat;
-  background-size: 68% 100%;
-  background-position: right bottom;
-}
-.delivery-ref.approved-ui.spring-night .approved-dispatch-heading { background-image:none; }
 
 /* Unfilled secondary navigation aligned with the queue heading. */
 .delivery-ref.approved-ui #pending-dispatch-queue .queue-head {align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:6px;margin-bottom:6px}
-.delivery-ref.approved-ui .queue-head .queue-title {flex:none}
-.delivery-ref.approved-ui button.queue-all-orders {display:inline-flex;align-items:center;justify-content:flex-end;flex:0 0 auto;gap:5px;margin:0 0 0 auto;min-height:44px;padding:0 3px 0 10px;border:0;border-radius:5px;background:transparent;color:var(--ref-muted,var(--spring-muted));font-size:13px;font-weight:500;line-height:20px;white-space:nowrap}
+.delivery-ref.approved-ui .queue-head .queue-title {flex:none;color:var(--ref-ink)}
+.delivery-ref.approved-ui button.queue-all-orders {display:inline-flex;align-items:center;justify-content:flex-end;flex:0 0 auto;gap:5px;margin:0 0 0 auto;min-height:44px;padding:0 10px;border:0;border-radius:12px;background:transparent;color:var(--ref-ink,var(--spring-ink));font-size:13px;font-weight:550;line-height:20px;white-space:nowrap}
 .delivery-ref.approved-ui button.queue-all-orders::after {border:0}
 .delivery-ref.approved-ui button.queue-all-orders-pressed {color:var(--ref-ink,var(--spring-ink));background:var(--ref-subtle)}
 .delivery-ref.approved-ui .queue-all-chevron {font-size:18px;line-height:20px}
-
-/* Match the blue affordance without turning the list into a tinted surface. */
-.delivery-ref.approved-ui .v2-queue-tab.af-choice--selected .af-choice__face {border:1px solid var(--ref-action-border);border-radius:12px}
-.delivery-ref.approved-ui .approved-pending-shortcut {border-radius:14px}

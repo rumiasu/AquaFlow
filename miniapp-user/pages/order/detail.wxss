@@ -144,9 +144,6 @@
   border: none;
   font-weight: 600;
   height: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   line-height: 1; min-height:44px; display:flex; align-items:center; justify-content:center; }
 
 .btn-action::after {
@@ -323,7 +320,7 @@
 .spring-track-page .info-section,.spring-track-page .action-section { background:var(--spring-card); border-color:var(--spring-line); }
 .spring-track-page .spring-reading { min-height:172px; padding-top:22px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
 .spring-reading .section-title { margin:0; padding:0; border:0; font-weight:600; color:var(--spring-ink); }
-.spring-track-page .spring-track-hero { min-height:0; padding:16px; border:0; border-radius:8px; text-align:left; background:var(--spring-soft); color:var(--spring-ink); }
+.spring-track-page .spring-track-hero { min-height:0; padding:16px; border:0; border-radius:8px; text-align:left; background:var(--spring-card); border:1px solid var(--spring-line); color:var(--spring-ink); }
 .spring-track-hero .status-main { margin-bottom:4px; font:500 20px/1.4 var(--customer-body); color:var(--spring-ink); }
 .spring-track-hero .status-sub { color:var(--spring-muted); }
 .spring-track-hero .pay-badge.success { background:var(--spring-card); color:var(--spring-link); }
@@ -368,9 +365,10 @@
 @media (max-width:340px) { .item-row { flex-wrap:wrap; } .item-right { max-width:100%; margin-left:auto; } }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .status-card { background: var(--approved-selected); color: #fff; border-radius: 8px; border-color: var(--approved-selected); box-shadow: none; }
-.approved-ui .status-main, .approved-ui .status-sub, .approved-ui .spring-deadline { color: #fff; }
-.approved-ui .spring-timeline { background: var(--spring-soft); border: 1px solid var(--spring-line); border-radius: 8px; }
+.approved-ui .status-card {background:var(--spring-card);color:var(--spring-ink);border:1px solid var(--spring-line);border-left:3px solid var(--spring-action);border-radius:10px;box-shadow:none}
+.approved-ui .status-main,.approved-ui .spring-deadline {color:var(--spring-ink)}
+.approved-ui .status-sub {color:var(--spring-muted)}
+.approved-ui .spring-timeline { background: transparent; border: 1px solid var(--spring-line); border-radius: 8px; }
 .approved-ui .info-section { border-radius: 8px; border: 1px solid var(--spring-line); box-shadow: none; }
 .approved-ui .approved-detail-progress { display: flex; gap: 8px; align-items: stretch; }
 .approved-ui .approved-detail-progress .status-card { flex: 1.5; min-width: 0; margin: 0; }

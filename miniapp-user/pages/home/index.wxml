@@ -12,42 +12,32 @@
   </view>
 </template>
 <view class="approved-ui page spring-ui spring-shop customer-layout {{appearance === 'dark' ? 'spring-night' : ''}} {{isLogin && state === 'ready' && !loading && catalogState === 'ready' && productsView.length > 0 ? 'has-checkout' : ''}} customer-catalog">
-  <view class="home-water-backdrop" wx:if="{{!homeWaterBackdropFailed && springArtFailed && appearance !== 'dark'}}" aria-hidden="true">
-    <image class="home-water-image" src="/assets/banner/home-water-light.webp" mode="aspectFill" binderror="onHomeWaterBackdropError" />
-    <view class="home-water-fade"></view>
-  </view>
   <view class="home-nav" style="padding-top: {{statusBarHeight}}px;">
     <view class="home-nav-row" style="height: {{navBarHeight}}px; width: {{navContentWidth}}px;">
       <view class="home-flow-mark" aria-hidden="true"><view></view><view></view><view></view></view>
       <text class="home-nav-title">送水到家</text>
     </view>
   </view>
-  <view class="station-mast {{isLogin && (currentStationId || stationStatusText) ? 'station-mast-bound' : ''}}">
-  <view class="station-band" wx:if="{{isLogin && (currentStationId || stationStatusText)}}">
-    <view class="home-station-heading" wx:if="{{currentStationId}}">
-      <text class="home-section-label">服务水站</text>
-      <view class="station-chip" bindtap="onOpenStationList">
-        <text class="station-chip-name">{{currentStationName || '水站名称暂未加载'}}</text>
-        <text class="station-chip-arrow">切换 ›</text>
+  <view class="station-mast" wx:if="{{isLogin && (currentStationId || stationStatusText)}}">
+    <button class="service-destination" wx:if="{{!loading && currentStationId && state === 'ready'}}" bindtap="onAddressTap">
+      <view class="service-pin" aria-hidden="true"><icon name="homeDropoff" size="19px" color="{{appearance === 'dark' ? '#92C6FF' : '#245D9F'}}" /></view>
+      <view class="service-destination-copy">
+        <text class="service-address-label">配送地址</text>
+        <text class="service-address {{address ? '' : 'service-address-empty'}}">{{addressHint}}</text>
       </view>
+      <text class="service-chevron" aria-hidden="true">›</text>
+    </button>
+    <view class="service-context">
+      <button class="service-station" wx:if="{{currentStationId}}" bindtap="onOpenStationList" aria-label="{{'切换服务水站，当前：' + (currentStationName || '水站名称暂未加载')}}">
+        <text class="service-station-name">{{currentStationName || '水站名称暂未加载'}}</text>
+        <text class="service-station-switch">切换<text aria-hidden="true"> ›</text></text>
+      </button>
+      <!-- 状态与说明来自水站，不推断也不阻断订水。 -->
+      <button class="service-status {{stationStatusHint ? 'service-status-warn' : ''}} {{stationStatusNote ? 'service-status-detail' : ''}}" wx:if="{{stationStatusText}}" bindtap="onStationStatusTap">
+        <view class="service-status-heading"><view class="service-status-dot" aria-hidden="true"></view><text>{{stationStatusText}}</text><text aria-hidden="true">›</text></view>
+        <text class="service-status-note" wx:if="{{stationStatusNote}}">{{stationStatusNote}}</text>
+      </button>
     </view>
-  <!--
-    水站营业状态（软状态，v32）：与站名同属「头部」，排在最前 —— 客户第一眼就知道这家站今天什么状态。
-    ⚠️ 只提示、不阻断下单；文案与"要不要变黄"都来自后端（statusText / note / customerHint 非空即提醒），
-    **没有**任何 1..4 映射。
-  -->
-  <view class="station-status-row" wx:if="{{stationStatusText}}">
-    <view class="status-chip {{stationStatusHint ? 'status-chip-warn' : ''}}" bindtap="onStationStatusTap">
-      <text class="status-dot"></text>
-      <text class="status-chip-text">{{stationStatusText}}</text>
-      <text class="status-chip-note" wx:if="{{stationStatusNote}}">· {{stationStatusNote}}</text>
-      <text class="status-chip-arrow">›</text>
-    </view>
-  </view>
-  </view>
-  <view class="hero">
-    <spring-fountain appearance="{{appearance}}" motion="{{springMotion}}" active="{{springVisible}}" bind:artstate="onSpringArtState" />
-  </view>
   </view>
 
   <view class="home-feedback" wx:if="{{loadError}}">
@@ -86,13 +76,6 @@
     </view>
 
     <block wx:if="{{isLogin}}">
-      <!-- ══ 收货地址：紧跟站名的第二项，自己占一张卡、整行可点 ══ -->
-      <view class="card addr" wx:if="{{currentStationId && state === 'ready'}}" bindtap="onAddressTap">
-        <icon name="location" size="22px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
-        <view class="addr-copy"><text class="addr-text {{address ? '' : 'addr-empty'}}">{{addressHint}}</text></view>
-        <text class="row-arrow">›</text>
-      </view>
-
       <!-- ══ 待认领：⚠️ js 全文没有 state:'claimPending' 的赋值点，这个分支目前进不来 ——
            但**不许删**（后端流程接上后它就生效） ══ -->
       <view class="card state-card" wx:if="{{state === 'claimPending'}}">
@@ -132,18 +115,6 @@
         <!-- ══ 再买上次：快捷下单入口（与上方"这单正在发生"区分开），直达确认页；原单商品、数量、地址重新读取报价，不直接付款。
              [2026-09-27 走查 C02 修] 摘要分两句：规模（共 N 种 / M 件）+ 具体是哪几款。
              原文只有一句"等N件"（N 是种数、单位写成"件"），客户点之前说不清会加进什么。 -->
-        <view class="card again" wx:if="{{againOrder}}">
-          <image class="again-img" wx:if="{{againOrder.img}}" src="{{againOrder.img}}" mode="aspectFit" data-id="{{againOrder.id}}" data-url="{{againOrder.img}}" data-kind="again" binderror="onHomeProductImageError" />
-          <view class="again-img again-img-empty" wx:else>
-            <icon name="barrel" size="48rpx" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" />
-          </view>
-          <view class="again-mid">
-            <text class="again-title">照上次订</text>
-            <text class="again-sub">{{againOrder.summary}}</text>
-            <text class="again-preview" wx:if="{{againOrder.preview}}">{{againOrder.preview}}</text>
-          </view>
-          <button class="af-action af-action--secondary" bindtap="onAgainTap" hover-class="home-tap-feedback" hover-stay-time="100">再订一单</button>
-        </view>
 
         <view class="home-feedback" wx:if="{{unavailableCartCount > 0 && (catalogState === 'ready' || catalogState === 'empty')}}">
           <view class="home-feedback-row">
@@ -178,9 +149,6 @@
             <!-- 商城入口（用户 2026-09-12 拍板保留）：文字入口，海报不轮播 -->
             <view class="sec-more" bindtap="onGoShop" hover-class="home-tap-feedback" hover-stay-time="100">更多商品 ›</view>
           </view>
-          <view class="approved-home-selection" wx:if="{{total.count > 0}}">
-            <text>已选 {{total.count}} 件</text><text>预计 <text class="approved-home-total">¥{{total.grandText}}</text></text>
-          </view>
           <view class="prod" wx:for="{{productsView}}" wx:key="id" id="catalog-product-{{item.id}}">
             <image class="prod-img" wx:if="{{item.imageUrl}}" src="{{item.imageUrl}}" mode="aspectFit" data-id="{{item.id}}" data-url="{{item.imageUrl}}" binderror="onHomeProductImageError" />
             <view class="prod-img prod-img-empty" wx:else>
@@ -203,6 +171,19 @@
               <text class="quantity-error" wx:if="{{item.qtyError}}">{{item.qtyError}}</text>
             </view>
           </view>
+        </view>
+
+        <view class="card again" wx:if="{{againOrder}}">
+          <image class="again-img" wx:if="{{againOrder.img}}" src="{{againOrder.img}}" mode="aspectFit" data-id="{{againOrder.id}}" data-url="{{againOrder.img}}" data-kind="again" binderror="onHomeProductImageError" />
+          <view class="again-img again-img-empty" wx:else>
+            <icon name="barrel" size="48rpx" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" />
+          </view>
+          <view class="again-mid">
+            <text class="again-title">照上次订</text>
+            <text class="again-sub">{{againOrder.summary}}</text>
+            <text class="again-preview" wx:if="{{againOrder.preview}}">{{againOrder.preview}}</text>
+          </view>
+          <button class="af-action af-action--secondary" bindtap="onAgainTap" hover-class="home-tap-feedback" hover-stay-time="100">再订一单</button>
         </view>
 
         <!-- ══ 水桶与押金入口：首页只留入口 + 必要欠桶提醒；权益/占用/押金的真实口径在桶账页 ══ -->

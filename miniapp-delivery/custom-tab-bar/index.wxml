@@ -9,7 +9,7 @@
         wx:for="{{tabs}}" wx:key="pagePath"
         data-path="{{item.pagePath}}" bindtap="onTap">
     <view class="tabbar-icon-wrap">
-      <image class="tabbar-icon" src="{{item.pagePath === selectedPath ? (springDark ? item.nightSelectedIconPath : item.selectedIconPath) : (springDark ? item.nightIconPath : item.iconPath)}}" mode="aspectFit" />
+      <icon class="tabbar-icon" name="{{item.pagePath === '/pages/coordination/index' ? 'opsQueue' : (item.pagePath === '/pages/home/index' ? 'opsDeliver' : 'user')}}" size="22px" color="{{item.pagePath === selectedPath ? (springDark ? '#9BC8FF' : '#1264D6') : (springDark ? '#B9CCE5' : '#50657B')}}" aria-hidden="true" />
       <!-- 站长的 P0 待办红点：自绘模式下 wx.showTabBarRedDot 无效，只能自己画（见 index.js 顶部说明） -->
       <text class="tabbar-dot" wx:if="{{showDot && item.pagePath === '/pages/coordination/index'}}"></text>
     </view>

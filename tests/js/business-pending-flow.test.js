@@ -140,7 +140,7 @@ async function main() {
     assert.deepStrictEqual(page.data.todo.items.map(({ key }) => key), ['staffBinding'])
   })
 
-  await test('退桶和认领进首页待办和工作台，认领进客户审批，复核为零后提醒消失', async () => {
+  await test('调度不显示重复待办，退桶在工作台、认领也在客户审批，复核为零后提醒消失', async () => {
     const state = { res: response(completeSummary({ barrelReturn: 2, assetClaim: 3 }, 1)) }
     const page = home(state)
     page.setData({ isManager: true, canOpenWorkbench: true, activeTab: 'approval', approvalTab: 'customer',
@@ -150,11 +150,7 @@ async function main() {
     const nodes = () => renderElements(homeView, page.data, { includeText: true })
     await page.loadTodo()
     assert.deepStrictEqual(page.data.todo.items.map(({ key, count }) => [key, count]), [['barrelReturn', 2], ['assetClaim', 3]])
-    page.setData({ v2TodoExpanded: false })
-    const firstTodo = nodes().find(n => n.className === 'v2-todo-first')
-    assert.equal(firstTodo.attrs.bindtap, 'onTodoTap')
-    assert.equal(firstTodo.attrs['data-key'], '{{todo.items[0].key}}')
-    page.setData({ v2TodoExpanded: true })
+    assert(!nodes().some(n => n.className.startsWith('v2-todo') || n.text === '本站待办'))
     assert(nodes().some(n => n.className === 'workbench-pending-dot'))
     assert(nodes().some(n => n.text === '3 条待核对'))
     assert.equal(nodes().filter(n => n.className === 'tab-count' && n.text === '3').length, 2)
@@ -258,7 +254,7 @@ async function main() {
     const menu = loadPage('miniapp-delivery/pages/station-mgmt/index.js', { wx, app, stubs: { 'utils/request': { get: async () => response({ ...state.res.data, businessWaitingTotal: 0 }) } } })
     await menu.loadBadgeCounts(); assert.strictEqual(menu.data.refundDisputeBadgeCount, null); assert(menu.data.badgeError)
     const tree = parseWxml(fs.readFileSync(path.join(__dirname, '../../miniapp-delivery/pages/station-mgmt/index.wxml'), 'utf8'))
-    assert(renderElements(tree, menu.data, { includeText: true }).some(n => n.className?.split(/\s+/).includes('entry-unknown') && n.className.split(/\s+/).includes('is-unknown') && n.text === '未核对'))
+    assert(renderElements(tree, menu.data, { includeText: true }).some(n => n.className === 'entry-unknown' && /未核对/.test(n.text)))
     state.fail = true; await page.loadTodo(); assert.strictEqual(page.data.todo, old)
     state.fail = false; state.res = response(completeSummary()); await page.onRetryTodo(); await menu.loadBadgeCounts()
     assert.equal(menu.data.refundDisputeBadgeCount, 0); assert.equal(menu.data.badgeError, '')

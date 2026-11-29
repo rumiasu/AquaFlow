@@ -35,7 +35,7 @@ const { deadlineParts } = require('../order/visual')
 
 Page({
   data: {
-    appearance: 'light', appearancePreference: 'system', springMotion: 'light', springVisible: false, springArtFailed: false,
+    appearance: 'light', appearancePreference: 'system', springMotion: 'light', springVisible: false,
     stationDiscoveryScope: null,
     stationDiscoveryReady: false,
     sceneImageUrl: uiScene.LOCAL,
@@ -65,7 +65,6 @@ Page({
     address: null,
     addressHint: '点击设置配送地址',
     heroImage: '',
-    homeWaterBackdropFailed: false,
     posterArtFailed: false,
     posterProductImageFailed: false,
     products: [],       // 原始商品列表（后端下发单价/押金）
@@ -1062,13 +1061,6 @@ Page({
   },
 
   // 顶部水光只作装饰；失败回到原底色，不影响选水和结算。
-  onSpringArtState(e) { this.setData({ springArtFailed: e.detail.failed }) },
-
-  onHomeWaterBackdropError() {
-    if (this._homeDestroyed) return
-    this.setData({ homeWaterBackdropFailed: true })
-  },
-
   // 海报仅为装饰资源；失败保留原生标题和列表中的真实商品信息，不阻断订水。
   onPosterArtError(e) { uiScene.imageError(this, e, 'posterArtFailed') },
 

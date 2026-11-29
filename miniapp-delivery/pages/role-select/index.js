@@ -10,7 +10,7 @@ const appearance = require('../../utils/spring-appearance')
 
 Page({
   onHide() { appearance.hide(this) },
-  data: { selecting: false, chosenRole: '', roleError: '', bannerImageFailed: false },
+  data: { selecting: false, chosenRole: '', roleError: '' },
   onUnload() { appearance.hide(this); this._unloaded = true },
 
   /**
@@ -25,8 +25,6 @@ Page({
       app.routeByRole(false)
     }
   },
-
-  onBannerImageError() { this.setData({ bannerImageFailed: true }) },
 
   onChooseRole(event) {
     if (this.data.selecting || this._unloaded) return

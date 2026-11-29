@@ -119,7 +119,7 @@
                 <view class="directory-card-info">
                   <text class="directory-card-name">{{item.displayName}}</text>
                   <view class="directory-card-meta">
-                    <text class="directory-card-spec" wx:if="{{item.spec}}">{{item.spec}}<text wx:if="{{item.recommendedPrice && !item.selected}}" class="directory-recommended-price"> · 建议 ¥{{item.recommendedPrice}}</text></text>
+                    <text class="directory-card-spec" wx:if="{{item.spec}}">{{item.spec}}<text wx:if="{{item.recommendedPrice && !item.selected}}" class="directory-recommended-price"><text class="directory-price-separator"> · </text>建议 ¥{{item.recommendedPrice}}</text></text>
                     <view class="directory-card-actions">
                       <button wx:if="{{item.referenceOnly}}" class="directory-card-action" data-key="{{item.key}}" catchtap="onViewDirectoryPhoto"><text class="directory-action-face">资料</text></button>
                       <button wx:else class="directory-card-action {{item.selected ? 'directory-action-added' : ''}}" aria-label="{{item.selected ? '已加入本站，查看商品' : '选用商品'}}" data-key="{{item.key}}" catchtap="onUseDirectoryItem" disabled="{{saving || uploading}}">

@@ -24,60 +24,7 @@
   flex: none;
 }
 
-/* ══ 头部卡：站名 + 营业状态 + 问候 + 小图（原 220×292rpx 装饰大图已降为 120×160rpx，不抢首屏） ══ */
-.hero {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20rpx;
-  padding: 16rpx 24rpx;
-}
-/* 品牌桶标（纯 CSS 几何桶：提手弧 + 桶身两道棱线，单色深靛）——蓝色合法出现处 ① */
-.station-chip {
-  display: flex;
-  align-items: center;
-  gap: 6rpx;
-  min-width: 0;
-  border: 1rpx solid var(--border-color);
-  border-radius: var(--radius-sm);
-  padding: 6rpx 16rpx;
-}
-.station-chip-name {
-  font-size: var(--font-md);
-  font-weight: 600;
-  color: var(--text-primary);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.station-chip-arrow {
-  font-size: var(--font-sm);
-  color: var(--text-regular);
-  flex: none;
-}
-/* 问候语：保留（js 按小时生成）但降为一行辅助文字，不占首屏主位 */
 
-/* ══ 收货地址：紧跟站名的第二项，整卡可点 ══ */
-.addr {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  padding: 16rpx 24rpx;
-}
-.addr-text {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--font-md);
-  font-weight: 600;
-  color: var(--text-primary);
-  line-height: 1.5;
-  white-space: normal;
-  word-break: break-all;
-}
-.addr-empty {
-  font-weight: 400;
-  color: var(--text-secondary);
-}
 
 /* ══ 游客 / 状态卡 ══ */
 .guest-card, .state-card {
@@ -490,78 +437,18 @@
   color: var(--text-secondary);
 }
 
-/* ========== 水站营业状态（软状态）：与站名同属头部，页面最顶部、左对齐 ==========
-   只提示不阻断；配色由 customerHint 决定（warn = 后端说需要提醒），前端不做 1..4 映射 */
-.station-status-row {
-  display: flex;
-  justify-content: flex-start;
-  padding: 12rpx 24rpx 0;
-}
 
-.status-chip {
-  display: flex;
-  align-items: center;
-  max-width: 100%;
-  padding: 10rpx 20rpx;
-  background: rgba(0, 0, 0, 0.04);
-  border-radius: 999rpx;
-}
 
-.status-chip-warn {
-  background: var(--warning-bg);
-}
 
-.status-dot {
-  width: 12rpx;
-  height: 12rpx;
-  border-radius: 50%;
-  background: var(--success-color);
-  margin-right: 12rpx;
-  flex-shrink: 0;
-}
 
-.status-chip-warn .status-dot {
-  background: var(--warning-color);
-}
 
-.status-chip-text {
-  font-size: 24rpx;
-  color: var(--text-primary);
-  flex-shrink: 0;
-}
 
-.status-chip-warn .status-chip-text {
-  color: var(--warning-color);
-}
 
-.status-chip-note {
-  font-size: 24rpx;
-  color: var(--text-regular);
-  margin-left: 8rpx;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
-.status-chip-warn .status-chip-note {
-  color: var(--warning-color);
-}
 
-.status-chip-arrow {
-  font-size: 24rpx;
-  color: var(--text-placeholder);
-  margin-left: 8rpx;
-}
 
-.hero { margin-top: 12rpx; padding: 0; min-height: 88rpx; }
-.station-chip { min-height: 88rpx; padding: 0; border: 0; flex: 1; box-sizing: border-box; }
-.station-chip-name, .hero-brand { font-size: 36rpx; font-weight: 700; white-space: normal; word-break: break-all; }
-.station-chip-arrow { margin-left: auto; padding-left: 16rpx; font-size: 24rpx; }
+.hero-brand { font-size: 36rpx; font-weight: 700; white-space: normal; word-break: break-all; }
 .card { box-shadow: none; margin-bottom: 0; padding: 20rpx; border-color: var(--border-light); }
-.addr { margin-top: 8rpx; min-height: 88rpx; }
-.station-status-row { padding: 8rpx 0 0; }
-.status-chip { border-radius: var(--radius-sm); min-height: 64rpx; box-sizing: border-box; flex-wrap: wrap; }
-.status-chip-note { overflow: visible; white-space: normal; word-break: break-all; }
 .ship { border-left: 6rpx solid var(--primary-color); }
 .ship-title { font-size: 36rpx; font-weight: 700; }
 .ship-more { min-height: 88rpx; display: flex; align-items: center; max-width: 170rpx; }
@@ -593,30 +480,6 @@
 .poster-fee { margin-top: 0; padding: 0 24rpx 20rpx; font-size: 24rpx; line-height: 1.5; }
 
 /* 顶部装饰层不参与布局；失败时回到原浅灰底。 */
-.home-water-backdrop {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 500rpx;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-.home-water-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  opacity: 0.55;
-}
-.home-water-fade {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  background: linear-gradient(180deg, rgba(245, 246, 247, 0) 0%, rgba(245, 246, 247, 0.38) 55%, #F5F6F7 100%);
-}
 
 
 /* 首页恢复态：胶囊区只放短标题，状态与恢复动作在完整导航区之后。 */
@@ -624,9 +487,6 @@
 .home-nav { box-sizing: content-box; }
 .home-nav-row { display: flex; align-items: center; max-width: 100%; }
 .home-nav-title { font-size: 34rpx; line-height: 1.3; font-weight: 600; color: var(--text-primary); }
-.hero { padding: 16rpx 0; min-height: 52rpx; }
-.station-chip { max-width: 100%; min-height: 80rpx; box-sizing: border-box; }
-.station-chip-name { min-width: 0; }
 .home-feedback { margin-top: 12rpx; padding: 16rpx 20rpx; border: 1rpx solid var(--spring-line,#D6E3F0); border-radius: 20rpx; background: rgba(255,255,255,.88); }
 .home-feedback-row { display: flex; align-items: center; gap: 12rpx; }
 .home-feedback-copy { flex: 1; min-width: 0; }
@@ -658,9 +518,7 @@
 
 /* 手机反馈：服务标题、站名与切换入口分层，不增加宣传卡。 */
 .home-nav-title { padding-left:18rpx; border-left:6rpx solid var(--primary-color); }
-.home-station-heading,.hero-intro { min-width:0; width:100%; }
-.home-section-label { display:block; margin-bottom:8rpx; font-size:24rpx; line-height:1.5; color:var(--text-regular); }
-.home-station-heading .station-chip { box-sizing:border-box; width:100%; }
+.hero-intro { min-width:0; width:100%; }
 
 /* 选水置于海报之前；数量允许输入，关键点击区采用CSS px。 */
 .stepper { flex-wrap:nowrap; }
@@ -668,7 +526,7 @@
 .prod-name { font-size:16px; line-height:1.5; }
 .quantity-error { display:block; font-size:14px; color:var(--error-color); line-height:1.6; }
 .switch-remember label { display:flex; align-items:center; min-height:44px; padding:12px; font-size:14px; line-height:1.6; color:var(--text-regular); }
-.station-picker-close,.station-picker-item,.sec-more,.station-chip { min-height:44px; }
+.station-picker-close,.station-picker-item,.sec-more { min-height:44px; }
 
 .home-quantity { width:180px; max-width:100%; min-width:0; }
 
@@ -680,14 +538,6 @@
 .page { background:var(--spring-canvas,#F3F6FA); padding-left:16px; padding-right:16px; box-sizing:border-box; }
 .page.has-checkout { padding-bottom:calc(220px + env(safe-area-inset-bottom)); }
 .home-nav-title { padding-left:0; border-left:0; font-size:20px; color:var(--spring-ink,#223247); }
-.home-water-image { opacity:.38; }
-.hero { padding:8px 0 12px; }
-.station-chip { gap:8px; }
-.station-chip-name { font-size:16px; line-height:1.4; }
-.station-chip-arrow { font-size:14px; }
-.addr { min-height:60px; padding:12px 14px; border:1px solid var(--spring-line,#DDE5EF); border-radius:14px; gap:12px; }
-.addr-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:3px; }
-.addr-text { font-size:15px; line-height:1.5; overflow-wrap:anywhere; }
 .ship,.again { border-radius:14px; border-color:var(--spring-line,#DDE5EF); margin-top:12px; padding:12px 14px; }
 .ship-title,.again-title { font-size:16px; line-height:1.4; }
 .again-mid { min-width:0; }
@@ -733,30 +583,26 @@
 
 /* K3.1: 选水主线与服务状态，减少重复强调。 */
 .again { border-color:var(--border-light); }
-.status-chip { min-height:44px; }
-.station-chip-name,.status-chip-note,.addr-text { overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
 .home-feedback-row { flex-wrap:wrap; }
 .home-feedback-copy { flex:1 1 180px; min-width:0; }
 .prod-price,.sum-total { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 @media (max-width:340px) { .checkout { flex-wrap:wrap; } .checkout .sum { flex:1 0 100%; } .checkout .cta { margin-left:auto; } .page.has-checkout { padding-bottom:calc(210px + env(safe-area-inset-bottom)); } }
 
-.spring-shop { background:var(--spring-canvas); color:var(--spring-ink); }
-.spring-shop .home-nav { position:sticky; top:0; z-index:6; background:var(--spring-canvas); }
+.spring-shop { background:var(--spring-card); color:var(--spring-ink); }
+.spring-shop .home-nav { position:sticky; top:0; z-index:6; background:var(--spring-card); }
 .spring-shop .home-nav-title,.spring-shop .sec-title,.spring-shop .prod-name,.spring-shop .prod-price { color:var(--spring-ink); }
 .spring-shop .sec-more { color:var(--spring-link); }
-.spring-shop .prod,.spring-shop .prod + .prod,.spring-shop .addr,.spring-shop .again { background:var(--spring-card); border-color:var(--spring-line); }
+.spring-shop .prod,.spring-shop .prod + .prod,.spring-shop .again { background:var(--spring-card); border-color:var(--spring-line); }
 .spring-shop .prod,.spring-shop .prod + .prod { display:grid; grid-template-columns:64px minmax(0,1fr); gap:5px 10px; }
 .spring-shop .prod-img { grid-column:1; grid-row:span 2; width:64px; height:92px; }
 .spring-shop .prod-info,.spring-shop .prod-purchase-row { grid-column:2; min-width:0; }
 .spring-shop .prod-purchase-row { width:100%; margin-left:0; gap:4px; }
 .spring-shop .checkout { background:var(--spring-card); border-color:var(--spring-line); }
 .spring-night .prod-spec,.spring-night .prod-deposit,.spring-night .prod-price-unit,.spring-night .poster-fee,.spring-night .home-feedback-sub,.spring-night .home-feedback-detail,.spring-night .station-welcome-desc,.spring-night .catalog-state-desc,.spring-night .home-loading-sub { color:var(--spring-muted); }
-.spring-night .home-feedback,.spring-night .station-welcome,.spring-night .station-picker,.spring-night .station-picker-item,.spring-night .station-chip { background:var(--spring-card); border-color:var(--spring-line); }
+.spring-night .home-feedback,.spring-night .station-welcome,.spring-night .station-picker,.spring-night .station-picker-item { background:var(--spring-card); border-color:var(--spring-line); }
 .spring-night .home-feedback-title,.spring-night .station-welcome-title,.spring-night .catalog-state-title,.spring-night .home-loading-title { color:var(--spring-ink); }
-.spring-night .pending-returns,.spring-night .pending-return-row,.spring-night .status-chip-warn { background:var(--spring-warn-bg); color:var(--spring-warn); }
-.spring-night .status-chip-warn .status-chip-text,.spring-night .status-chip-warn .status-chip-note,.spring-night .sum-recovery { color:var(--spring-warn); }
-.spring-night .status-chip:not(.status-chip-warn) { background:var(--spring-soft); color:var(--spring-jade); }
-.spring-night .status-chip:not(.status-chip-warn) .status-chip-text { color:var(--spring-jade); }
+.spring-night .pending-returns,.spring-night .pending-return-row { background:var(--spring-warn-bg); color:var(--spring-warn); }
+.spring-night .sum-recovery { color:var(--spring-warn); }
 .spring-night .station-picker-item.active { background:var(--spring-soft); }
 .spring-night .station-picker-retry,.spring-night .station-picker-item-check { color:var(--spring-link); }
 .spring-night .home-feedback-details { border-color:var(--spring-line); }
@@ -767,57 +613,82 @@
 @keyframes spring-catalog-entrance { from { transform:translateY(5px); opacity:.78; } to { transform:translateY(0); opacity:1; } }
 @media (prefers-reduced-motion:reduce) { .spring-catalog-rich .prod { animation:none; } }
 
-/* The station and local street share one compact header. Long station names wrap on the left. */
-.customer-catalog .station-mast { padding:8px 0 14px; border-bottom:1px solid var(--spring-line); }
-.customer-catalog .station-mast-bound { display:grid; grid-template-columns:minmax(0,1fr) minmax(92px,38%); align-items:center; gap:12px; }
-.station-mast .hero { width:100%; min-width:0; }
-.station-mast .station-band { display:block; margin:0; padding:0; border:0; min-width:0; }
-.station-mast .home-station-heading { display:block; }
-.station-mast .station-chip { gap:4px; display:flex; align-items:center; min-height:44px; }
-.station-mast .station-chip-name { font:500 17px/1.45 var(--customer-body); }
-.station-mast .station-chip-arrow { margin-left:0; padding-left:2px; font-size:12px; }
-.station-mast .status-chip { margin:0; max-width:100%; }
-.customer-catalog .addr { margin-top:8px; border:0; border-radius:0; border-bottom:1px solid var(--spring-line); background:transparent; }
-.customer-catalog .ship { padding:13px 14px; background:var(--spring-soft); border:0; border-radius:8px; }
-.customer-catalog .ship-title { font-family:var(--customer-digits); font-weight:500; font-size:21px; line-height:1.35; }
+/* 首页服务信息：两条可操作的内容，不做水站海报和色块。 */
+.customer-catalog .home-nav-title {font-family:var(--customer-body);font-size:20px;font-weight:700;letter-spacing:.4px}
+.station-mast {margin:2px 0 10px;border-bottom:1px solid var(--spring-line)}
+.station-mast button {position:relative;height:auto;margin:0;padding:0;border:0;background:transparent;text-align:left;color:inherit;box-shadow:none}
+.station-mast button::after {border:0}
+.station-mast button:active {opacity:.72}
+.station-mast .service-destination {display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:58px;padding:5px 2px 1px}
+.service-pin {display:flex;align-items:center;justify-content:center;width:22px;height:24px;flex:none}
+.service-destination-copy {display:block;flex:1;min-width:0}
+.service-address-label {display:block;color:var(--spring-muted);font-size:11.5px;line-height:16px;font-weight:500}
+.service-address {display:block;color:var(--spring-ink);font-size:18px;line-height:1.42;font-weight:700;overflow-wrap:anywhere;word-break:break-word}
+.service-address-empty {font-weight:600;color:var(--spring-link)}
+.service-chevron {flex:none;margin-right:3px;color:var(--spring-muted);font-size:21px;line-height:1}
+.service-context {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 10px;padding-left:34px}
+.station-mast .service-station {display:flex;align-items:center;justify-content:flex-start;gap:7px;min-width:0;min-height:44px;flex:1 1 138px}
+.service-station-name {min-width:0;color:var(--spring-muted);font-size:13px;line-height:18px;overflow-wrap:anywhere;word-break:break-word}
+.service-station-switch {flex:none;color:var(--spring-link);font-size:12px;font-weight:550;white-space:nowrap}
+.station-mast .service-status {display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:3px;min-width:0;min-height:44px;max-width:100%;color:var(--spring-jade);font-size:12px;line-height:16px}
+.service-status-heading {display:flex;align-items:center;justify-content:flex-end;gap:5px}
+.service-status-dot {width:5px;height:5px;flex:none;border-radius:50%;background:currentColor}
+.station-mast .service-status-warn {color:var(--spring-warn)}
+.station-mast .service-status-detail {flex:1 0 100%;align-items:flex-start;padding:2px 0 9px}
+.service-status-detail .service-status-heading {align-self:flex-start}
+.service-status-note {text-align:left;overflow-wrap:anywhere;word-break:break-word}
+
+.customer-catalog .ship {padding:9px 11px;gap:10px;background:var(--spring-card);border:1px solid var(--spring-line);border-radius:10px}
+.customer-catalog .ship-title {font-weight:650;font-size:16px;line-height:1.4}
 .customer-catalog .ship-title .ship-day { font:400 14px/1.4 var(--customer-body); }
 .ship-address { display:block; margin-top:3px; font-size:15px; color:var(--spring-ink); overflow-wrap:anywhere; }
 .customer-catalog .ship-sub { margin-top:4px; font-size:13px; }
-.customer-catalog .shop-sec { padding:12px 0; }
+.customer-catalog .shop-sec {margin-top:13px;padding:4px 0 9px}
+.customer-catalog .sec-title {font-size:21px;font-weight:700;letter-spacing:.2px}
+.customer-catalog .sec-more {color:var(--spring-muted)}
 .customer-catalog .prod,.customer-catalog .prod + .prod { background:transparent; padding:14px 0; }
-.customer-catalog .prod-img { background:transparent; padding:0; border:0; }
-.customer-catalog .prod-name { font:500 16px/1.45 var(--customer-body); }
+.customer-catalog .prod-img {background:var(--spring-card);padding:0;border:0;border-radius:8px;align-self:center}
+.customer-catalog .prod-name {font:600 16px/1.45 var(--customer-body)}
 .customer-catalog .prod-price { font:500 22px/1.3 var(--customer-digits); }
 .customer-catalog .prod-price-unit { padding-left:2px; font-size:13px; }
-.customer-catalog .home-quantity { width:140px; min-width:140px; }
-.featured-retail-poster { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; padding:18px; border-top:3px solid var(--spring-action); border-radius:4px; background:var(--spring-soft); }
+.customer-catalog .home-quantity {width:146px;min-width:146px;--stepper-button-bg:transparent}
+.featured-retail-poster { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; padding:18px; border:1px solid var(--spring-line); border-radius:12px; background:var(--spring-card); }
 .featured-retail-copy { flex:1; min-width:0; }
 .featured-retail-kicker,.featured-retail-spec { display:block; color:var(--spring-muted); font-size:12px; }
 .featured-retail-name { display:block; margin:6px 0 2px; color:var(--spring-ink); font-family:"Songti SC","SimSun",serif; font-size:20px; font-weight:600; overflow-wrap:anywhere; }
 .featured-retail-price { margin-top:8px; color:var(--spring-link); font-size:24px; font-weight:600; }
 .featured-retail-unit { font-size:13px; font-weight:400; }
 .featured-retail-photo { flex:none; width:86px; height:100px; border-radius:4px; background:#fff; }
-@media(max-width:340px) { .customer-catalog .station-mast-bound { gap:8px; } .customer-catalog .prod-purchase-row { flex-wrap:wrap; } }
+@media(max-width:340px) { .customer-catalog .prod-purchase-row { flex-wrap:wrap; } }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .home-water-backdrop { display: none; }
-.approved-ui .page-content, .approved-ui .hero { background: transparent; padding-top: 4px; }
-.approved-ui .station-band, .approved-ui .addr { background: var(--spring-card); border: 1px solid var(--spring-line); border-radius: 9px; box-shadow: none; }
+.approved-ui .page-content { background: transparent; padding-top: 4px; }
 .approved-ui .product-item { min-height: 110px; background: var(--spring-card); border-radius: 8px; }
 .approved-ui .product-price, .approved-ui .checkout-total, .approved-ui .total-price { color: var(--spring-link); font-weight: 700; }
 .approved-ui .home-nav { background: var(--spring-card); color: var(--spring-ink); }
-.approved-ui .station-mast { display: block; min-height: 0; padding: 10px 12px 0; }
-.approved-ui .station-mast .hero { display: none; }
-.approved-ui .station-band { position: static; margin: 0; width: auto; max-width: none; padding: 11px; }
-.approved-ui .approved-home-selection { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 10px; margin: 0 0 8px; background: var(--spring-soft); border-radius: 7px; font-size: 13px; }
-.approved-ui .approved-home-total, .approved-ui .prod-price, .approved-ui .sum-total { color: var(--spring-link); font-weight: 700; }
-.approved-ui .prod { background: var(--spring-card); border-radius: 8px; margin: 6px 0; }
+.approved-ui .prod-price,.approved-ui .sum-total {color:var(--spring-ink);font-weight:700}
+.approved-ui .prod {background:transparent;border:0;border-bottom:1px solid var(--spring-line);border-radius:0;margin:0;padding:10px 2px 12px;box-shadow:none}
 
 .approved-ui .home-tap-feedback { background:var(--spring-soft); }
 .approved-ui .card.ship.home-tap-feedback, .approved-ui .af-action.home-tap-feedback { opacity:.82; }
 
 
-/* Reference review: reserve blue fills for focus and status, not content panels. */
-.customer-catalog .ship{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px}
-.approved-ui .approved-home-selection{background-color:transparent;background-image:none;border-bottom:1px solid var(--spring-line);border-radius:0}
-.featured-retail-poster{background-color:var(--spring-card,#fff);box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px}
+
+
+/* 首页是顾客选购表面，连贯使用白色，深色走同一语义背景。 */
+.approved-ui.customer-catalog {background:var(--spring-card)}
+.approved-ui.customer-catalog .sec-head {padding:0 2px 1px;min-height:44px;border-bottom:1px solid var(--spring-line)}
+.approved-ui.customer-catalog .sec-more {color:var(--spring-link)}
+.approved-ui.customer-catalog .prod {grid-template-columns:74px minmax(0,1fr);column-gap:12px;padding:12px 2px}
+.approved-ui.customer-catalog .prod-img {width:74px;height:92px}
+@media(max-width:360px) {
+  .approved-ui.customer-catalog .prod {grid-template-columns:56px minmax(0,1fr);column-gap:8px}
+  .approved-ui.customer-catalog .prod-img {width:56px;height:78px}
+  .customer-catalog .home-quantity {width:132px;min-width:132px}
+  .customer-catalog .prod-price {font-size:20px}
+  .customer-catalog .checkout .sum {flex:1 1 143px}
+  .customer-catalog .checkout .cta {min-width:100px}
+}
+
+/* Original JPEG and transparent cut-out photos share one mat in dark mode. */
+.approved-ui.customer-catalog.spring-night image.prod-img {background:#fff;border-radius:9px}

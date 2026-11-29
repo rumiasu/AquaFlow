@@ -21,7 +21,6 @@ const appearance = require('../../utils/spring-appearance')
 
 Page({
   data: {
-    v2SceneFailed: false,
     expandedGroups: {aftercare:false,assets:false,settings:false,reports:false},
     // 关键入口的待办数量，null 表示尚未核对。
     receivablesBadgeCount: null,
@@ -113,7 +112,6 @@ Page({
     } finally { if (current()) this.setData({ badgeLoading: false }) }
   },
 
-  onV2SceneError() { this.setData({ v2SceneFailed: true }) },
 
   onToggleGroup(e) {
     const key=e.currentTarget.dataset.group

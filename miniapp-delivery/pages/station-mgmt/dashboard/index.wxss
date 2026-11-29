@@ -245,8 +245,7 @@ button.af-entry::after { border:0; }
 .metric-card { gap:12px; }
 .metric-label { line-height:1.6; }
 .range-bar { flex-wrap:wrap; gap:8px; }
-.range-bar > .af-choice { flex:1 1 100px; min-width:0; }
-
+.range-bar > .af-choice { flex:1 1 0; min-width:0; }
 /* Small line icon and quiet copy only after a successful empty read. */
 .care-empty { display:flex; flex-direction:column; align-items:center; gap:12rpx; padding:24rpx 8rpx; text-align:center; }
 .care-title { font-size:28rpx; color:var(--text-secondary); line-height:1.6; }
@@ -262,10 +261,16 @@ button.af-entry::after { border:0; }
 @media(max-width:350px) { .two-col { display:flex; flex-direction:column; } .two-col .col { width:100%; box-sizing:border-box; } }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .approved-dashboard-amount { background: var(--approved-selected); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-radius: 8px; margin-bottom: 10px; color: #fff; }
+.approved-ui .approved-dashboard-amount {
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  margin-bottom:10px;padding:14px 16px;color:var(--spring-ink);
+  border:1px solid var(--spring-line);border-radius:13px;background-color:var(--spring-card);
+  background-image:radial-gradient(ellipse at 104% 176%,transparent 45%,rgba(27,105,196,.11) 46%,rgba(27,105,196,.04) 57%,transparent 58%),radial-gradient(circle at 92% 23%,rgba(27,105,196,.17) 0,rgba(27,105,196,.17) 1.5px,transparent 2.5px);
+}
+.approved-ui.spring-night .approved-dashboard-amount {background-image:none}
 .approved-ui .approved-dashboard-amount text { display: block; color: inherit; }
-.approved-ui .approved-dashboard-value { font-weight: 750; font-size: 32px; margin: 3px 0; }
-.approved-ui .approved-dashboard-comparison { font-size: 12px; }
+.approved-ui .approved-dashboard-amount .approved-dashboard-value {font-weight:750;font-size:30px;margin:3px 0;color:var(--spring-link);font-variant-numeric:tabular-nums}
+.approved-ui .approved-dashboard-amount .approved-dashboard-comparison {font-size:12px;color:var(--spring-muted)}
 .approved-ui .range-bar { margin-bottom: 9px; border-radius: 8px; box-shadow: none; }
 .approved-ui .metric-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
 .approved-ui .metric-grid .metric-card { width: auto; padding: 6px; text-align: center; border-radius: 7px; }

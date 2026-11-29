@@ -4,19 +4,10 @@
     <text class="subtitle">请选择你在艾泉的工作身份，完成建站或入站申请后即可使用对应功能。</text>
   </view>
 
-  <view class="role-banner">
-    <image wx:if="{{!bannerImageFailed}}" binderror="onBannerImageError" src="/assets/ui/commercial/dashboard-water.png" mode="aspectFit" aria-hidden="true" />
-    <view wx:else class="role-banner-fallback" aria-hidden="true"><icon name="shop" size="32px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /></view>
-    <view>
-      <text class="role-banner-title">水站工作台</text>
-      <text class="role-banner-caption">站长管理 · 配送员履约</text>
-    </view>
-  </view>
-
   <view class="role-list" aria-role="radiogroup" aria-label="员工身份">
     <button class="role-card af-entry station-manager {{chosenRole === 'STATION_MANAGER' ? 'role-selected' : ''}} {{selecting ? 'busy' : ''}}" data-role="STATION_MANAGER" bindtap="onChooseRole" aria-role="radio" aria-checked="{{chosenRole === 'STATION_MANAGER'}}" disabled="{{selecting}}">
       <view class="role-card-heading">
-        <icon name="shop" size="28px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" aria-hidden="true" />
+        <icon name="opsDesk" size="28px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" aria-hidden="true" />
         <text class="role-name">我是站长</text>
         <view class="role-choice-dot" aria-hidden="true">
           <icon wx:if="{{chosenRole === 'STATION_MANAGER'}}" name="check" size="14px" color="{{appearance === 'dark' ? '#19342E' : '#FFFFFF'}}" />
@@ -34,7 +25,7 @@
 
     <button class="role-card af-entry delivery {{chosenRole === 'DELIVERY' ? 'role-selected' : ''}} {{selecting ? 'busy' : ''}}" data-role="DELIVERY" bindtap="onChooseRole" aria-role="radio" aria-checked="{{chosenRole === 'DELIVERY'}}" disabled="{{selecting}}">
       <view class="role-card-heading">
-        <icon name="truck" size="29px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" variant="duotone" fill-color="transparent" aria-hidden="true" />
+        <icon name="opsDeliver" size="29px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" aria-hidden="true" />
         <text class="role-name">我是配送员</text>
         <view class="role-choice-dot" aria-hidden="true">
           <icon wx:if="{{chosenRole === 'DELIVERY'}}" name="check" size="14px" color="{{appearance === 'dark' ? '#19342E' : '#FFFFFF'}}" />

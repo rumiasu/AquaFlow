@@ -116,9 +116,6 @@ button.af-entry::after { border:0; }
 
 /* 2026-11-09：首屏先读当前配送、客户与付款事实。长姓名/商品/地址自然换行，
    不用省略号藏掉到门信息；金额始终标为订单金额，不暗示已收或应收。 */
-.order-shortcuts { display:flex; gap:12rpx; margin:0 0 20rpx; }
-.order-shortcuts .af-action { flex:1; min-width:0; margin:0; }
-.order-shortcuts .af-action__face { justify-content:center; text-align:center; white-space:normal; }
 .tab-bar { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6rpx; padding:6rpx; }
 .tab-bar .af-choice { min-width:0; }
 .tab-bar .af-choice__face { justify-content:center; min-height:70rpx; box-sizing:border-box; white-space:normal; text-align:center; }
@@ -142,35 +139,20 @@ button.af-entry::after { border:0; }
 .cross-row .customer-name { min-width:0; overflow-wrap:anywhere; }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .tab-bar { background: var(--spring-card); border-radius: 8px; }
+.approved-ui.atlas-dispatch .order-feed-backdrop .tab-bar {gap:4px;padding:0 6px;border:1px solid var(--spring-line);border-radius:12px;background:var(--spring-card)}
 .approved-ui .order-card { border: 1px solid var(--spring-line); box-shadow: none; border-radius: 8px; }
 
 /* Restore blue selection and links, without filling the shortcut strip and every order. */
 .atlas-dispatch .order-card.station-order-current { background:var(--spring-card,#fff); border-left:2px solid var(--atlas-action); }
 
-/* The two work destinations share one quiet strip, separate from the list filters. */
-.approved-ui .order-shortcuts {display:flex;gap:0;margin:0 0 12px;border:1px solid var(--spring-line);border-radius:10px;background:var(--spring-card,#fff);overflow:hidden}
-.approved-ui button.order-work-link {box-sizing:border-box;display:flex;flex:1 1 0;min-width:0;align-items:center;gap:7px;min-height:44px;margin:0;padding:0 12px;border:0;border-radius:0;background:transparent;color:var(--spring-ink);font-size:13px;line-height:20px;text-align:left}
-.approved-ui button.order-work-link+button.order-work-link {border-left:1px solid var(--spring-line)}
+/* 操作入口各自可点，和紧随其后的订单状态筛选分开。 */
+.approved-ui .order-shortcuts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.approved-ui button.order-work-link {box-sizing:border-box;display:flex;min-width:0;align-items:center;gap:7px;min-height:48px;width:100%;margin:0;padding:0 9px;border:1px solid var(--spring-line);border-radius:14px;background:var(--spring-card,#fff);color:var(--spring-ink);font-size:13px;font-weight:600;line-height:20px;text-align:left}
 .approved-ui button.order-work-link::after {border:0}
+.approved-ui .order-work-mark {display:flex;align-items:center;justify-content:center;width:26px;height:26px;flex:none}
 .approved-ui .order-work-label {flex:1;white-space:nowrap}
-.approved-ui .order-work-chevron {color:var(--spring-muted);font-size:18px;flex:none}
-.approved-ui button.order-work-link-pressed {background:var(--ref-subtle,var(--spring-canvas,#fff))}
-
-/* Keep the existing water motif on the header only. */
-.approved-ui .work-head {
-  background-image:
-    radial-gradient(circle at 91% 23%, rgba(40,114,205,.18) 0, rgba(40,114,205,.18) 2px, transparent 3px),
-    radial-gradient(circle at 51% 34%, rgba(40,114,205,.14) 0, rgba(40,114,205,.14) 1.5px, transparent 2.5px),
-    radial-gradient(circle at 96% 55%, rgba(40,114,205,.12) 0, rgba(40,114,205,.12) 1px, transparent 2px),
-    radial-gradient(ellipse at 96% 162%, transparent 41%, rgba(36,114,210,.14) 42%, rgba(36,114,210,.06) 55%, transparent 57%),
-    radial-gradient(ellipse at 96% 193%, transparent 47%, rgba(36,114,210,.09) 48%, rgba(36,114,210,.04) 51%, transparent 52%),
-    radial-gradient(ellipse at 99% 201%, rgba(36,114,210,.12) 0, rgba(36,114,210,.07) 45%, transparent 46%);
-  background-repeat: no-repeat;
-  background-size: 68% 100%;
-  background-position: right bottom;
-}
-.approved-ui.spring-night .work-head {background-image:none}
+.approved-ui .order-work-chevron {color:var(--spring-muted);font-size:17px;flex:none}
+.approved-ui button.order-work-link-pressed {border-color:var(--spring-link)}
 
 /* The feed background sits behind filters and opaque order cards. */
 .approved-ui .order-feed-backdrop {
@@ -189,3 +171,16 @@ button.af-entry::after { border:0; }
 .approved-ui .order-feed-backdrop .order-list {background:transparent}
 .approved-ui .order-feed-backdrop .order-list .order-card,
 .approved-ui .order-feed-backdrop .order-list .empty {background-color:var(--spring-card,#fff)}
+
+/* Status labels stay neutral; only the selected status uses the blue keyline. */
+.approved-ui.atlas-dispatch .order-feed-backdrop .tab-bar .af-choice__face {min-height:44px;border:0;border-radius:0;background:transparent;color:var(--spring-muted);box-shadow:none;font-size:13px}
+.approved-ui.atlas-dispatch .order-feed-backdrop .tab-bar .af-choice--selected .af-choice__face {color:var(--spring-link);font-weight:650;box-shadow:inset 0 -2px 0 var(--spring-link)}
+.approved-ui .order-feed-backdrop .tab-badge {background:transparent;margin:0;padding:0;color:inherit;font-size:11px;font-variant-numeric:tabular-nums}
+.approved-ui .order-list .order-card {border-radius:12px}
+.approved-ui .order-list .order-card .order-address {color:var(--spring-ink);font-size:16px;font-weight:650}
+.approved-ui .order-list .order-card .customer-name {font-size:14px;font-weight:550}
+.approved-ui .order-facts {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:8px 0}
+.approved-ui .order-facts .order-assignment,.approved-ui .order-facts .order-payment,.approved-ui .order-facts .order-collect {margin:0;font-size:13px;font-weight:500;line-height:1.45}
+.approved-ui .order-facts .order-payment {color:var(--spring-muted)}
+.approved-ui .order-list .order-card .product-info {border-bottom:0}
+.approved-ui .order-list .order-card .amount-info {margin-top:4px;padding-top:8px}

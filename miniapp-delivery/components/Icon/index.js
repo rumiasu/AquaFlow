@@ -4,6 +4,32 @@
  * 用法：<icon name="home" size="48rpx" color="#2E4A68" />
  */
 const ICONS = {
+  opsQueue: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5H4v15h16V5h-3 M8 3h8v4H8z M8 11h8 M8 15h5 M16 15h.1"/></svg>',
+  opsFeedback: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z M8 9h8 M8 12h5"/></svg>',
+  opsBucketAlert: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6h10l-1.1 14H8.1z M9.5 6V4a2.5 2.5 0 0 1 5 0v2 M12 9.5v4 M12 16.5h.1"/></svg>',
+  opsStock: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5 12 3l8.5 4.5V17L12 21.5 3.5 17z M3.5 7.5 12 12l8.5-4.5 M12 12v9.5 M15 14.2l2.7-1.4 M15 17l1.8-.9"/></svg>',
+  opsDesk: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5h17v14h-17z M3.5 9h17 M9 9v10 M12 13h5.5M12 16h3.5 M6 7h.1"/></svg>',
+  opsOrders: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18H4.5V4h12v5 M8 8h5 M8 11h2 M17.5 17.5l3 3 M18.8 14.8a3.3 3.3 0 1 0-6.6 0 3.3 3.3 0 1 0 6.6 0z"/></svg>',
+  opsOrderFor: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h9v17H5z M8 7h3 M8 11h3 M8 15h2 M16.5 10h4.5 M18.75 7.75v4.5"/></svg>',
+  opsCollect: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h15v12h-15z M3.5 10h15 M7 15h3 M14 15l1.5 1.5 4.5-4.5"/></svg>',
+  opsBalance: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h14v17l-2-1-2 1-3-1-3 1-2-1-2 1z M8 8h8 M8 12h4 M14 16h3"/></svg>',
+  opsCustomers: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5h16v15h-16z M3.5 8H2 M3.5 13H2 M3.5 17H2 M15 15v-.5a2.5 2.5 0 0 0-2.5-2.5h-2A2.5 2.5 0 0 0 8 14.5v.5 M13.3 9.5a1.8 1.8 0 1 0-3.6 0 1.8 1.8 0 1 0 3.6 0z"/></svg>',
+  opsWaiting: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5H5v15h14V5h-3 M9 3h6v4H9z M8 11h8 M8 15h6"/></svg>',
+  opsReturn: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h10l-1 11H6z M7 9V7a3 3 0 0 1 6 0v2 M17 7h4 M19 5l2 2-2 2"/></svg>',
+  opsHandover: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h13v9H3z M3 10l3-4h7l3 4 M8 13h3 M17 14h4 M19 12l2 2-2 2"/></svg>',
+  opsClaim: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z M15 4v4h4 M8 12h4 M8 16l2 2 4-4"/></svg>',
+  opsOverdue: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a8.5 8.5 0 1 1-8.5 8.5A8.5 8.5 0 0 1 12 3z M12 7v5l3 1.5"/></svg>',
+  opsDispute: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z M12 8v3.5 M12 13.5h.1"/></svg>',
+  opsReport: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16 M8 16v-4 M12 16V8 M16 16v-6"/></svg>',
+  opsAdjust: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16 M4 12h16 M4 18h16 M8 3.5v5 M15 9.5v5 M10 15.5v5"/></svg>',
+  opsOwed: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4z M7 7V4h10v3 M8 12h8 M8 16h5"/></svg>',
+  opsStation: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l8-6 8 6v10H4z M9 20v-6h6v6 M8 10h8"/></svg>',
+  opsFee: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h9l7 7-8 8-8-8z M8 9h.1 M11 13h5"/></svg>',
+  opsNotice: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h4l9-5v14l-9-5H4z M7 14l2 5 M20 9v6"/></svg>',
+  opsPayroll: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z M4 9h16 M8 13h5 M8 16h3"/></svg>',
+  opsSettlement: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h17 M16 4l4 4-4 4 M21 16H4 M8 12l-4 4 4 4"/></svg>',
+  opsPeople: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19v-2a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3v2 M13 8a3 3 0 1 0-6 0 3 3 0 1 0 6 0z M17 6a3 3 0 0 1 0 6 M17 14a3 3 0 0 1 3 3v2"/></svg>',
+  opsDeliver: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v12H3z M14 10h4l3 4v4h-7 M14 14h7 M8 19a1.8 1.8 0 1 0-3.6 0 1.8 1.8 0 1 0 3.6 0z M19 19a1.8 1.8 0 1 0-3.6 0 1.8 1.8 0 1 0 3.6 0z"/></svg>',
   // 水滴 Logo
   droplet: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
   // 首页
@@ -75,7 +101,7 @@ const DUOTONE_ICONS = {
   "wallet": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"__COLOR__\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"6\" width=\"18\" height=\"14\" rx=\"3\" fill=\"__FILL__\"/><rect x=\"15\" y=\"11\" width=\"7\" height=\"5\" rx=\"1\" fill=\"__FILL__\"/><path d=\"M5 3h13M5 3L3 6m14 7h1\"/></svg>"
 }
 
-const fallbackLabel = name => ({home:'首',shop:'店',order:'单',user:'人',ticket:'票',barrel:'桶',wallet:'账',bill:'账',location:'址',chat:'讯',notice:'告',settings:'设',products:'店',truck:'送',building:'企',logout:'退'})[name] || '·'
+const fallbackLabel = name => ({home:'首',shop:'店',order:'单',user:'人',ticket:'票',barrel:'桶',wallet:'账',bill:'账',location:'址',chat:'讯',notice:'告',settings:'设',products:'店',truck:'送',building:'企',logout:'退',opsStock:'库',opsDesk:'台',opsOrders:'单',opsOrderFor:'单',opsCollect:'收',opsBalance:'账',opsCustomers:'客',opsWaiting:'待',opsReturn:'退',opsHandover:'款',opsClaim:'认',opsOverdue:'时',opsDispute:'议',opsReport:'报',opsAdjust:'调',opsOwed:'桶',opsStation:'站',opsFee:'费',opsNotice:'告',opsPayroll:'薪',opsSettlement:'结',opsPeople:'员',opsDeliver:'送',opsQueue:'单',opsFeedback:'评',opsBucketAlert:'桶'})[name] || '·'
 
 Component({
   properties: {

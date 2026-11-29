@@ -1,7 +1,7 @@
 @import "../../styles/actions.wxss";
 :host { display:block; width:100%; min-width:0; }
 .integer-row { display:flex; align-items:center; width:100%; border:1px solid var(--af-border); border-radius:8px; background:var(--af-surface); box-sizing:border-box; }
-.step-button { flex:none; width:48px; min-width:48px; min-height:48px; margin:0; padding:0; display:flex; align-items:center; justify-content:center; font-size:24px; line-height:1.4; color:var(--spring-link,#244d69); background:var(--af-soft); border-radius:6px; }
+.step-button { flex:none; width:48px; min-width:48px; min-height:48px; margin:0; padding:0; display:flex; align-items:center; justify-content:center; font-size:24px; line-height:1.4; color:var(--spring-link,#244d69); background:var(--stepper-button-bg,var(--af-soft)); border-radius:6px; }
 .step-button::after { border:none; }
 .step-button[disabled] { color:var(--af-disabled-text); background:var(--af-disabled-bg); opacity:1; }
 .integer-input { background:transparent; flex:1; width:0; min-width:0; height:48px; text-align:center; font-size:19px; font-weight:650; font-variant-numeric:tabular-nums; color:var(--af-ink); }

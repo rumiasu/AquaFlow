@@ -47,8 +47,6 @@
 }
 
 .auto-btn {
-  display: flex;
-  align-items: center;
   gap: 8rpx;
   background: var(--primary-color);
   border-radius: var(--radius-sm);
@@ -203,9 +201,6 @@
   padding: 0 40rpx;
   background: var(--primary-color);
   border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   color: #fff;
   font-size: 14px;
   font-weight: 500; min-height:44px; display:flex; align-items:center; justify-content:center; }

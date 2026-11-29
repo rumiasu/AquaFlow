@@ -148,8 +148,6 @@
 .lv2-page .lv2-money-tile { background:var(--af2-surface-money); }
 
 .lv2-bind { padding:24px 16px 32px; }
-.lv2-bind-scene { width:144px; height:96px; margin:0 auto 20px; display:flex; align-items:center; justify-content:center; }
-.lv2-bind-scene image { width:144px; height:96px; }
 .lv2-bind .empty-title { font-size:24px; line-height:32px; margin-bottom:10px; }
 .lv2-bind .empty-desc { font-size:14px; line-height:23px; margin-bottom:20px; }
 .lv2-bind .empty-desc text { display:block; }
@@ -173,7 +171,6 @@
 .lv2-bind .ui-state--error { background:var(--error-bg); border:1rpx solid var(--error-color); color:var(--error-color); }
 .lv2-bind .ui-state--error .ui-state-copy { color:var(--error-color); }
 
-.lv2-bind .lv2-bind-scene { width:132px; height:93px; border-bottom:2px solid var(--spring-line); }
 .lv2-bind .empty-title { color:var(--spring-ink); font-size:24px; font-weight:500; }
 .lv2-bind .status-card { border:1px solid var(--spring-line); border-top:3px solid var(--spring-warn); border-radius:4px; background:var(--spring-card); }
 .lv2-bind .status-row { min-height:44px; border-bottom:1px solid var(--spring-line); }
@@ -182,5 +179,4 @@
 .lv2-bind .status-pending { color:var(--spring-warn); }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .lv2-bind-scene { display: flex; align-items: flex-start; text-align: left; background: var(--spring-soft); border-radius: 8px; padding: 16px; }
 .approved-ui .status-card { border: 1px solid var(--spring-line); border-radius: 8px; box-shadow: none; }

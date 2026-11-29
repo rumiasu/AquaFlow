@@ -50,9 +50,6 @@
   height: auto;
   background: var(--primary-color);
   border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   box-shadow: none; min-height:44px; display:flex; align-items:center; justify-content:center; }
 
 .submit-btn text {

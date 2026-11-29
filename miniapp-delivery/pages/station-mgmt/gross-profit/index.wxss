@@ -75,6 +75,6 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 
 /* 已选图稿的页面级布局。 */
 .approved-ui .hero { border: 1px solid var(--spring-line); border-radius: 8px; }
-.approved-ui .hero .hero-profit { background: var(--approved-selected); color: white; border-radius: 7px; padding: 10px; }
+.approved-ui .hero .hero-profit { background-color:var(--approved-selected);background-image:radial-gradient(ellipse at 100% 136%,transparent 54%,rgba(255,255,255,.18) 55%,transparent 57%,transparent 63%,rgba(255,255,255,.13) 64%,transparent 66%);background-size:84px 58px;background-position:right bottom;background-repeat:no-repeat;color:white;border-radius:9px;padding:10px; }
 .approved-ui .hero .hero-profit text { color: white; }
 .approved-ui .profit-chart-card { background: var(--spring-card); border-radius: 8px; box-shadow: none; }

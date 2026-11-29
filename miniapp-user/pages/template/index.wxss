@@ -160,9 +160,6 @@
   height: auto;
   background: var(--primary-gradient);
   border-radius:12rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   color: #fff;
   font-size: 14px;
   font-weight: 600;
@@ -361,7 +358,7 @@
 .form-option, .form-option.mini { min-height: 88rpx; display: flex; align-items: center; box-sizing: border-box; font-size: 26rpx; }
 .item-row { flex-wrap: wrap; }
 .item-select { flex-basis: 100%; }
-.item-qty .qty-btn, .item-qty .qty-input, .item-remove { min-width: 88rpx; height: auto; font-size: 14px; display: flex; align-items: center; justify-content: center; min-height:44px; display:flex; align-items:center; justify-content:center; }
+.item-qty .qty-btn, .item-qty .qty-input, .item-remove { min-width: 88rpx; height: auto; font-size: 14px; min-height:44px; display:flex; align-items:center; justify-content:center; }
 .add-btn, .modal-btn { border-radius: var(--radius-md); min-height: 44px; box-shadow: none; }
 
 /* 本页所有状态共用的可读与触控边界。 */

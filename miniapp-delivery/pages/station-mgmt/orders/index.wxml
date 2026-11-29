@@ -11,8 +11,8 @@ module.exports = { percent: percent }
 <view class="approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-dispatch">
   <view class="work-head"><text class="work-title">订单</text><text class="work-desc">本站订单 · 跨站履约另列</text></view>
   <view class="order-shortcuts">
-    <button class="order-work-link" bindtap="onOpenDispatchWork" hover-class="order-work-link-pressed" aria-label="去待分配"><icon name="truck" size="17px" color="{{appearance === 'dark' ? '#b8cbd6' : '#36566d'}}" aria-hidden="true" /><text class="order-work-label">待分配</text><text class="order-work-chevron" aria-hidden="true">›</text></button>
-    <button class="order-work-link" bindtap="onOpenCollectionWork" hover-class="order-work-link-pressed" aria-label="去收款确认"><icon name="wallet" size="17px" color="{{appearance === 'dark' ? '#b8cbd6' : '#36566d'}}" aria-hidden="true" /><text class="order-work-label">收款确认</text><text class="order-work-chevron" aria-hidden="true">›</text></button>
+    <button class="order-work-link" bindtap="onOpenDispatchWork" hover-class="order-work-link-pressed" aria-label="去待分配"><view class="order-work-mark" aria-hidden="true"><icon name="opsWaiting" size="18px" color="{{appearance === 'dark' ? '#ABD3FF' : '#2056A0'}}" /></view><text class="order-work-label">待分配</text><text class="order-work-chevron" aria-hidden="true">›</text></button>
+    <button class="order-work-link" bindtap="onOpenCollectionWork" hover-class="order-work-link-pressed" aria-label="去收款确认"><view class="order-work-mark" aria-hidden="true"><icon name="opsCollect" size="18px" color="{{appearance === 'dark' ? '#ABD3FF' : '#2056A0'}}" /></view><text class="order-work-label">收款确认</text><text class="order-work-chevron" aria-hidden="true">›</text></button>
   </view>
   <view class="order-feed-backdrop">
   <view class="tab-bar">
@@ -41,9 +41,11 @@ module.exports = { percent: percent }
         <text class="customer-name">{{item.customerName || item.receiverName || '收货人待补充'}}</text>
         <text class="customer-phone" wx:if="{{item.customerPhone || item.receiverPhone}}">{{item.customerPhone || item.receiverPhone}}</text>
       </view>
-      <view class="order-assignment" wx:if="{{item.assignmentText}}">{{item.assignmentText}}</view>
-      <view class="order-payment" wx:if="{{item.payStateText}}"><text>付款：{{item.payStateText}}</text><text wx:if="{{item.payMethodText}}"> · {{item.payMethodText}}</text></view>
-      <view class="order-collect" wx:if="{{item.needCollect && item.collectAmount > 0}}">现场待收 ¥{{item.collectAmount}}</view>
+      <view class="order-facts" wx:if="{{item.assignmentText || item.payStateText || (item.needCollect && item.collectAmount > 0)}}">
+        <view class="order-assignment" wx:if="{{item.assignmentText}}">{{item.assignmentText}}</view>
+        <view class="order-payment" wx:if="{{item.payStateText}}"><text>付款：{{item.payStateText}}</text><text wx:if="{{item.payMethodText}}"> · {{item.payMethodText}}</text></view>
+        <view class="order-collect" wx:if="{{item.needCollect && item.collectAmount > 0}}">现场待收 ¥{{item.collectAmount}}</view>
+      </view>
       <view class="product-info">
         <text class="product-name">{{item.itemSummary || '商品明细暂不可用'}}</text>
       </view>

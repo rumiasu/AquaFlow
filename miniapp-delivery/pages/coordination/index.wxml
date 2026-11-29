@@ -41,7 +41,6 @@
     <view class="approved-dispatch-heading">
       <view class="approved-dispatch-station">
         <text class="v2-overview-title">{{workbenchStationName || '本站'}}</text>
-        <text class="approved-station-state" wx:if="{{stationStatusText}}">{{stationStatusText}}</text>
       </view>
       <view class="approved-dispatch-guide" wx:if="{{canOpenWorkbench}}">
         <button wx:if="{{guideContinue}}" bindtap="onResumeGuide" class="af-action af-action--quiet manager-guide-resume"><text class="af-action__face">继续使用教程</text></button>
@@ -49,17 +48,13 @@
       </view>
     </view>
     <view class="manager-shortcuts" wx:if="{{canOpenWorkbench}}">
-      <button bindtap="onFocusPending" class="approved-pending-shortcut" aria-label="查看待分配订单">
-        <icon name="order" size="22px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" />
-        <view><text>待分配</text><text class="approved-pending-number {{!sectionRead.pending && !queuesLoading ? 'is-unknown' : ''}}">{{sectionRead.pending && lists.pending ? lists.pending.length + ' 单' : queuesLoading ? '…' : '待核实'}}</text></view>
+      <button class="manager-shortcut" bindtap="onGoProducts" hover-class="af-action--pressed">
+        <icon name="opsStock" size="20px" color="{{appearance === 'dark' ? '#B9CCE5' : '#4B647E'}}" aria-hidden="true" />
+        <text class="manager-shortcut-title">商品库存</text>
       </button>
-      <button class="af-entry manager-shortcut manager-shortcut-stock" bindtap="onGoProducts" hover-class="af-action--pressed">
-        <icon name="products" variant="duotone" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
-        <view class="af-entry__body"><text class="manager-shortcut-title">商品库存</text></view>
-      </button>
-      <button class="af-entry v2-management-link manager-shortcut" bindtap="onGoStationMgmt" hover-class="af-action--pressed" aria-label="{{workbenchPendingDot ? '进入工作台，有客户资产待办' : '进入工作台'}}">
-        <icon name="settings" variant="duotone" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
-        <view class="af-entry__body"><view class="workbench-label"><text class="manager-shortcut-title">工作台</text><view wx:if="{{workbenchPendingDot}}" class="workbench-pending-dot" aria-hidden="true" /></view></view>
+      <button class="manager-shortcut" bindtap="onGoStationMgmt" hover-class="af-action--pressed" aria-label="{{workbenchPendingDot ? '进入工作台，有客户资产待办' : '进入工作台'}}">
+        <icon name="opsDesk" size="20px" color="{{appearance === 'dark' ? '#B9CCE5' : '#4B647E'}}" aria-hidden="true" />
+        <view class="workbench-label"><text class="manager-shortcut-title">工作台</text><view wx:if="{{workbenchPendingDot}}" class="workbench-pending-dot" aria-hidden="true" /></view>
       </button>
     </view>
     <view class="ui-state" wx:if="{{queuesLoading}}"><text class="ui-state-copy">正在核对调度清单…</text></view>
@@ -71,35 +66,18 @@
       样式复用 app.wxss 的 .load-error（全局，不要在本页再写一份）。
     -->
     <view class="load-error" wx:if="{{loadError}}"><text>{{loadError}}</text><button bindtap="onRetryVisibleData" class="af-action af-action--quiet"><view class="af-action__face">重新加载</view></button></view>
-    <!-- 本站待办只展示正数。工作台红点提示退桶和历史资产认领。 -->
-    <view class="todo-card v2-todo" wx:if="{{todoError || todoLoading || (todo && todo.items.length)}}">
-      <view class="v2-todo-summary">
-        <text class="todo-title">本站待办</text>
-        <button class="v2-todo-first" wx:if="{{todo && todo.items.length}}" bindtap="onTodoTap" data-key="{{todo.items[0].key}}"><text>{{todo.items[0].label}}</text><text class="v2-todo-first-count">{{todo.items[0].count}}</text><text wx:if="{{todo.items[0].amountText}}">¥{{todo.items[0].amountText}}</text><text aria-hidden="true">›</text></button>
-        <button class="af-action af-action--quiet v2-todo-toggle" wx:if="{{todo && todo.items.length > 1}}" bindtap="onToggleV2Todo" aria-expanded="{{v2TodoExpanded}}"><text class="af-action__face">{{v2TodoExpanded ? '收起' : '更多待办'}}</text></button>
-      </view>
-      <text class="v2-todo-read-state" wx:if="{{todoLoading}}">正在核对待办…</text>
-      <text class="v2-todo-read-state {{todoError ? 'is-error' : ''}}" wx:if="{{todoError}}">{{todoError}}</text>
-      <button wx:if="{{todoError}}" bindtap="onRetryTodo" disabled="{{todoLoading}}" class="af-action af-action--quiet"><view class="af-action__face">重新核对</view></button>
-      <view class="todo-row" wx:if="{{v2TodoExpanded && todo && todo.items.length > 1}}">
-        <view class="todo-item {{item.hasCount ? 'todo-item-on' : ''}}" wx:for="{{todo.items}}" wx:key="key" wx:if="{{index > 0}}" bindtap="onTodoTap" data-key="{{item.key}}">
-          <text class="todo-count">{{item.count}}</text><text class="todo-label">{{item.label}}</text><text class="todo-amount" wx:if="{{item.amountText}}">¥{{item.amountText}}</text>
-        </view>
-      </view>
-    </view>
-
     <!-- Tab 切换：角标即当下的待办数，点进去才展开明细 -->
     
 
-    <scroll-view class="tab-bar v2-queues" scroll-x enable-flex>
-      <view wx:for="{{tabs}}" wx:key="key" bindtap="switchTab" data-tab="{{item.key}}" class="af-choice b2-choice v2-queue-tab {{activeTab === item.key ? 'af-choice--selected' : ''}}" aria-selected="{{activeTab === item.key}}">
-        <view class="af-choice__face">
+    <view class="v2-queues" aria-role="tablist" aria-label="调度队列">
+      <view wx:for="{{tabs}}" wx:key="key" bindtap="switchTab" data-tab="{{item.key}}" class="v2-queue-tab {{activeTab === item.key ? 'is-current' : ''}}" aria-role="tab" aria-selected="{{activeTab === item.key}}">
+        <view class="v2-queue-face">
+          <text class="v2-queue-label">{{item.label}}</text>
           <text class="tab-count" wx:if="{{item.key === 'approval'}}">{{queuesLoading || (todoLoading && (enterpriseApprovalCount === null || assetClaimApprovalCount === null)) ? '…' : (!sectionRead || !sectionRead.approvalCustomer || !sectionRead.approvalStation || enterpriseApprovalCount === null || assetClaimApprovalCount === null) ? '—' : item.count + enterpriseApprovalCount + assetClaimApprovalCount}}</text>
           <text class="tab-count" wx:else>{{item.key === 'pending' && sectionRead && sectionRead.pending ? item.count : queuesLoading ? '…' : (!sectionRead || (item.key === 'pending' ? !sectionRead.pending : item.key === 'pool' ? (!sectionRead.pool || !sectionRead.directedIncoming) : (!sectionRead.dispatchPool || !sectionRead.dispatchDirected))) ? '—' : item.count}}</text>
-          <text class="v2-queue-label">{{item.label}}</text><view class="v2-queue-indicator" wx:if="{{activeTab === item.key}}"></view>
         </view>
       </view>
-    </scroll-view>
+    </view>
 
     <!-- pending 页签仅保留此处一个查单入口，空列表时仍可进入完整订单台账。 -->
     <view id="pending-dispatch-queue" class="list" wx:if="{{activeTab === 'pending'}}">

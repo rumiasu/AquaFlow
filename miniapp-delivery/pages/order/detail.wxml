@@ -31,7 +31,6 @@
         <text class="fact-name">{{order.contactName}}</text>
         <text wx:if="{{order.orderNo || order.id}}" class="fact-no">订单 {{order.orderNo || order.id}}</text>
       </view>
-      <image wx:if="{{order.id}}" class="fact-truck-art" src="/assets/ui/commercial/delivery-truck.webp" mode="aspectFit" aria-hidden="true" />
     </view>
     <view class="fact-status-row">
       <text class="status-badge status-{{order.statusClass}}">{{order.statusText}}</text>

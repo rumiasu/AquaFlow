@@ -5,11 +5,26 @@ const repo=path.resolve(__dirname,'../..'),tests=[],test=(name,run)=>tests.push(
 const markup=file=>parseWxml(fs.readFileSync(path.join(repo,file),'utf8'))
 function manager(isManager=true){const wx=createWx(),routes=[],app=createApp({isStationManager:()=>isManager});const p=loadPage('miniapp-delivery/pages/station-mgmt/index.js',{wx,app,stubs:{'utils/request':{get:async()=>({data:{items:[],businessWaitingTotal:0}})},'utils/navigation':{open:r=>routes.push(r),show:()=>{},hide:()=>{},dispose:()=>{}}}});return{p,wx,app,routes}}
 test('management keeps distinct routes including phone orders with pending and common actions visible',()=>{const t=manager(),tree=markup('miniapp-delivery/pages/station-mgmt/index.wxml');validateConditionalSiblings(tree);const visible=()=>renderElements(tree,t.p.data,{includeText:true}).filter(n=>n.className?.split(/\s+/).includes('management-tile'));assert.equal(visible().length,7);for(const group of ['aftercare','assets','settings','reports'])t.p.onToggleGroup({currentTarget:{dataset:{group}}});assert.equal(visible().length,21);assert.equal(new Set(visible().map(n=>n.attrs['data-url'])).size,21);assert(visible().some(n=>n.attrs['data-url'].includes('/orders/')));t.p.onToggleGroup({currentTarget:{dataset:{group:'unknown'}}});assert.equal(visible().length,21)})
-test('unknown pending counts stay visible when every low frequency group is collapsed',()=>{const t=manager(),nodes=renderElements(markup('miniapp-delivery/pages/station-mgmt/index.wxml'),t.p.data,{includeText:true});assert.equal(nodes.filter(n=>n.className?.split(/\s+/).includes('entry-unknown')).length,5);assert.equal(nodes.filter(n=>n.className?.split(/\s+/).includes('is-unknown')).length,5);assert.equal(t.p.data.receivablesBadgeCount,null)})
+test('unknown workbench counts have one visible warning, while confirmed zero has no shortcut cards',()=>{
+  const t=manager(), tree=markup('miniapp-delivery/pages/station-mgmt/index.wxml')
+  const view=data=>renderElements(tree,data,{includeText:true})
+  const warnings=nodes=>nodes.filter(n=>n.attrs.class==='entry-unknown')
+  const cards=nodes=>nodes.filter(n=>n.className?.split(/\s+/).includes('pending-card'))
+  assert.equal(warnings(view(t.p.data)).length,1)
+  assert.match(warnings(view(t.p.data))[0].text,/未核对/)
+  assert.equal(cards(view(t.p.data)).length,0)
+  const zero={...t.p.data,businessWaitingBadgeCount:0,barrelReturnBadgeCount:0,returnHandoverBadgeCount:0,assetClaimBadgeCount:0,receivablesBadgeCount:0,refundDisputeBadgeCount:0}
+  assert.equal(warnings(view(zero)).length,0)
+  assert.equal(cards(view(zero)).length,0)
+  assert(view(zero).some(n=>n.text==='暂无待处理事项'))
+  const mixed={...zero,businessWaitingBadgeCount:2,refundDisputeBadgeCount:null}
+  assert.equal(cards(view(mixed)).length,1)
+  assert.equal(warnings(view(mixed)).length,1)
+})
 test('delivery role cannot open management destinations or request manager pending data',()=>{const t=manager(false);let reads=0;t.p.loadBadgeCounts=()=>reads++;t.p.onShow();t.p.onNavigate({currentTarget:{dataset:{url:'/pages/station-mgmt/products/index'}}});assert.equal(reads,0);assert.equal(t.routes.length,0)})
 test('Mine has one manager directory card and a real station profile row',()=>{const s=fs.readFileSync(path.join(repo,'miniapp-delivery/pages/mine/index.wxml'),'utf8');assert.equal((s.match(/bindtap="onGoStationMgmt"/g)||[]).length,1);assert(s.includes('进入工作台'));assert(!s.includes('商品、收款、客户与水站设置'));const t=loadPage('miniapp-delivery/pages/mine/index.js',{wx:createWx(),app:createApp()});t.setData({isLogin:true,isManager:true,userInfo:{}});const nodes=renderElements(markup('miniapp-delivery/pages/mine/index.wxml'),{...t.data,stationInfo:{name:'合成水站'}},{includeText:true});assert(nodes.some(n=>n.attrs.bindtap==='onGoStationInfo'));assert(nodes.some(n=>n.attrs.bindtap==='onGoStationMgmt'));const no=renderElements(markup('miniapp-delivery/pages/mine/index.wxml'),{...t.data,isManager:false},{includeText:true});assert(!no.some(n=>['onGoStationMgmt','onGoStationInfo'].includes(n.attrs.bindtap)))})
 test('Mine profile handler uses the existing authorised details route, never map navigation',()=>{const wx=createWx(),routes=[],app=createApp({isStationManager:()=>true});wx.navigateTo=o=>routes.push(o.url);const p=loadPage('miniapp-delivery/pages/mine/index.js',{wx,app});p.setData({isLogin:true,isManager:true});p.onGoStationInfo();assert.deepEqual(routes,['/pages/station-mgmt/station-info/index']);app.isStationManager=()=>false;p.onGoStationInfo();p.onGoStationMgmt();assert.equal(routes.length,1)})
-test('home duplicate directory is removed while real pending and order tabs remain',()=>{const s=fs.readFileSync(path.join(repo,'miniapp-delivery/pages/coordination/index.wxml'),'utf8');assert(!s.includes('class="mgmt-entry"'));assert(s.includes('class="todo-card v2-todo"'));assert(s.includes('bindtap="switchTab"'))})
+test('coordination has no duplicate pending card while queue tabs, approval retry, and workbench remain',()=>{const s=fs.readFileSync(path.join(repo,'miniapp-delivery/pages/coordination/index.wxml'),'utf8');assert(!s.includes('class="mgmt-entry"'));assert(!s.includes('本站待办'));assert(!s.includes('v2-todo'));assert(s.includes('bindtap="switchTab"'));assert(s.includes('bindtap="onRetryTodo"'));assert(s.includes('bindtap="onGoStationMgmt"'))})
 test('delivery readiness grants only managers a checklist and never hides accepted order queues', () => {
   const tree = markup('miniapp-delivery/pages/home/index.wxml')
   validateConditionalSiblings(tree)

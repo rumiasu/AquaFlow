@@ -4,7 +4,6 @@
   "usingComponents": {
     "loading": "../../components/Loading/index",
     "guest-station-guide": "../../components/GuestStationGuide/index",
-    "station-discovery-scope": "../../components/StationDiscoveryScope/index",
-    "spring-fountain": "../../components/SpringFountain/index"
+    "station-discovery-scope": "../../components/StationDiscoveryScope/index"
   }
 }

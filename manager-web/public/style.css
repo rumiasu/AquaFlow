@@ -9,5 +9,5 @@
 
 /* Reference review: reserve blue fills for focus and status, not content panels. */
 .welcome{position:relative;isolation:isolate;overflow:hidden;background:#fff;border:1px solid #c9ddf3}
-.welcome::after{content:"";position:absolute;inset:0 0 0 auto;width:min(36%,340px);z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 100% 100%,transparent 52%,#b9dcf74d 53%,transparent 55%,transparent 63%,#b9dcf73d 64%,transparent 66%),radial-gradient(circle at 82% 28%,#b9dcf77a 0 2px,transparent 3px)}
+.welcome::after{content:"";position:absolute;right:0;bottom:0;height:56%;width:min(27%,240px);z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 100% 100%,transparent 52%,#b9dcf74d 53%,transparent 55%,transparent 63%,#b9dcf73d 64%,transparent 66%),radial-gradient(circle at 82% 28%,#b9dcf77a 0 2px,transparent 3px)}
 .notice{background:#fff;border:1px solid #dae7f5;border-left:3px solid #5786bf;color:#425f80;border-radius:10px}

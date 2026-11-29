@@ -4,6 +4,7 @@
  * 用法：<icon name="home" size="48rpx" color="#2E4A68" />
  */
 const ICONS = {
+  homeDropoff: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5.2-8 11-8 11s-8-5.8-8-11a8 8 0 0 1 16 0z M9 11l3-2.5 3 2.5v3H9z"/></svg>',
   // 水滴 Logo
   droplet: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="__COLOR__" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
   // 首页

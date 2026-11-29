@@ -47,6 +47,7 @@ page, .approved-ui.spring-ui:not(.spring-night), .approved-ui:not(.spring-night)
   color: var(--spring-link);
   background: var(--spring-soft);
   border-color: var(--spring-action);
+  border-radius: 10px;
 }
 .approved-ui .approved-solid {
   color: #fff;

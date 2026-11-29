@@ -70,7 +70,7 @@
       ⚠️ 它不参与提交：该回几桶仍取后端 suggestedReturnQty，别拿这里的"送出数量"当默认回桶数。
     -->
     <view class="goods-row" wx:for="{{deliveryItems}}" wx:key="id">
-      <view class="lv2-sku-thumb"><image wx:if="{{item.imageUrl && !displayImageErrors[item.imageUrl]}}" src="{{item.imageUrl}}" mode="aspectFit" binderror="onDisplayImageError" data-src="{{item.imageUrl}}" /><view wx:else class="lv2-sku-fallback"><icon name="products" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /></view></view>
+      <view class="lv2-sku-thumb"><image wx:if="{{item.imageUrl && !displayImageErrors[item.imageUrl]}}" src="{{item.imageUrl}}" mode="aspectFit" binderror="onDisplayImageError" data-src="{{item.imageUrl}}" /><view wx:else class="lv2-sku-fallback"><icon name="products" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view></view>
       <text class="goods-name">{{item.name}}</text>
       <text class="goods-qty" wx:if="{{item.qtyText}}">{{item.qtyText}}</text>
     </view>
@@ -110,7 +110,7 @@
        · 金额取服务端 totalAmount（含水费/押金/配送费/楼层费），不在这里另算；
        · "已收齐 / 未收款"**必须人选**（默认两边都不选），不许自动默认已收。 -->
   <view class="seg-head lv2-group-heading lv2-group-money" wx:if="{{orderInfo && moneyMode !== 'collect'}}">
-    <icon name="wallet" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /><text class="seg-title">{{needCollect ? '本次收款' : '付款情况'}}</text>
+    <icon name="wallet" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text class="seg-title">{{needCollect ? '本次收款' : '付款情况'}}</text>
   </view>
   <view id="delivery-collection" class="money-card {{needCollect ? '' : 'lv2-money-standalone'}}" wx:if="{{orderInfo}}">
     <view class="money-line" wx:if="{{moneyMode === 'collect'}}">
@@ -172,7 +172,7 @@
        标题从卡里提到段头（§4 的段名就叫「实际收回空桶」）：`*` 表示这一单必须填，
        首单（整单都是新买的押金桶、本次不回桶）不挂这个星号 —— 与原来的分支口径一致。 -->
   <view class="seg-head lv2-group-heading lv2-group-physical" wx:if="{{isFirstBarrelOrder || hasBarrelItems}}">
-    <icon name="barrel" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /><text class="seg-title">实际收回空桶</text>
+    <icon name="barrel" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text class="seg-title">实际收回空桶</text>
     <text class="required" wx:if="{{!isFirstBarrelOrder}}">*</text>
     <view class="return-help" wx:if="{{!isFirstBarrelOrder}}"><help-tip title="随单退桶" text="水站会在原退桶申请里引用本次回桶记录，无需再登记一次。" /></view>
   </view>

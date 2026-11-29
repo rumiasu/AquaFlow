@@ -7,7 +7,7 @@ page {
   --primary-color: var(--spring-action, #244D69);
   --primary-light: var(--spring-action, #244D69);
   --primary-dark: var(--spring-pressed, #1b3d55);
-  --primary-bg: var(--spring-soft, #ededed);
+  --primary-bg: var(--spring-soft, #e7eef1);
 
   /* 「无渐变」硬规则：历史渐变变量统一降级为纯色（名字保留，见文件头注释） */
   --accent-color: var(--spring-action, #244D69);
@@ -40,7 +40,7 @@ page {
   /* 背景色 */
   --bg-color: var(--spring-canvas, #fbf9f4);
   --bg-white: var(--spring-card, #fffefb);
-  --bg-gray: var(--spring-soft, #ededed);
+  --bg-gray: var(--spring-soft, #e7eef1);
   --bg-card: var(--spring-card, #fffefb);
 
   /* 边框 */
@@ -103,7 +103,7 @@ page {
 
 /* 通用按钮 */
 .btn-primary {
-  background: var(--staff-control-solid,#333);
+  background: var(--primary-gradient);
   color: #fff;
   border: none;
   border-radius: var(--radius-md);
@@ -118,7 +118,7 @@ page {
 }
 
 .btn-success {
-  background: var(--staff-control-solid,#333);
+  background: var(--primary-color);
   color: #fff;
   border: none;
   border-radius: var(--radius-md);

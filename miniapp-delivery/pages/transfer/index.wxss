@@ -214,7 +214,7 @@
 }
 .page-state-text { display: block; font-size: 28rpx; color: var(--text-regular); line-height: 1.6; }
 .page-state-error { color: var(--error-color); }
-.page-state-retry { margin-top: 20rpx; font-size: 28rpx; color: #fff; background: var(--staff-control-solid,#333); }
+.page-state-retry { margin-top: 20rpx; font-size: 28rpx; color: #fff; background: var(--primary-color); }
 
 /* 户外阅读与窄屏操作：保持业务字段、动作与风险提示完整。 */
 .page-state-retry { height: auto; min-height: 96rpx; box-sizing: border-box; padding: 20rpx 24rpx; line-height: 1.45; white-space: normal; word-break: break-all; display: flex; align-items: center; justify-content: center; border-radius: 12rpx; }
@@ -281,10 +281,14 @@
 /* 已选图稿的页面级布局。 */
 .approved-ui .lv2-title-row { margin: 0 0 10px; background: transparent; box-shadow: none; }
 .approved-ui .order-card { display: grid; grid-template-columns: minmax(82px,.86fr) minmax(0,2fr); border: 1px solid var(--spring-line); border-radius: 8px; padding: 0; box-shadow: none; overflow: hidden; }
-.approved-ui .order-card .card-header { grid-column: 1; grid-row: 1 / span 5; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; background: var(--spring-soft); border: 0; padding: 9px; margin: 0; }
+.approved-ui .order-card .card-header { grid-column: 1; grid-row: 1 / span 5; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; background: var(--staff-quiet-panel, #fff); border: 0; padding: 9px; margin: 0; }
 .approved-ui .order-card .approved-transfer-details { padding: 9px; min-width: 0; }
-.approved-ui .approved-transfer-heading { display: flex; padding: 8px 12px; justify-content: space-between; gap: 8px; margin-bottom: 8px; background: var(--spring-soft); color: var(--spring-link); border-radius: 8px; }
+.approved-ui .approved-transfer-heading { display: flex; padding: 8px 12px; justify-content: space-between; gap: 8px; margin-bottom: 8px; background: var(--staff-quiet-panel, #fff); color: var(--spring-link); border-radius: 8px; }
 .approved-ui .approved-transfer-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; background: var(--spring-card); border-radius: 8px; }
 .approved-ui .approved-transfer-tabs button { width: 100%; padding: 0; background: transparent; }
 .approved-ui .approved-transfer-tabs .af-choice__face { display: block; width: 100%; padding: 9px; border: 0; border-radius: 0; background: transparent; }
 .approved-ui .approved-transfer-tabs .af-choice--selected .af-choice__face { border-bottom: 3px solid var(--spring-link); }
+
+
+/* Reference review: reserve blue fills for focus and status, not content panels. */
+.lv2-transfer .transfer-note{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 3px 0 0 var(--spring-action,#1264d6),inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:10px}

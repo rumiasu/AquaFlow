@@ -123,7 +123,7 @@
 .refund-note-form { margin-top:20rpx; padding-top:20rpx; border-top:1rpx solid var(--border-color); }
 
 .fb-card button:not(.af-action):not(.af-choice):not(.af-entry) { background: var(--bg-white); color: var(--spring-link); border: 1rpx solid var(--border-color); }
-.fb-card button:not(.af-action):not(.af-choice):not(.af-entry).primary-action { min-height: 48px; background: var(--staff-control-solid,#333); color: #fff; }
+.fb-card button:not(.af-action):not(.af-choice):not(.af-entry).primary-action { min-height: 48px; background: var(--primary-color); color: #fff; }
 .retry-btn { min-height: 44px; }
 
 .section-tabs { display:flex; gap:12rpx; margin-bottom:20rpx; }
@@ -185,3 +185,8 @@ button.af-entry::after { border:0; }
 .approved-ui .approved-dispute-record .b3-dispute-state { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; border-radius: 7px; padding: 6px; background: var(--spring-soft); text-align: center; }
 .approved-ui .approved-dispute-detail { min-width: 0; }
 .approved-ui .approved-dispute-detail button { width: 100%; margin: 5px 0 0; font-size: 13px; padding: 6px; }
+
+
+/* Reference review: reserve blue fills for focus and status, not content panels. */
+.section-tabs{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px}
+.approved-ui .approved-dispute-record .b3-dispute-state{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px}

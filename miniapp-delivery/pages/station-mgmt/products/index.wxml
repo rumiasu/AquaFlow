@@ -262,7 +262,7 @@
       <button wx:if="{{quickPrice.groupId || quickPrice.canStartGroup}}" class="af-action af-action--secondary ref-price-link" bindtap="onOpenGroupPromotions" data-source="price" data-id="{{quickPrice.groupId}}" disabled="{{quickPriceSaving || posterLoading || quickPrice.dirty || quickPrice.checkValue !== null}}"><text>{{quickPrice.groupId ? (quickPrice.groupName || '查看已参加的混款促销') : '用这款新建混款促销'}}</text><text class="ref-price-link__target">{{quickPrice.groupId ? '查看 ›' : '去设置 ›'}}</text></button>
       <button wx:if="{{quickPrice.category === 1}}" class="af-action af-action--secondary ref-price-link" bindtap="onQuickTicketTiers" disabled="{{quickPriceSaving || posterLoading || quickPrice.dirty || quickPrice.checkValue !== null}}"><text>设置水票套餐</text><text class="ref-price-link__target">去设置 ›</text></button>
       <block wx:if="{{quickPrice.promoAvailable}}">
-        <label class="quick-promotion-toggle"><text>同款多买优惠</text><switch checked="{{quickPrice.promoActive}}" color="{{appearance === 'dark' ? '#8b8b8b' : '#545454'}}" bindchange="onQuickPromotionSwitch" disabled="{{quickPriceSaving || posterLoading || quickPrice.checkValue !== null}}" /></label>
+        <label class="quick-promotion-toggle"><text>同款多买优惠</text><switch checked="{{quickPrice.promoActive}}" color="{{appearance === 'dark' ? '#4b92ff' : '#0b5cd5'}}" bindchange="onQuickPromotionSwitch" disabled="{{quickPriceSaving || posterLoading || quickPrice.checkValue !== null}}" /></label>
         <block wx:if="{{quickPrice.promoActive}}">
           <text class="product-field-help">{{quickPrice.legacy ? '保存后替换原促销。' : ''}}买到哪一档，本次同款都按该档单价。</text>
           <view class="bundle-edit-row" wx:for="{{quickPrice.tiers}}" wx:key="key">

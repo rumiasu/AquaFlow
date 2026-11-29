@@ -123,7 +123,7 @@
   font-size: 14px;
 }
 .btn-half.ghost { background: var(--spring-card); color: var(--spring-link); border: 2rpx solid var(--primary-color); }
-.btn-half.primary { background: var(--staff-control-solid,#333); color: #fff; font-weight: 600; }
+.btn-half.primary { background: var(--primary-gradient); color: #fff; font-weight: 600; }
 .footer-tip {
   margin: 20rpx 24rpx 60rpx;
   font-size: 24rpx;

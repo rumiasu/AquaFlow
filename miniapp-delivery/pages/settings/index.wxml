@@ -1,5 +1,5 @@
 <view class="approved-ui container b2-page b2-d44 af2-page lv2-page lv2-settings spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
-<view class="lv2-title-row"><view class="af2-icon-tile lv2-neutral-tile"><icon name="settings" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /></view><text>设置</text></view>
+<view class="lv2-title-row"><view class="af2-icon-tile lv2-neutral-tile"><icon name="settings" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view><text>设置</text></view>
   <view class="spring-settings"><spring-appearance appearance="{{appearance}}" preference="{{appearancePreference}}" scope="跟随系统会随手机切换日间和夜间外观。" /></view>
   <!-- 账号信息 -->
   <view class="section">
@@ -38,7 +38,7 @@
         <text class="setting-label">待办提醒</text>
         <text class="setting-sub">打开小程序时更新。有紧急待办，首页会显示红点。</text>
       </view>
-      <switch checked="{{reminderEnabled}}" bindchange="onToggleReminder" color="{{appearance === 'dark' ? '#a2e6ce' : '#4b4b4b'}}" />
+      <switch checked="{{reminderEnabled}}" bindchange="onToggleReminder" color="{{appearance === 'dark' ? '#a2e6ce' : '#0753ca'}}" />
     </view>
   </view>
 
@@ -46,7 +46,7 @@
   <view class="section">
     <text class="section-title">其他</text>
     <view class="af-entry b2-setting-row" bindtap="onClearCache">
-      <icon name="settings" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /><text class="setting-label">清除缓存</text>
+      <icon name="settings" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text class="setting-label">清除缓存</text>
       <text class="setting-arrow"></text>
     </view>
   </view>

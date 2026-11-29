@@ -78,7 +78,7 @@
   font-size: 14px;
   font-weight: 600;
 }
-.btn-main { background: var(--staff-control-solid,#333); color: #fff; }
+.btn-main { background: var(--primary-gradient); color: #fff; }
 .btn-danger { background: var(--spring-card); color: var(--error-color); border: 2rpx solid var(--error-color); }
 .footer-tip {
   margin: 8rpx 24rpx 60rpx;
@@ -131,7 +131,7 @@ button.af-entry { margin:0; border:0; border-radius:0; line-height:22px; font-si
 button.af-entry::after { border:0; }
 
 /* Visual v2: page-specific information and action grouping. */
- .head { padding:16px; border-radius:14px; background:var(--af2-surface-current); } .head-left,.head .status { color:var(--af2-ink-current); } .snap-head { background:var(--af2-surface-neutral); color:var(--af2-ink-neutral); border-radius:8px; } .snap-row { border-bottom:1px solid var(--af-border); } .card { border-radius:14px; box-shadow:none; }
+ .head { padding:16px; border-radius:14px; background:var(--staff-quiet-panel, #fff); } .head-left,.head .status { color:var(--af2-ink-current); } .snap-head { background:var(--af2-surface-neutral); color:var(--af2-ink-neutral); border-radius:8px; } .snap-row { border-bottom:1px solid var(--af-border); } .card { border-radius:14px; box-shadow:none; }
 
 /* 2026-11-02：长页末项与操作保留底部安全区；只调整本页容器，不改变业务分支。 */
 .container { box-sizing:border-box; padding-bottom:calc(32px + env(safe-area-inset-bottom)); }
@@ -153,5 +153,5 @@ button.af-entry::after { border:0; }
 
 /* 已选图稿的页面级布局。 */
 .approved-ui .card { border: 1px solid var(--spring-line); border-radius: 8px; box-shadow: none; }
-.approved-ui .head { background: var(--spring-soft); border-radius: 6px; padding: 8px; }
-.approved-ui .snap-head { background: var(--spring-soft); padding: 8px; border-radius: 6px; }
+.approved-ui .head { background: var(--staff-quiet-panel, #fff); border-radius: 6px; padding: 8px; }
+.approved-ui .snap-head { background: var(--staff-quiet-panel, #fff); padding: 8px; border-radius: 6px; }

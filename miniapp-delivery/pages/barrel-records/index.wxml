@@ -1,7 +1,7 @@
 <view class="approved-ui container b2-page b2-d39 af2-page lv2-page lv2-barrels spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
   <view class="page-state" wx:if="{{loading}}"><text class="page-state-text">{{loaded ? '正在刷新...' : '加载中...'}}</text></view>
   <view class="page-state page-state--error" wx:if="{{error}}"><text class="page-state-text page-state-error">{{error}}</text><button bindtap="onRetry" class="af-action af-action--quiet"><view class="af-action__face">重试</view></button></view>
-<view class="lv2-title-row"><view class="af2-icon-tile lv2-physical-tile"><icon name="barrel" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /></view><text>空桶记录</text></view>
+<view class="lv2-title-row"><view class="af2-icon-tile lv2-physical-tile"><icon name="barrel" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view><text>空桶记录</text></view>
   <view class="summary-card" wx:if="{{loaded && records.length}}">
     <view class="summary-item">
       <text class="summary-num">{{totalDeliveries}}</text>
@@ -51,7 +51,7 @@
   </view>
 
   <view class="empty" wx:if="{{loaded && !loading && !error && records.length === 0}}">
-    <view class="af2-icon-tile lv2-physical-tile"><icon name="barrel" size="32px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /></view><text>暂无空桶回收记录</text>
+    <view class="af2-icon-tile lv2-physical-tile"><icon name="barrel" size="32px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view><text>暂无空桶回收记录</text>
   </view>
 </view>
 <business-dialog id="business-dialog" appearance="{{appearance}}" />

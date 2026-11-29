@@ -66,7 +66,7 @@ textarea { width: 100%; height: 180rpx; margin-bottom: 24rpx; font-size: 26rpx;
 .account-page .record .af-entry__title { color:var(--af2-ink); font-size:15px; font-weight:600; overflow-wrap:anywhere; }
 .account-page .record-status { color:var(--spring-link); font-size:12px; }
 .account-page .record .af-entry__arrow { flex:none; color:var(--af2-muted); }
-.request-status { display:inline-block; padding:8rpx 16rpx; border-radius:var(--radius-sm); background:var(--primary-bg); color:var(--spring-link); font-size:var(--text-body); }
+.request-status { display:inline-block; padding:8rpx 16rpx; border-radius:var(--radius-sm); background:var(--primary-bg); color:var(--spring-link); font-size:var(--text-body);box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 .body { word-break:normal; overflow-wrap:anywhere; }
 .error { overflow-wrap:anywhere; }
 .card textarea { font-size:var(--text-body); min-height:160rpx; }
@@ -80,3 +80,7 @@ textarea { width: 100%; height: 180rpx; margin-bottom: 24rpx; font-size: 26rpx;
 .approved-ui .approved-process > view { display: grid; justify-items: center; gap: 7px; font-size: 12px; color: var(--spring-muted); }
 .approved-ui .card picker { display: block; padding: 4px 10px; border: 1px solid var(--spring-line); border-radius: 6px; }
 .approved-ui .card textarea { min-height: 96px; margin: 10px 0; border-radius: 6px; }
+
+
+/* Reference review: reserve blue fills for focus and status, not content panels. */
+.approved-ui .approved-intake-scope{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 3px 0 0 var(--spring-action,#1264d6),inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:10px}

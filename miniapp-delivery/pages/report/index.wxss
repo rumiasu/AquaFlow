@@ -26,7 +26,7 @@
 }
 
 .footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg-card); padding: var(--spacing-lg) var(--spacing-md); padding-bottom: calc(var(--spacing-lg) + env(safe-area-inset-bottom)); box-shadow: 0 -4rpx 20rpx rgba(0,0,0,.06); }
-.btn-submit { width: 100%; background: var(--staff-control-solid,#333); color: #fff; border: none; border-radius: 12rpx; font-size: var(--font-lg); font-weight: 600; padding: var(--spacing-lg) 0; }
+.btn-submit { width: 100%; background: var(--primary-color); color: #fff; border: none; border-radius: 12rpx; font-size: var(--font-lg); font-weight: 600; padding: var(--spacing-lg) 0; }
 .btn-submit::after { border: none; }
 .btn-submit[disabled] { opacity: .5; }
 
@@ -110,3 +110,7 @@
 .approved-ui .approved-report-history { margin-top: 12px; padding: 10px 12px; border-top: 1px solid var(--spring-line); border-radius: 0; }
 .approved-ui .approved-report-history .history-item { display: flex; gap: 8px; align-items: flex-start; background: var(--spring-card); border: 1px solid var(--spring-line); padding: 10px; border-radius: 8px; }
 .approved-ui .approved-report-history .history-meta { margin-top: 4px; }
+
+
+/* Reference review: reserve blue fills for focus and status, not content panels. */
+.lv2-report .content-input{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px}

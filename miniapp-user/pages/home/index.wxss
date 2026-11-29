@@ -32,49 +32,7 @@
   gap: 20rpx;
   padding: 16rpx 24rpx;
 }
-.hero-l {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-.hero-title {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  min-width: 0;
-}
 /* 品牌桶标（纯 CSS 几何桶：提手弧 + 桶身两道棱线，单色深靛）——蓝色合法出现处 ① */
-.brand-mark {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: none;
-}
-.brand-mark-handle {
-  width: 20rpx;
-  height: 10rpx;
-  border: 3rpx solid var(--primary-color);
-  border-bottom: none;
-  border-radius: 10rpx 10rpx 0 0;
-}
-.brand-mark-body {
-  width: 34rpx;
-  height: 40rpx;
-  border: 3rpx solid var(--primary-color);
-  border-radius: 6rpx 6rpx 10rpx 10rpx;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 6rpx;
-}
-.brand-mark-line {
-  width: 18rpx;
-  height: 3rpx;
-  border-radius: 2rpx;
-  background: var(--primary-color);
-}
 .station-chip {
   display: flex;
   align-items: center;
@@ -98,23 +56,6 @@
   flex: none;
 }
 /* 问候语：保留（js 按小时生成）但降为一行辅助文字，不占首屏主位 */
-.hero-greet {
-  font-size: var(--font-sm);
-  color: var(--text-regular);
-  margin-top: 12rpx;
-}
-.hero-img {
-  width: 120rpx;
-  height: 160rpx;
-  border-radius: var(--radius-md);
-  flex: none;
-  background: var(--bg-gray);
-}
-.hero-img-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
 /* ══ 收货地址：紧跟站名的第二项，整卡可点 ══ */
 .addr {
@@ -122,11 +63,6 @@
   align-items: center;
   gap: 16rpx;
   padding: 16rpx 24rpx;
-}
-.addr-label {
-  font-size: var(--font-sm);
-  color: var(--text-regular);
-  flex: none;
 }
 .addr-text {
   flex: 1;
@@ -160,9 +96,6 @@
   color: var(--text-regular);
   margin-top: 12rpx;
   line-height: 1.7;
-}
-.guest-cta {
-  margin-top: 32rpx;
 }
 .state-btn {
   margin-top: 32rpx;
@@ -279,15 +212,6 @@
   margin-top: 4rpx;
   line-height: 1.5;
 }
-.again-btn {
-  flex: none;
-  font-size: var(--font-md);
-  color: var(--text-primary);
-  border: 1rpx solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 10rpx 20rpx;
-  background: var(--spring-card,#fff);
-}
 
 /* ══ 订水区：左图右文，72×96 → 144×192rpx 商品图 ══ */
 .shop-sec {
@@ -382,42 +306,6 @@
   display: flex;
   align-items: center;
   flex: none;
-}
-.stepper-hit {
-  width: 88rpx;
-  height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.stepper-btn {
-  width: 52rpx;
-  height: 52rpx;
-  border-radius: var(--radius-md);
-  border: 1rpx solid var(--border-color);
-  background: var(--spring-card,#fff);
-  font-size: 14px;
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.stepper-btn.on {
-  background: var(--primary-color);
-  border-color: var(--primary-color);
-  color: #fff;
-}
-.stepper-qty {
-  min-width: 60rpx;
-  text-align: center;
-  font-size: var(--font-md);
-  font-weight: 600;
-}
-.stepper-hint {
-  min-width: 60rpx;
-  text-align: center;
-  font-size: var(--font-sm);
-  color: var(--text-secondary);
 }
 
 /* ══ 水桶与押金入口（首页只留入口，口径明细在桶账页） ══ */
@@ -601,16 +489,6 @@
   font-size: var(--font-sm);
   color: var(--text-secondary);
 }
-.station-picker-retry {
-  margin-top: 20rpx;
-  min-height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28rpx;
-  color: var(--primary-dark);
-  background: var(--primary-bg);
-}
 
 /* ========== 水站营业状态（软状态）：与站名同属头部，页面最顶部、左对齐 ==========
    只提示不阻断；配色由 customerHint 决定（warn = 后端说需要提醒），前端不做 1..4 映射 */
@@ -691,18 +569,8 @@
 .again-img { width: 80rpx; height: 104rpx; }
 .again-title { font-size: 32rpx; font-weight: 700; }
 .again-preview { font-size: 26rpx; color: var(--text-regular); }
-.again-btn { box-sizing: border-box; min-height: 44px; padding: 20rpx 24rpx; background: var(--primary-color); color: #fff; display: flex; align-items: center; font-weight: 600; }
 .product-poster { display: flex; align-items: center; gap: 16rpx; margin-top: 20rpx; padding: 24rpx; border: 1rpx solid #CCE0FF; border-radius: var(--radius-lg); background: var(--spring-soft,#EAF3FF); }
-.poster-copy { flex: 1; min-width: 0; }
-.poster-kicker { display: block; font-size: 24rpx; color: var(--primary-dark); }
-.poster-name { display: block; margin-top: 8rpx; font-size: 34rpx; font-weight: 700; color: var(--text-primary); word-break: break-all; }
 .poster-spec, .poster-fee { display: block; margin-top: 8rpx; font-size: 24rpx; color: var(--text-regular); line-height: 1.5; }
-.poster-price { display: block; margin-top: 12rpx; font-size: 40rpx; font-weight: 700; color: var(--spring-warn,#AE4612); }
-.poster-unit { font-size: 24rpx; font-weight: 400; color: var(--text-regular); }
-.poster-link { display: block; margin-top: 12rpx; font-size: 28rpx; color: var(--primary-dark); font-weight: 600; }
-.poster-visual { width: 152rpx; flex: none; text-align: center; }
-.poster-image { width: 152rpx; height: 192rpx; }
-.poster-image-note { font-size: 22rpx; color: var(--text-regular); }
 .shop-sec { padding: 0; }
 .sec-head { align-items: center; flex-wrap: wrap; padding: 8rpx 20rpx; gap: 8rpx; }
 .sec-title { font-size: 32rpx; margin-right: auto; }
@@ -711,8 +579,6 @@
 .prod-name { font-size: 30rpx; word-break: break-all; }
 .prod-purchase-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .prod-price-row { margin-top: 0; min-height: 88rpx; }
-.stepper-qty, .stepper-hint { min-width: 48rpx; }
-.stepper-hint { display: none; }
 .checkout { background: var(--spring-card,#fff); gap: 16rpx; }
 .cta { box-sizing: border-box; min-height: 48px; padding: 20rpx 32rpx; border-radius: var(--radius-md); letter-spacing: 0; }
 
@@ -722,20 +588,8 @@
 .poster-art-image { display: block; width: 100%; height: 100%; }
 .poster-headline { position: absolute; top: 36rpx; left: 24rpx; width: 45%; color: var(--spring-jade,#0D4FA8); font-size: 40rpx; font-weight: 800; line-height: 1.3; }
 .poster-headline text { display: block; }
-.poster-art-note { position: absolute; right: 12rpx; bottom: 10rpx; max-width: 55%; padding: 4rpx 10rpx; border-radius: 4rpx; color: #fff; background: rgba(12,46,84,.82); font-size: 22rpx; line-height: 1.5; }
 .poster-art-fallback { height: 170rpx; }
 .poster-art-fallback .poster-headline { width: auto; }
-.poster-product { display: flex; align-items: center; gap: 16rpx; padding: 20rpx 24rpx 12rpx; }
-.poster-product-image { width: 64rpx; height: 88rpx; flex: none; border-radius: 6rpx; background: var(--bg-gray); }
-.poster-product-placeholder { display: flex; align-items: center; justify-content: center; font-size: 22rpx; color: var(--text-regular); }
-.poster-copy { flex: 1; min-width: 0; }
-.poster-kicker { font-size: 22rpx; color: var(--text-regular); }
-.poster-name { margin-top: 4rpx; font-size: 28rpx; line-height: 1.4; }
-.poster-spec, .poster-image-note { display: block; margin-top: 4rpx; font-size: 22rpx; line-height: 1.5; color: var(--text-regular); }
-.poster-buy { flex: none; max-width: 220rpx; text-align: right; }
-.poster-price { margin-top: 0; font-size: 36rpx; line-height: 1.3; }
-.poster-unit { display: block; margin-top: 4rpx; font-size: 22rpx; line-height: 1.5; }
-.poster-link { margin-top: 4rpx; font-size: 26rpx; line-height: 1.5; }
 .poster-fee { margin-top: 0; padding: 0 24rpx 20rpx; font-size: 24rpx; line-height: 1.5; }
 
 /* 顶部装饰层不参与布局；失败时回到原浅灰底。 */
@@ -779,15 +633,11 @@
 .home-feedback-title, .home-feedback-sub, .home-feedback-detail { display: block; }
 .home-feedback-title { color: var(--spring-muted,#384C63); font-size: 26rpx; font-weight: 600; line-height: 1.5; }
 .home-feedback-sub { color: var(--spring-muted,#637083); font-size: 22rpx; line-height: 1.5; }
-.home-feedback-retry, .home-feedback-toggle { margin: 0; padding: 16rpx 12rpx; min-height: 88rpx; min-width: 80rpx; border-radius: 12rpx; font-size: 26rpx; line-height: 1.5; display: flex; align-items: center; justify-content: center; flex: none; background: transparent; color: var(--spring-jade,#275F9D); }
-.home-feedback-retry { background: var(--spring-soft,#EAF3FC); font-weight: 600; }
-.home-feedback-retry::after, .home-feedback-toggle::after, .home-primary::after, .home-text-action::after { border: 0; }
 .home-feedback-details { border-top: 1rpx solid var(--spring-line,#DEE7F0); margin-top: 12rpx; padding-top: 12rpx; }
 .home-feedback-detail { font-size: 24rpx; line-height: 1.6; color: var(--spring-muted,#526277); margin-top: 8rpx; word-break: break-all; }
 .home-loading { min-height: 480rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16rpx; }
 .home-loading-mark { width: 40rpx; height: 40rpx; border: 4rpx solid var(--spring-line,#CFE1F2); border-top-color: #356B9F; border-radius: 50%; }
 .home-loading-title { font-size: 30rpx; color: var(--spring-muted,#384C63); font-weight: 600; }
-.home-loading-sub { font-size: 26rpx; color: var(--spring-muted,#637083); }
 .station-welcome { margin-top: 24rpx; padding: 48rpx 32rpx 40rpx; text-align: center; display: flex; flex-direction: column; align-items: center; background: rgba(255,255,255,.9); }
 .station-welcome-art { width: 240rpx; height: 160rpx; position: relative; margin-bottom: 24rpx; }
 .station-welcome-route { position: absolute; width: 168rpx; height: 62rpx; left: 30rpx; bottom: 12rpx; border: 2rpx dashed #A9C9E4; border-radius: 50%; transform: rotate(-12deg); }
@@ -796,33 +646,23 @@
 .station-welcome-house { position: absolute; right: 28rpx; bottom: 32rpx; width: 78rpx; height: 62rpx; border: 3rpx solid #82A7C5; border-radius: 8rpx; background: var(--spring-soft,#F3F8FC); }
 .station-welcome-house::before { content: ''; position: absolute; width: 54rpx; height: 54rpx; left: 9rpx; top: -29rpx; border-top: 3rpx solid #82A7C5; border-left: 3rpx solid #82A7C5; transform: rotate(45deg); background: var(--spring-soft,#F3F8FC); z-index: -1; }
 .station-welcome-house > view { width: 22rpx; height: 34rpx; margin: 26rpx auto 0; background: #D8EAF8; border-radius: 5rpx 5rpx 0 0; }
-.station-welcome-kicker { color: #587D9E; font-size: 24rpx; line-height: 1.5; margin-bottom: 16rpx; }
 .station-welcome-title { color: var(--spring-ink,#25384C); font-size: 36rpx; font-weight: 600; line-height: 1.5; }
-.station-welcome-desc { color: var(--spring-muted,#637083); font-size: 26rpx; line-height: 1.7; margin-top: 16rpx; }
-.home-primary { width: 100%; box-sizing: border-box; min-height: 48px; margin: 32rpx 0 0; padding: 24rpx; border-radius: 18rpx; background: var(--primary-color); color: white; font-size: 16px; font-weight: 600; line-height: 1.5; display: flex; align-items: center; justify-content: center; }
-.home-text-action { margin: 12rpx 0 0; min-height: 88rpx; padding: 20rpx 24rpx; font-size: 28rpx; color: #365F86; line-height: 1.5; background: transparent; }
 .catalog-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 36rpx 32rpx 20rpx; }
 .catalog-state-mark { width: 88rpx; height: 88rpx; border-radius: 50%; background: var(--spring-soft,#EBF2F8); color: #5C7C98; font-size: 40rpx; display: flex; align-items: center; justify-content: center; margin-bottom: 20rpx; }
 .catalog-state-title { color: var(--spring-ink,#25384C); font-size: 32rpx; font-weight: 600; line-height: 1.5; }
 .catalog-state-desc { color: var(--spring-muted,#637083); font-size: 26rpx; line-height: 1.7; margin-top: 14rpx; }
-.catalog-state .home-primary { margin-top: 24rpx; }
 .sum-recovery { display: block; color: var(--spring-warn,#8A5B2D); font-size: 24rpx; line-height: 1.5; margin-top: 8rpx; }
 
 /* 小屏仍保留实际触控尺寸，避免rpx随320px视口缩到44px以下。 */
-.home-feedback-retry, .home-feedback-toggle, .home-text-action { min-height: 44px; min-width: 44px; }
-.home-primary { min-height: 48px; }
 .station-welcome-house { z-index: 0; }
 
 /* 手机反馈：服务标题、站名与切换入口分层，不增加宣传卡。 */
 .home-nav-title { padding-left:18rpx; border-left:6rpx solid var(--primary-color); }
 .home-station-heading,.hero-intro { min-width:0; width:100%; }
 .home-section-label { display:block; margin-bottom:8rpx; font-size:24rpx; line-height:1.5; color:var(--text-regular); }
-.hero-intro .hero-brand { display:block; font-size:36rpx; font-weight:600; line-height:1.5; color:var(--text-primary); }
 .home-station-heading .station-chip { box-sizing:border-box; width:100%; }
 
 /* 选水置于海报之前；数量允许输入，关键点击区采用CSS px。 */
-.stepper-quantity-input { min-height:48px; width:56px; min-width:44px; text-align:center; background:var(--spring-card,#fff); border:1rpx solid var(--border-color); border-radius:8rpx; font-size:18px; }
-.stepper-hit { min-width:48px; min-height:48px; }
 .stepper { flex-wrap:nowrap; }
 .prod-purchase-row { flex-wrap:wrap; gap:16rpx; }
 .prod-name { font-size:16px; line-height:1.5; }
@@ -847,7 +687,6 @@
 .station-chip-arrow { font-size:14px; }
 .addr { min-height:60px; padding:12px 14px; border:1px solid var(--spring-line,#DDE5EF); border-radius:14px; gap:12px; }
 .addr-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:3px; }
-.addr-label { font-size:13px; line-height:1.4; }
 .addr-text { font-size:15px; line-height:1.5; overflow-wrap:anywhere; }
 .ship,.again { border-radius:14px; border-color:var(--spring-line,#DDE5EF); margin-top:12px; padding:12px 14px; }
 .ship-title,.again-title { font-size:16px; line-height:1.4; }
@@ -873,7 +712,6 @@
 .poster-art-image,.poster-fallback-icon { position:absolute; top:0; left:0; width:100%; height:100%; }
 .poster-fallback-icon { display:flex; align-items:center; justify-content:flex-end; padding-right:14%; box-sizing:border-box; }
 .poster-headline,.poster-art-fallback .poster-headline { position:absolute; top:12px; left:14px; width:42%; color:var(--spring-ink,#223247); font-size:18px; line-height:1.3; font-weight:600; }
-.poster-scene-sub { display:block; margin-top:4px; color:var(--spring-muted,#5D6B7D); font-size:12px; line-height:1.4; font-weight:400; }
 .poster-fee { display:block; padding:8px 2px 0; color:var(--spring-muted,#5D6B7D); font-size:12px; line-height:1.5; }
 .checkout { gap:8px; padding:12px 16px calc(12px + env(safe-area-inset-bottom)); }
 .sum-total { min-width:0; flex-shrink:1; white-space:normal; overflow-wrap:anywhere; font-size:24px; line-height:1.3; }
@@ -977,3 +815,9 @@
 
 .approved-ui .home-tap-feedback { background:var(--spring-soft); }
 .approved-ui .card.ship.home-tap-feedback, .approved-ui .af-action.home-tap-feedback { opacity:.82; }
+
+
+/* Reference review: reserve blue fills for focus and status, not content panels. */
+.customer-catalog .ship{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px}
+.approved-ui .approved-home-selection{background-color:transparent;background-image:none;border-bottom:1px solid var(--spring-line);border-radius:0}
+.featured-retail-poster{background-color:var(--spring-card,#fff);box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px}

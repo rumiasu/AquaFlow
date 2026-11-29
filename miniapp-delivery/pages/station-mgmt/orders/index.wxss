@@ -3,16 +3,16 @@
 .container { background: var(--bg-color); min-height: 100vh; padding: 24rpx; }
 .tab-bar { display: flex; background: var(--bg-card); border-radius: 16rpx; margin-bottom: 24rpx; overflow: hidden; }
 .tab-item { flex: 1; text-align: center; padding: 20rpx 0; font-size: 28rpx; color: var(--text-regular); }
-.tab-item.active { color: var(--spring-link); font-weight: 600; background: var(--primary-bg); }
+.tab-item.active { color: var(--spring-link); font-weight: 600; background: var(--primary-bg);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 .tab-badge { display: inline-block; min-width: 32rpx; box-sizing: border-box; padding: 0 10rpx; margin-left: 8rpx; font-size: 24rpx; font-weight: 400; line-height: 32rpx; border-radius: 16rpx; background: var(--border-color); color: var(--text-secondary); vertical-align: middle; }
-.tab-item.active .tab-badge { background: var(--staff-control-solid,#333); color: #fff; }
+.tab-item.active .tab-badge { background: var(--primary-color); color: #fff; }
 .order-card { background: var(--bg-card); border-radius: 20rpx; padding: 24rpx; margin-bottom: 20rpx; box-shadow: var(--shadow-sm); }
 .card-header { display: flex; align-items: center; margin-bottom: 16rpx; }
 .status-tag { font-size: 24rpx; padding: 4rpx 16rpx; border-radius: 20rpx; margin-right: 16rpx; }
 .status-pending { background: var(--warning-bg); color: var(--warning-color); }
-.status-delivering { background: var(--primary-bg); color: var(--spring-link); }
+.status-delivering { background: var(--primary-bg); color: var(--spring-link);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 .status-completed { background: var(--success-bg); color: var(--success-color); }
-.status-delivered { background: var(--spring-soft); color: var(--spring-jade); }
+.status-delivered { background: var(--spring-soft); color: var(--spring-jade);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 
 .status-warning { background: var(--warning-bg); color: var(--warning-color); }
 .status-cancelled { background: var(--spring-soft); color: var(--text-secondary); }
@@ -96,7 +96,7 @@ button.af-entry { margin:0; border:0; border-radius:0; line-height:22px; font-si
 button.af-entry::after { border:0; }
 
 /* Visual v2: page-specific information and action grouping. */
- .tab-bar .af-choice { min-width:44px; } .order-card { border-radius:0; border:0; border-bottom:1px solid var(--af-border); box-shadow:none; } .cross-card { background:var(--af2-surface-current); border:0; border-radius:14px; } .cross-title,.cross-amount { color:var(--af2-ink-current); } .order-list { background:var(--af2-surface); }
+ .tab-bar .af-choice { min-width:44px; } .order-card { border-radius:0; border:0; border-bottom:1px solid var(--af-border); box-shadow:none; } .cross-card { background:var(--staff-quiet-panel, #fff); border:0; border-radius:14px; } .cross-title,.cross-amount { color:var(--af2-ink-current); } .order-list { background:var(--af2-surface); }
 
 /* 2026-11-02：长页末项与操作保留底部安全区；只调整本页容器，不改变业务分支。 */
 .container { box-sizing:border-box; padding-bottom:calc(32px + env(safe-area-inset-bottom)); }
@@ -142,7 +142,50 @@ button.af-entry::after { border:0; }
 .cross-row .customer-name { min-width:0; overflow-wrap:anywhere; }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .order-shortcuts { background: var(--spring-soft); display: flex; gap: 6px; border-radius: 8px; }
-.approved-ui .order-shortcuts .af-action { background: var(--spring-card); color: var(--spring-link); border-radius: 6px; margin: 5px; }
 .approved-ui .tab-bar { background: var(--spring-card); border-radius: 8px; }
 .approved-ui .order-card { border: 1px solid var(--spring-line); box-shadow: none; border-radius: 8px; }
+
+/* Restore blue selection and links, without filling the shortcut strip and every order. */
+.atlas-dispatch .order-card.station-order-current { background:var(--spring-card,#fff); border-left:2px solid var(--atlas-action); }
+
+/* The two work destinations share one quiet strip, separate from the list filters. */
+.approved-ui .order-shortcuts {display:flex;gap:0;margin:0 0 12px;border:1px solid var(--spring-line);border-radius:10px;background:var(--spring-card,#fff);overflow:hidden}
+.approved-ui button.order-work-link {box-sizing:border-box;display:flex;flex:1 1 0;min-width:0;align-items:center;gap:7px;min-height:44px;margin:0;padding:0 12px;border:0;border-radius:0;background:transparent;color:var(--spring-ink);font-size:13px;line-height:20px;text-align:left}
+.approved-ui button.order-work-link+button.order-work-link {border-left:1px solid var(--spring-line)}
+.approved-ui button.order-work-link::after {border:0}
+.approved-ui .order-work-label {flex:1;white-space:nowrap}
+.approved-ui .order-work-chevron {color:var(--spring-muted);font-size:18px;flex:none}
+.approved-ui button.order-work-link-pressed {background:var(--ref-subtle,var(--spring-canvas,#fff))}
+
+/* Keep the existing water motif on the header only. */
+.approved-ui .work-head {
+  background-image:
+    radial-gradient(circle at 91% 23%, rgba(40,114,205,.18) 0, rgba(40,114,205,.18) 2px, transparent 3px),
+    radial-gradient(circle at 51% 34%, rgba(40,114,205,.14) 0, rgba(40,114,205,.14) 1.5px, transparent 2.5px),
+    radial-gradient(circle at 96% 55%, rgba(40,114,205,.12) 0, rgba(40,114,205,.12) 1px, transparent 2px),
+    radial-gradient(ellipse at 96% 162%, transparent 41%, rgba(36,114,210,.14) 42%, rgba(36,114,210,.06) 55%, transparent 57%),
+    radial-gradient(ellipse at 96% 193%, transparent 47%, rgba(36,114,210,.09) 48%, rgba(36,114,210,.04) 51%, transparent 52%),
+    radial-gradient(ellipse at 99% 201%, rgba(36,114,210,.12) 0, rgba(36,114,210,.07) 45%, transparent 46%);
+  background-repeat: no-repeat;
+  background-size: 68% 100%;
+  background-position: right bottom;
+}
+.approved-ui.spring-night .work-head {background-image:none}
+
+/* The feed background sits behind filters and opaque order cards. */
+.approved-ui .order-feed-backdrop {
+  background-image:
+    radial-gradient(circle at 91% 23%, rgba(40,114,205,.18) 0, rgba(40,114,205,.18) 2px, transparent 3px),
+    radial-gradient(circle at 51% 34%, rgba(40,114,205,.14) 0, rgba(40,114,205,.14) 1.5px, transparent 2.5px),
+    radial-gradient(circle at 96% 55%, rgba(40,114,205,.12) 0, rgba(40,114,205,.12) 1px, transparent 2px),
+    radial-gradient(ellipse at 96% 162%, transparent 41%, rgba(36,114,210,.14) 42%, rgba(36,114,210,.06) 55%, transparent 57%),
+    radial-gradient(ellipse at 96% 193%, transparent 47%, rgba(36,114,210,.09) 48%, rgba(36,114,210,.04) 51%, transparent 52%),
+    radial-gradient(ellipse at 99% 201%, rgba(36,114,210,.12) 0, rgba(36,114,210,.07) 45%, transparent 46%);
+  background-repeat: no-repeat;
+  background-size: 72% 125px;
+  background-position: right 34px;
+}
+.approved-ui.spring-night .order-feed-backdrop {background-image:none}
+.approved-ui .order-feed-backdrop .order-list {background:transparent}
+.approved-ui .order-feed-backdrop .order-list .order-card,
+.approved-ui .order-feed-backdrop .order-list .empty {background-color:var(--spring-card,#fff)}

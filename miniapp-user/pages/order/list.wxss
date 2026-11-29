@@ -108,7 +108,7 @@
 .customer-orders .order-list { padding:8px 16px; }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .orders-heading { background: var(--spring-soft); border: 0; box-shadow: none; border-radius: 8px; }
+.approved-ui .orders-heading { background: transparent; border: 0; box-shadow: none; }
 .approved-ui .order-filters { gap: 5px; background: var(--spring-card); padding: 4px; border-radius: 8px; }
 .approved-ui .order-filters .af-choice { min-width: 0; }
 .approved-ui .approved-orders-upcoming { display: grid; grid-template-columns: 25px 1fr auto; align-items: center; gap: 12px; padding: 12px; }
@@ -121,3 +121,35 @@
 .orders-loading-line--title { width:30%; height:15px; }
 .orders-loading-line--item { width:72%; }
 .orders-loading-line--detail { width:48%; margin-bottom:0; }
+
+/* Rounded filter states and a quiet bottom accent for the existing empty view. */
+.approved-ui.customer-orders .order-filters {border:1px solid var(--spring-line);border-radius:14px}
+.approved-ui.customer-orders .order-filters .af-choice__face {border:1px solid transparent;border-radius:10px;box-shadow:none}
+.approved-ui.customer-orders .order-filters .af-choice--selected .af-choice__face {background:var(--spring-soft);border-color:var(--spring-action);box-shadow:none}
+.approved-ui.customer-orders .approved-orders-upcoming {
+  margin:8px 12px;
+  padding:8px 10px;
+  grid-template-columns:32px minmax(0,1fr) auto;
+  gap:9px;
+  background:var(--spring-card,#fff);
+  border:1px solid var(--spring-line);
+  border-radius:12px;
+}
+.approved-ui.customer-orders .approved-orders-upcoming .orders-title {font-size:19px;line-height:1.3}
+.approved-ui.customer-orders .approved-orders-upcoming .orders-upcoming-icon {
+  display:flex;align-items:center;justify-content:center;width:32px;height:32px;
+  border-radius:9px;background:var(--spring-soft);
+}
+.approved-ui.customer-orders .local-empty {border:1px solid var(--spring-line);border-radius:14px;
+  background-image:
+    radial-gradient(circle at 91% 23%, rgba(40,114,205,.18) 0, rgba(40,114,205,.18) 2px, transparent 3px),
+    radial-gradient(circle at 51% 34%, rgba(40,114,205,.14) 0, rgba(40,114,205,.14) 1.5px, transparent 2.5px),
+    radial-gradient(circle at 96% 55%, rgba(40,114,205,.12) 0, rgba(40,114,205,.12) 1px, transparent 2px),
+    radial-gradient(ellipse at 96% 162%, transparent 41%, rgba(36,114,210,.14) 42%, rgba(36,114,210,.06) 55%, transparent 57%),
+    radial-gradient(ellipse at 96% 193%, transparent 47%, rgba(36,114,210,.09) 48%, rgba(36,114,210,.04) 51%, transparent 52%),
+    radial-gradient(ellipse at 99% 201%, rgba(36,114,210,.12) 0, rgba(36,114,210,.07) 45%, transparent 46%);
+  background-repeat: no-repeat;
+  background-size: 75% 105px;
+  background-position: right bottom;
+}
+.approved-ui.customer-orders.spring-night .local-empty {background-image:none}

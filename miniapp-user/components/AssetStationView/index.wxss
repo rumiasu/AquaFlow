@@ -2,7 +2,7 @@
 @import "../../styles/actions.wxss";
 .scope-card { margin: 20rpx 0; padding: 20rpx 24rpx; background: var(--bg-card); border: 1rpx solid var(--border-color); border-radius: var(--radius-lg); }
 .scope-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8rpx 16rpx; }
-.scope-badge { padding: 4rpx 12rpx; border-radius: 8rpx; background: var(--primary-bg); color: var(--primary-color); font-size: 26rpx; line-height: 1.5; }
+.scope-badge { padding: 4rpx 12rpx; border-radius:20rpx; background: var(--primary-bg); color: var(--primary-color); font-size: 26rpx; line-height: 1.5;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 .scope-row { display: flex; align-items: center; gap: 20rpx; }
 .scope-main, .picker-main { flex: 1; min-width: 0; }
 .scope-caption { font-size: 30rpx; color: var(--text-regular); }

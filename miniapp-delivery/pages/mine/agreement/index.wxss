@@ -149,3 +149,7 @@
 .approved-ui .doc-head { padding: 16px; background: var(--spring-soft); border-radius: 8px; }
 .approved-ui .doc-heading { padding-left: 10px; border-left: 3px solid var(--spring-action); }
 .approved-ui .doc-section { background: var(--spring-card); border-radius: 8px; }
+
+
+/* Reference review: reserve blue fills for focus and status, not content panels. */
+.approved-ui .doc-head{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px}

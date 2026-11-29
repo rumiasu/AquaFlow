@@ -131,7 +131,7 @@
   width: 100%;
   height: auto;
   line-height: 1.5;
-  background: var(--staff-control-solid,#333);
+  background: var(--primary-color);
   color: #ffffff;
   border-radius:12rpx;
   font-size: 32rpx;
@@ -163,7 +163,7 @@
 .location-sub { color:var(--text-regular); font-size:26rpx; line-height:1.6; }
 .location-sub.warn { color:var(--af-text-secondary); }
 .footer { border-color:var(--border-color); }
-.btn-submit { border-radius:12rpx; min-height: 44px; background:var(--staff-control-solid,#333); }
+.btn-submit { border-radius:12rpx; min-height: 44px; background:var(--primary-color); }
 .footer-action { min-height:88rpx; box-sizing:border-box; display:flex; align-items:center; justify-content:center; margin-top:12rpx; color:var(--text-regular); }
 
 .container { padding-bottom:calc(160rpx + env(safe-area-inset-bottom)); }
@@ -229,3 +229,8 @@
 .approved-ui .secondary-actions { margin-top: 8px; }
 
 @media (min-width: 540px) { .approved-ui .approved-create-columns { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); } }
+
+
+/* Reference review: reserve blue fills for focus and status, not content panels. */
+.lv2-create .location-group{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px}
+.approved-ui .approved-create-map{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px}

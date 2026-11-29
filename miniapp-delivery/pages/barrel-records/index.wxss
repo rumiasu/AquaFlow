@@ -1,7 +1,7 @@
 @import "../../styles/commercial-review.wxss";
 .container { background: var(--bg-color); min-height: 100vh; padding: 24rpx; }
 
-.summary-card { background: var(--staff-control-solid,#333); border-radius: 12rpx; padding: 32rpx 24rpx; display: flex; margin-bottom: 24rpx;
+.summary-card { background: var(--primary-gradient); border-radius: 12rpx; padding: 32rpx 24rpx; display: flex; margin-bottom: 24rpx;
   box-shadow: none;
   border: 1rpx solid var(--border-color);
 }
@@ -31,8 +31,8 @@
 .meta-divider { color: var(--border-color); }
 .record-bottom { margin-top: 12rpx; display: flex; flex-direction: column; gap: 6rpx; }
 .discrepancy-tag { font-size: 24rpx; padding: 4rpx 14rpx; border-radius: 8rpx; display: inline-block; align-self: flex-start; }
-.discrepancy-tag.owe { background: var(--af-soft); color: var(--af-text-secondary); }
-.discrepancy-tag.extra { background: var(--primary-bg); color:var(--spring-link); }
+.discrepancy-tag.owe { background: var(--af-soft); color: var(--af-text-secondary);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
+.discrepancy-tag.extra { background: var(--primary-bg); color:var(--spring-link);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 .discrepancy-note { font-size: 28rpx; color: var(--text-secondary);
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -47,7 +47,7 @@
 }
 .page-state-text { display: block; font-size: 28rpx; color: var(--text-regular); line-height: 1.6; }
 .page-state-error { color: var(--error-color); }
-.page-state-retry { margin-top: 20rpx; font-size: 28rpx; color: #fff; background: var(--staff-control-solid,#333); }
+.page-state-retry { margin-top: 20rpx; font-size: 28rpx; color: #fff; background: var(--primary-color); }
 
 .meta-bucket { font-size: 28rpx; }
 
@@ -72,7 +72,7 @@ button:not(.af-action):not(.af-choice) { min-height:44px; height:auto; line-heig
 .record-top { flex-wrap:wrap; gap:8px; }
 .record-customer,.record-address,.meta-bucket { overflow-wrap:anywhere; }
 .record-meta { flex-wrap:wrap; gap:8px; }
-.discrepancy-tag.unknown { color:#526276; background:#f1f1f1; }
+.discrepancy-tag.unknown { color:#526276; background:#edf2f7; }
 .record-time,.discrepancy-note { font-size:14px; line-height:1.6; }
 
 /* 2026-10-28 B2: local layout only; B0 owns action/choice faces and tokens. */
@@ -121,7 +121,7 @@ button:not(.af-action):not(.af-choice) { min-height:44px; height:auto; line-heig
 
 .lv2-barrels .lv2-title-row { padding-bottom:12px; border-bottom:1px solid var(--spring-line); }
 .lv2-barrels .summary-card { gap:1px; padding:1px; border-radius:4px; overflow:hidden; background:var(--spring-line); }
-.lv2-barrels .summary-item { padding:11px 12px; color:var(--spring-ink); background:var(--spring-soft); }
+.lv2-barrels .summary-item { padding:11px 12px; color:var(--spring-ink); background:var(--staff-quiet-panel, #fff); }
 .lv2-barrels .summary-num { color:var(--spring-ink); font-size:29px; line-height:1.3; font-weight:500; font-variant-numeric:tabular-nums; }
 .lv2-barrels .summary-num.warn { color:var(--spring-warn); }
 .lv2-barrels .summary-label { color:var(--spring-muted); font-size:13px; }
@@ -132,7 +132,7 @@ button:not(.af-action):not(.af-choice) { min-height:44px; height:auto; line-heig
 /* 已选图稿的页面级布局。 */
 .approved-ui .lv2-title-row { display: none; }
 .approved-ui .summary-card { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; border: 1px solid var(--spring-line); background: var(--spring-card); border-radius: 8px; }
-.approved-ui .summary-item { min-width: 0; padding: 8px; background: var(--spring-soft); border: 0; border-radius: 8px; }
+.approved-ui .summary-item { min-width: 0; padding: 8px; background: var(--staff-quiet-panel, #fff); border: 0; border-radius: 8px; }
 .approved-ui .summary-num { font-weight: 750; color: var(--spring-link); }
 .approved-ui .approved-return-compare { padding: 10px 12px; margin: 10px 0; background: var(--spring-card); border: 1px solid var(--spring-line); border-radius: 8px; }
 .approved-ui .return-compare-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

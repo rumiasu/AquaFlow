@@ -1,11 +1,9 @@
 /* Both apps ship independently. Keep the two palettes and their semantic roles aligned. */
 page, .spring-ui {
   --spring-canvas: #ffffff;
-  --staff-control-solid: #303030;
-  --staff-control-pressed: #424242;
-  --staff-surface-mark: #595959;
   --spring-card: #ffffff;
-  --spring-soft: #f1f1f1;
+  --spring-soft: #eaf2ff;
+  --staff-quiet-panel: #ffffff;
   --spring-ink: #202c35;
   --spring-muted: #515e65;
   --spring-line: #dde5ef;
@@ -26,11 +24,9 @@ page, .spring-ui {
 }
 .spring-ui.spring-night {
   --spring-canvas: #102623;
-  --staff-control-solid: #424242;
-  --staff-control-pressed: #505050;
-  --staff-surface-mark: #cbcbcb;
   --spring-card: #19342e;
   --spring-soft: #24443c;
+  --staff-quiet-panel: var(--spring-soft);
   --spring-ink: #f0f6ef;
   --spring-muted: #c1d5c9;
   --spring-line: #405e53;
@@ -61,14 +57,14 @@ page, .spring-ui {
   --af2-surface: var(--spring-card, #fffefb);
   --af2-surface-physical: var(--spring-card, #fffefb);
   --af2-surface-money: var(--spring-card, #fffefb);
-  --bg-gray: var(--spring-soft, #ededed);
-  --primary-bg: var(--spring-soft, #ededed);
+  --bg-gray: var(--spring-soft, #e7eef1);
+  --primary-bg: var(--spring-soft, #e7eef1);
   --success-bg: var(--spring-success-bg, #e7f6ee);
-  --af-soft: var(--spring-soft, #ededed);
-  --af2-top: var(--spring-soft, #ededed);
-  --af2-icon-fill: var(--spring-soft, #ededed);
-  --af2-surface-order: var(--spring-soft, #ededed);
-  --af2-surface-current: var(--spring-soft, #ededed);
+  --af-soft: var(--spring-soft, #e7eef1);
+  --af2-top: var(--spring-soft, #e7eef1);
+  --af2-icon-fill: var(--spring-soft, #e7eef1);
+  --af2-surface-order: var(--spring-soft, #e7eef1);
+  --af2-surface-current: var(--spring-soft, #e7eef1);
   --af2-surface-warning: var(--spring-warn-bg, #fff0da);
   --af2-surface-success: var(--spring-success-bg, #e7f6ee);
   --text-primary: var(--spring-ink, #202c35);

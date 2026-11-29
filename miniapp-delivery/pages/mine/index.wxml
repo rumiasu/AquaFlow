@@ -136,10 +136,10 @@
     <text class="personal-shortcuts-heading" wx:if="{{isManager}}">我的配送</text>
     <view class="personal-shortcuts-grid">
       <view bindtap="onMyEarnings" class="personal-shortcut personal-shortcut-money" aria-role="button">
-        <icon name="wallet" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /><text>我的收益</text>
+        <icon name="wallet" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text>我的收益</text>
       </view>
       <view bindtap="onBarrelRecords" class="personal-shortcut personal-shortcut-physical" aria-role="button">
-        <icon name="barrel" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /><text>空桶记录</text>
+        <icon name="barrel" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text>空桶记录</text>
       </view>
       <view bindtap="onMyProblemReceipts" class="personal-shortcut" aria-role="button"><icon name="chat" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /><text>我的反馈</text></view>
       <view bindtap="onHistory" class="personal-shortcut" aria-role="button">
@@ -262,12 +262,12 @@
       </view>
     </block>
     <view bindtap="onReport" class="af-entry b2-menu-entry">
-      <icon name="chat" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" />
+      <icon name="chat" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" />
       <text class="menu-text">意见反馈</text>
       <text class="af-entry__arrow">></text>
     </view>
     <view bindtap="onSettings" class="af-entry b2-menu-entry">
-      <icon name="settings" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" />
+      <icon name="settings" variant="duotone" size="20px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" />
       <text class="menu-text">设置</text>
       <text class="af-entry__arrow">></text>
     </view>

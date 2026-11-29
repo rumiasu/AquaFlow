@@ -11,9 +11,10 @@ module.exports = { percent: percent }
 <view class="approved-ui container spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-dispatch">
   <view class="work-head"><text class="work-title">订单</text><text class="work-desc">本站订单 · 跨站履约另列</text></view>
   <view class="order-shortcuts">
-    <button class="af-action af-action--quiet" bindtap="onOpenDispatchWork"><view class="af-action__face">去待分配 ›</view></button>
-    <button class="af-action af-action--quiet" bindtap="onOpenCollectionWork"><view class="af-action__face">去收款确认 ›</view></button>
+    <button class="order-work-link" bindtap="onOpenDispatchWork" hover-class="order-work-link-pressed" aria-label="去待分配"><icon name="truck" size="17px" color="{{appearance === 'dark' ? '#b8cbd6' : '#36566d'}}" aria-hidden="true" /><text class="order-work-label">待分配</text><text class="order-work-chevron" aria-hidden="true">›</text></button>
+    <button class="order-work-link" bindtap="onOpenCollectionWork" hover-class="order-work-link-pressed" aria-label="去收款确认"><icon name="wallet" size="17px" color="{{appearance === 'dark' ? '#b8cbd6' : '#36566d'}}" aria-hidden="true" /><text class="order-work-label">收款确认</text><text class="order-work-chevron" aria-hidden="true">›</text></button>
   </view>
+  <view class="order-feed-backdrop">
   <view class="tab-bar">
     <view class="af-choice b3-on-tab-change {{currentTab === item.id ? 'af-choice--selected' : ''}}" wx:for="{{tabs}}" wx:key="id" data-id="{{item.id}}" bindtap="onTabChange" hover-class="entry-pressed"><view class="af-choice__face"><text>{{item.name}}</text><text class="tab-badge" wx:if="{{currentTab === item.id && list.length > 0}}">{{list.length}}{{hasMore ? '+' : ''}}</text></view></view>
   </view>
@@ -99,6 +100,7 @@ module.exports = { percent: percent }
       </view>
     </view>
 
+  </view>
   </view>
 </view>
 <business-dialog id="business-dialog" appearance="{{appearance}}" />

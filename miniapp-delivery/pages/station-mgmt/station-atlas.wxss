@@ -122,7 +122,7 @@
 .atlas-finance .payment-caution { border-left:4px solid var(--spring-warn); background:var(--spring-warn-bg); color:var(--spring-warn); }
 .atlas-finance .payment-caution .caution-title { color:inherit; }
 .atlas-finance .profit-chart-track { height:8px; background:var(--atlas-tint); }
-.atlas-finance .profit-chart-bar, .atlas-dispatch .hbar-fill, .atlas-dispatch .rank-fill { background:var(--staff-surface-mark,#333); }
+.atlas-finance .profit-chart-bar, .atlas-dispatch .hbar-fill, .atlas-dispatch .rank-fill { background:var(--atlas-action); }
 .atlas-finance .chart-cost, .atlas-finance .chart-wage { background:var(--atlas-caption); }
 .atlas-finance .chart-negative { background:var(--spring-danger); }
 
@@ -152,7 +152,7 @@
 .atlas-stock .stock-rails { flex:none; width:42px; }
 .atlas-stock .stock-before, .atlas-stock .stock-after { height:4px; border-radius:1px; }
 .atlas-stock .stock-before { background:var(--atlas-caption); }
-.atlas-stock .stock-after { background:var(--staff-surface-mark,#333); margin-top:3px; }
+.atlas-stock .stock-after { background:var(--atlas-action); margin-top:3px; }
 .atlas-stock .inventory-change-line { color:var(--atlas-caption); }
 .atlas-stock .preset-row, .atlas-stock .pkg-row-wrap { border-color:var(--atlas-rule); }
 

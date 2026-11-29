@@ -89,7 +89,7 @@
   margin-top: 28rpx;
   height: auto;
   line-height: 1.5;
-  background: var(--staff-control-solid,#333);
+  background: var(--primary-color);
   color: #fff;
   border-radius:12rpx;
   font-size: 16px;
@@ -223,13 +223,13 @@ button.af-entry::after { border:0; }
 .ui-state--error { background:var(--error-bg); border:1rpx solid var(--error-color); color:var(--error-color); }
 .ui-state--error .ui-state-copy { color:var(--error-color); }
 .hours-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20rpx; }
-.hours-time { display: flex; flex-direction: column; gap: 8rpx; padding: 20rpx 24rpx; border-radius: 16rpx; background: var(--af-soft, #f3f3f3); color: var(--af-ink, #20344b); font-size: 26rpx; }
+.hours-time { display: flex; flex-direction: column; gap: 8rpx; padding: 20rpx 24rpx; border-radius: 16rpx; background: var(--af-soft, #eef4fc); color: var(--af-ink, #20344b); font-size: 26rpx; }
 .hours-value { font-size: 38rpx; font-weight: 500; font-variant-numeric: tabular-nums; }
 .hours-rule { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding: 20rpx 0; border-bottom: 1rpx solid var(--border-color, #e4eaf1); }
 .hours-rule-copy { display: flex; flex-direction: column; gap: 4rpx; color: var(--text-secondary, #516073); font-size: 24rpx; }
 .hours-limit { display: flex; align-items: center; gap: 12rpx; flex-shrink: 0; font-size: 26rpx; }
 .hours-limit input { box-sizing: border-box; width: 108rpx; min-height: 44px; text-align: center; border: 1rpx solid var(--af-border, #cad7e7); border-radius: 12rpx; font-size: 30rpx; }
-.hours-unit { display: flex; align-items: center; min-height: 44px; padding: 0 14rpx; color: var(--primary-color, #125ec7); background: var(--af-soft, #f3f3f3); border-radius: 12rpx; }
+.hours-unit { display: flex; align-items: center; min-height: 44px; padding: 0 14rpx; color: var(--primary-color, #125ec7); background: var(--af-soft, #eef4fc); border-radius: 12rpx; }
 .hours-error { display: block; margin: 12rpx 0; color: var(--af-danger, #a6271b); font-size: 26rpx; }
 
 /* 已选图稿的页面级布局。 */
@@ -239,7 +239,12 @@ button.af-entry::after { border:0; }
 .approved-ui #status-operation .options .option-desc { font-size: 12px; }
 .approved-ui .approved-status-preview { display: grid; grid-template-columns: minmax(0,1fr); align-items: stretch; gap: 8px; }
 .approved-ui .approved-status-preview .field, .approved-status-preview .preview { box-sizing: border-box; margin: 6px 0; min-width: 0; }
-.approved-ui .approved-status-preview .preview { background: var(--spring-soft); }
+.approved-ui .approved-status-preview .preview { background: var(--spring-soft);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 .approved-ui .approved-status-preview .textarea { box-sizing: border-box; min-height: 80px; width: 100%; padding: 7px; }
 
 @media (min-width: 540px) { .approved-ui .approved-status-preview { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+
+/* Reference review: reserve blue fills for focus and status, not content panels. */
+.hours-time{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px}
+.approved-ui .approved-status-preview .preview{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 3px 0 0 var(--spring-action,#1264d6),inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:10px}

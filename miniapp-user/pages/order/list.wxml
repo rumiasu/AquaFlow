@@ -1,6 +1,6 @@
 <view class="approved-ui page-container customer-layout spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} customer-orders">
   <view class="orders-heading approved-orders-upcoming" wx:if="{{!loadError && !actionsSuspended && orders.length && (orders[0].status === 1 || orders[0].status === 2) && orders[0].deliveryDeadlineText}}" bindtap="onOpenUpcoming" data-id="{{orders[0].id}}" aria-role="button">
-    <icon name="truck" size="25px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" />
+    <view class="orders-upcoming-icon" aria-hidden="true"><icon name="truck" size="19px" color="{{appearance === 'dark' ? '#A2E6CE' : '#0753CA'}}" /></view>
     <view><text class="approved-orders-caption">最近配送</text><text class="orders-title customer-title">{{orders[0].deliveryDeadlineText}}</text><text class="approved-orders-caption">{{orders[0].addressSnapshot}}</text></view><text aria-hidden="true">›</text>
   </view>
   <view class="orders-heading" wx:else><text class="orders-title customer-title">我的订单</text></view>

@@ -12,25 +12,10 @@
   border: 1rpx solid var(--border-color);
 }
 
-.tab-item {
-  flex: 1; min-width: 0; text-align: center; padding: 24rpx 8rpx; font-size: 26rpx; color: var(--text-secondary); font-weight: 500; position: relative; transition: all 0.2s;
-  min-height: 48px;
-  box-sizing: border-box;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8rpx 12rpx;
-  align-items: center;
-  justify-content: center;
-}
 
 .stat-label { font-size: 14px; opacity: 1; white-space: nowrap; }
 .stat-unit { font-size: 13px; font-weight: 600; opacity: 1; white-space: nowrap; }
 
-.tab-item.active { color: var(--primary-color); font-weight: 600; }
-.tab-item.active::after {
-  content: ''; position: absolute; bottom: 0; left: 20%; right: 20%; height: 4rpx;
-  background: var(--staff-control-solid,#333); border-radius: 2rpx;
-}
 
 /* ========== 订单列表 ========== */
 .order-list { padding: 16rpx 24rpx; }
@@ -53,11 +38,6 @@
 .status-transfer { background: rgba(240,160,32,0.14); color: var(--af-text-secondary); }
 .transfer-from { font-size: 24rpx; color: var(--text-secondary); }
 /* 不接受：次要动作，不做成和"同意"抢视线的实心按钮 */
-.btn-reject-transfer {
-  flex: 1; background: #fff; color: var(--text-regular); border: 1rpx solid var(--border-light);
-  border-radius:12rpx; font-size: 14px; padding: 16rpx 0; line-height: 1.4;
-}
-.btn-reject-transfer::after { border: none; }
 
 .card-header { display: flex; align-items: center; gap: 12rpx; margin-bottom: 16rpx;
   flex-wrap: wrap;
@@ -68,7 +48,7 @@
 }
 
 .status-pending { background: rgba(255,149,0,0.1); color: var(--status-pending); }
-.status-delivering { background: var(--primary-bg); color: var(--status-delivering); }
+.status-delivering { background: var(--primary-bg); color: var(--status-delivering);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 .status-completed { background: rgba(52,199,89,0.1); color: var(--status-completed); }
 
 .order-id { font-size: 24rpx; color: var(--text-secondary); font-weight: 500; }
@@ -115,29 +95,13 @@
 .address-text { font-size: 36rpx; font-weight: 600; color: var(--text-primary); line-height: 1.4;
   overflow-wrap: anywhere;
 }
-.address-text.floor-text { font-size: 14px; font-weight: 400; color: var(--text-secondary); }
 
 .card-actions { display: flex; gap: 12rpx; margin-top: 8rpx;
   flex-wrap: wrap;
 }
 /* 2026-10-25：现场主动作至少48px；保留原动作层级，长文案可撑高。 */
-.btn-accept {
-  flex: 1; height: auto; line-height: 1.5; background: var(--staff-control-solid,#333); color: #fff;
-  border-radius:12rpx; font-size: 14px; font-weight: 600; border: none;
-  box-shadow: none; min-height:48px; display:flex; align-items:center; justify-content:center; }
-.btn-accept::after { border: none; }
 
-.btn-complete {
-  flex: 1; height: auto; line-height: 1.5; background: #565656; color: #fff;
-  border-radius:12rpx; font-size: 14px; font-weight: 600; border: none;
-  box-shadow: none; min-height:48px; display:flex; align-items:center; justify-content:center; }
-.btn-complete::after { border: none; }
 
-.btn-outline-small {
-  height: auto; line-height: 1.5; padding: 0 24rpx;
-  background: #fff; color: var(--text-secondary);
-  border-radius:12rpx; font-size: 14px; border: 2rpx solid var(--border-color); min-height:44px; display:flex; align-items:center; justify-content:center; }
-.btn-outline-small::after { border: none; }
 
 .complete-footer { margin-top: 8rpx; }
 .return-barrel { font-size: 24rpx; color: var(--success-color); font-weight: 500; }
@@ -150,12 +114,7 @@
 .unpaid-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16rpx; padding: 16rpx 0; }
 .unpaid-title { font-size: 30rpx; font-weight: 600; color: var(--text-primary); }
 .unpaid-count { font-size: 24rpx; color: var(--text-placeholder); }
-.unpaid-shortcut, .unpaid-back-to-tasks { min-height: 88rpx; height: auto; padding: 16rpx 24rpx; line-height: 1.5; box-sizing: border-box; font-size: 28rpx; color: var(--text-regular); }
-.unpaid-shortcut { margin: 16rpx 24rpx; text-align: left; background: var(--bg-gray); border-left: 4rpx solid var(--af-text-secondary); }
-.unpaid-back-to-tasks { color: var(--primary-color); background: #fff; margin-bottom: 16rpx; }
-.unpaid-shortcut::after, .unpaid-back-to-tasks::after { border: none; }
 /* [2026-10-06] 折叠/展开切换 */
-.unpaid-toggle { font-size: 24rpx; color: var(--primary-color); margin-left: 16rpx; }
 .status-warning { background: rgba(255,149,0,0.1); color: var(--status-pending); }
 
 /* ========== 空状态 ==========
@@ -201,45 +160,11 @@
 
 .aux-tag.aux-target {
   background: var(--primary-bg);
-  color: var(--primary-color);
-}
+  color: var(--primary-color);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 
 /* ========== 按钮补充 ========== */
-.btn-outline {
-  height: auto;
-  line-height: 1.5;
-  flex: 1;
-  background: #ffffff;
-  color: var(--text-regular);
-  border: 2rpx solid var(--border-color);
-  border-radius:12rpx;
-  font-size: 14px;
-  font-weight: 500; min-height:44px; display:flex; align-items:center; justify-content:center; }
-.btn-outline::after { border: none; }
 
-.btn-primary {
-  height: auto;
-  line-height: 1.5;
-  flex: 1;
-  background: var(--staff-control-solid,#333);
-  color: #ffffff;
-  border-radius:12rpx;
-  font-size: 16px;
-  font-weight: 600;
-  border: none; min-height:44px; display:flex; align-items:center; justify-content:center; }
-.btn-primary::after { border: none; }
 
-.btn-primary-small {
-  height: auto;
-  line-height: 1.5;
-  padding: 0 24rpx;
-  background: var(--staff-control-solid,#333);
-  color: #ffffff;
-  border-radius:12rpx;
-  font-size: 14px;
-  font-weight: 500;
-  border: none; min-height:44px; display:flex; align-items:center; justify-content:center; }
-.btn-primary-small::after { border: none; }
 
 /* ========== 加载 ========== */
 .loading-state { text-align: center; padding: 40rpx 0; }
@@ -247,17 +172,7 @@
 
 /* ========== 「配送遇到问题」（§7 把「调解」换成配送员看得懂的说法；按钮变长了，
    所以这里只保证它与旁边的主按钮同高对齐，宽度按文字走） ========== */
-.btn-mediate {
-  flex: 1; height: auto; line-height: 1.5;
-  background: var(--primary-bg); color: var(--primary-color);
-  border-radius:12rpx; font-size: 14px; font-weight: 600; border: none; min-height:44px; display:flex; align-items:center; justify-content:center; }
-.btn-mediate::after { border: none; }
 
-.btn-mediate-small {
-  height: auto; line-height: 1.5; padding: 0 24rpx;
-  background: var(--primary-bg); color: var(--primary-color);
-  border-radius:12rpx; font-size: 14px; font-weight: 500; border: none; min-height:44px; display:flex; align-items:center; justify-content:center; }
-.btn-mediate-small::after { border: none; }
 
 /* ========== 拒绝按钮（红色系） ========== */
 .btn-reject {
@@ -296,7 +211,6 @@
 
 .modal-list { margin-bottom: 24rpx; }
 .modal-scroll { height: 50vh; min-height: 0; flex-shrink: 1; }
-.modal-cancel { flex-shrink: 0; }
 
 /* 「这单我确实送不了」的分组标题（[2026-09-27]）：把"上报问题"与"把单交出去"分开，
    避免配送员把两组动作读成一件事。 */
@@ -318,12 +232,6 @@
 .modal-item-desc { display: block; font-size: 26rpx; color: var(--text-regular); margin-top: 4rpx; }
 .modal-item-arrow { font-size: 36rpx; color: var(--text-placeholder); margin-left: 16rpx; }
 
-.modal-cancel {
-  width: 100%; height: 88rpx; line-height: 88rpx; background: var(--bg-gray);
-  color: var(--text-secondary); border-radius: 16rpx; font-size: 30rpx;
-  font-weight: 500; border: none; margin-top: 8rpx;
-}
-.modal-cancel::after { border: none; }
 
 /* 首页读取失败合并为一个区块；文字、操作独立成列，避免原生按钮与正文内联断句。 */
 .home-read-feedback { display:flex; align-items:center; gap:16rpx; margin:16rpx 24rpx; padding:16rpx 20rpx; border-left:4rpx solid var(--primary-color); border-radius:10rpx; background:var(--bg-gray); }
@@ -335,13 +243,10 @@
 .home-read-feedback-title,.home-read-feedback-note { display:block; white-space:normal; overflow-wrap:anywhere; line-height:1.6; }
 .home-read-feedback-title { color:var(--text-primary); font-size:28rpx; font-weight:600; }
 .home-read-feedback-note { margin-top:6rpx; color:var(--text-regular); font-size:24rpx; }
-.home-read-feedback-retry { flex:0 0 auto; min-height:44px; margin:0; padding:12rpx 18rpx; font-size:14px; line-height:1.5; background:var(--primary-bg); color:var(--primary-color); }
-@media (max-width:340px) { .tab-item { flex-direction:column; gap:4rpx; } }
 
 /* 户外阅读与窄屏操作：保持业务字段、动作与风险提示完整。 */
 .card-actions button:not(.af-action):not(.af-choice), .modal-cancel { height: auto; min-height: 44px; box-sizing: border-box; padding: 20rpx 24rpx; line-height: 1.45; white-space: normal; word-break: break-all; display: flex; align-items: center; justify-content: center; border-radius: 12rpx; }
 .card-actions button:not(.af-action):not(.af-choice) { flex: 1 1 240rpx; }
-.card-actions .btn-accept, .card-actions .btn-complete { min-height: 48px; }
 .unpaid-section .order-card { margin-bottom: 12rpx; }
 .pay-label { font-size: 14px; }
 .pay-amount { font-size: 16px; }
@@ -351,11 +256,10 @@
 .collection-recovery button:not(.af-action):not(.af-choice) { margin: 16rpx 0 0; min-height: 44px; padding: 16rpx 24rpx; }
 
 .setup-launch-entry { display:flex; align-items:center; gap:12rpx; margin-bottom:20rpx; padding:20rpx; border:1rpx solid var(--af-border); border-radius:12rpx; background:var(--af-soft); color:var(--text-primary); font-size:14px; line-height:1.5; }
-.setup-launch-dot { width:8px; height:8px; flex-shrink:0; border-radius:50%; background:var(--staff-control-solid,#333); }
+.setup-launch-dot { width:8px; height:8px; flex-shrink:0; border-radius:50%; background:var(--af-primary); }
 .setup-launch-main { flex:1; min-width:0; }
 .setup-launch-main text { display:block; }
 .setup-launch-state { margin-top:4rpx; font-size:13px; color:var(--warning-color); }
-.setup-launch-quiet { min-height:44px; display:flex; align-items:center; justify-content:flex-end; margin-bottom:8rpx; font-size:13px; color:var(--warning-color); }
 .delivery-launch-state {display:flex;flex-direction:column;gap:8rpx;margin:16rpx 0;padding:20rpx;background:var(--af-soft);border-radius:16rpx;font-size:14px;line-height:1.6;color:var(--af-text-secondary);}
 .delivery-launch-state.is-error { background:var(--error-bg); color:var(--error-color); }
 
@@ -403,7 +307,6 @@
 /* 2026-11-07: K3.1 page-specific reading order and narrow-screen safeguards. */
 .b2-d08 .order-card,.b2-d08 .transfer-in-card { border:0; box-shadow:none; padding:32rpx; margin-bottom:24rpx; }
 .b2-d08 .address-text { display:block; font-size:36rpx; line-height:1.55; font-weight:600; color:var(--text-primary); white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
-.b2-d08 .floor-text { font-size:28rpx; font-weight:400; color:var(--text-regular); }
 .b2-d08 .product-info { padding:20rpx 0; border-bottom:1rpx solid var(--border-color); flex-wrap:wrap; gap:8rpx; }
 .b2-d08 .product-name,.b2-d08 .product-qty { white-space:normal; overflow:visible; overflow-wrap:anywhere; min-width:0; }
 .b2-d08 .pay-line { padding:20rpx 0; flex-wrap:wrap; gap:12rpx; align-items:baseline; }
@@ -443,7 +346,7 @@
 .spring-work .task-ticket-open { border-left:3px solid var(--spring-jade); padding-left:14px; }
 .task-stop { display:flex; align-items:flex-start; gap:10px; }
 .stop-pin { flex:none; box-sizing:border-box; width:15px; height:15px; margin:5px 1px 0 2px; border:1.6px solid var(--spring-jade); border-radius:50% 50% 50% 0; transform:rotate(-45deg); }
-.stop-pin view { width:3px; height:3px; margin:4.3px auto; border-radius:50%; background:var(--staff-surface-mark,#333); }
+.stop-pin view { width:3px; height:3px; margin:4.3px auto; border-radius:50%; background:var(--spring-jade); }
 .task-destination { min-width:0; flex:1; }
 .spring-work .task-destination .address-text { font-size:20px; font-weight:500; line-height:1.45; color:var(--spring-ink); }
 .task-floor,.task-chevron { color:var(--spring-muted); }
@@ -492,7 +395,7 @@
 .delivery-ref.spring-work .ref-unpaid-banner {width:100%;margin:0 0 10px;border:1px solid var(--ref-warn-border);border-radius:8px;background:var(--ref-warn-soft);color:var(--ref-warn)}
 .delivery-ref.spring-work .ref-unpaid-banner .af-action__face {width:100%;display:flex;justify-content:space-between;gap:5px;padding:8px 10px;background:transparent;color:inherit;font-size:12.5px}
 .delivery-ref.spring-work .order-card,.delivery-ref.spring-work .transfer-in-card {padding:14px;border:1px solid var(--ref-line);border-radius:14px;background:var(--ref-card);box-shadow:var(--ref-shadow)}
-.delivery-ref.spring-work .task-ticket-open {border:1px solid var(--ref-action-border);box-shadow:0 4px 14px rgba(84,84,84,.08)}
+.delivery-ref.spring-work .task-ticket-open {border:1px solid var(--ref-action-border);box-shadow:0 4px 14px rgba(11,92,213,.08)}
 .delivery-ref.spring-work .task-destination .address-text {font-size:17.5px;font-weight:700;line-height:1.38;color:var(--ref-ink)}
 .delivery-ref.spring-work .task-stop .stop-pin {display:none}
 .delivery-ref.spring-work .task-stop .task-chevron {display:none}
@@ -513,7 +416,7 @@
 .delivery-ref.spring-work .task-ticket .phone-tool-number,.delivery-ref.spring-work .task-ticket .phone-tool-label {color:var(--ref-action);font-size:12.5px}
 .delivery-ref.spring-work .task-ticket .card-actions {gap:8px;padding-top:10px;border-color:var(--ref-line)}
 .delivery-ref.spring-work .task-ticket .card-actions .af-action--secondary:not([disabled]) {flex:0 0 92px;min-height:44px;border:1px solid var(--ref-border);border-radius:10px;background:var(--ref-card);color:var(--ref-ink)}
-.delivery-ref.spring-work .task-ticket .card-actions .af-action--primary:not([disabled]) {min-height:44px;border-radius:10px;background:var(--ref-control-solid,#333);color:var(--ref-on-action);box-shadow:var(--ref-action-shadow)}
+.delivery-ref.spring-work .task-ticket .card-actions .af-action--primary:not([disabled]) {min-height:44px;border-radius:10px;background:var(--ref-action);color:var(--ref-on-action);box-shadow:var(--ref-action-shadow)}
 .delivery-ref.spring-work .navbar {margin-inline:-12px}
 .delivery-ref.spring-work .order-list {padding:0}
 .delivery-ref.spring-work .ref-task-chips {display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}

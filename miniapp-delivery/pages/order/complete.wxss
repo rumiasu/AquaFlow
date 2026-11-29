@@ -211,7 +211,7 @@
 .note-input { width: 100%; min-height: 140rpx; padding: var(--spacing-md); border: 2rpx solid var(--border-color); border-radius: var(--radius-md); font-size: var(--font-md); box-sizing: border-box; }
 
 .footer { position: fixed; z-index: 20; bottom: 0; left: 0; right: 0; background: var(--bg-card); padding: var(--spacing-lg) var(--spacing-md); padding-bottom: calc(var(--spacing-lg) + env(safe-area-inset-bottom)); box-shadow: 0 -4rpx 20rpx rgba(0,0,0,.06); }
-.btn-confirm { width: 100%; background: var(--staff-control-solid,#333); color: #fff; border: none; border-radius: 12rpx; font-size: var(--font-lg); font-weight: 600; line-height: 1.5; padding: var(--spacing-lg) 0;
+.btn-confirm { width: 100%; background: var(--primary-color); color: #fff; border: none; border-radius: 12rpx; font-size: var(--font-lg); font-weight: 600; line-height: 1.5; padding: var(--spacing-lg) 0;
   min-height: 48px;
   white-space: normal;
 }
@@ -321,7 +321,7 @@
 .b2-complete .step-btn { width: 48px; min-width: 48px; min-height: 48px; height: 48px; background: var(--af-soft); color: var(--af-strong); border: 1px solid var(--af-border); border-radius: 6px; font-size: 24px; }
 .b2-complete .step-input { width: 80px; height: 48px; min-height: 48px; border: 1px solid var(--af-border); border-radius: 0; color: var(--af-ink); font-size: 20px; }
 .b2-complete .step-btn-disabled { opacity: 1; color: var(--af-disabled-text); background: var(--af-disabled-bg); }
-.b2-complete .discrepancy-section { background: var(--af-soft); border-color: var(--af-border); border-left-color: var(--af-danger); padding: 12px; }
+.b2-complete .discrepancy-section { background: var(--staff-quiet-panel, #fff); border-color: var(--af-border); border-left-color: var(--af-danger); padding: 12px; }
 .b2-complete .reason-item { padding: 8px; gap: 8px; border-color: var(--af-border); }
 .b2-complete .reason-qty-input { min-height: 44px; width: 52px; }
 .b2-reason-remove { margin-left: auto; flex: 0 0 auto; }
@@ -334,7 +334,7 @@
 .b2-collect-option .af-choice__face { width: 100%; box-sizing: border-box; justify-content: center; }
 .b2-complete .collect-option-desc { font-size: 12px; line-height: 18px; margin-top: 0; color: var(--af-text-secondary); text-align: left; }
 .b2-more-toggle, .b2-dispute-entry { gap: 8px; justify-content: space-between; }
-.b2-complete .footer { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 -2px 6px rgba(42,42,42,.08); border-top: 1px solid var(--af-border); }
+.b2-complete .footer { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 -2px 6px rgba(22,45,72,.08); border-top: 1px solid var(--af-border); }
 .b2-complete .floor-input { min-height: 44px; }
 .upload-recovery-panel .af-action { margin: 6px 0; }
 
@@ -408,7 +408,7 @@
 .lv2-complete .head-subtitle { color:var(--spring-muted); }
 .lv2-complete .seg-head.lv2-group-heading { margin-top:12px; padding:0 2px; min-height:44px; background:transparent; border-top:1px solid var(--spring-line); border-radius:0; color:var(--spring-ink); }
 .lv2-complete .cust-card,.lv2-complete .section,.lv2-complete .money-card { padding:14px; background:var(--spring-card); border:1px solid var(--spring-line); border-radius:4px; }
-.lv2-complete .lv2-return-section { background:var(--spring-soft); border-color:var(--spring-soft); border-radius:8px; }
+.lv2-complete .lv2-return-section { background:var(--staff-quiet-panel, #fff); border-color:var(--spring-soft); border-radius:8px; }
 .return-help { margin-left:auto; }
 .return-reference { display:flex; align-items:center; width:100%; gap:14px; background:transparent; padding:9px 0; box-sizing:border-box; border-radius:3px; }
 .return-measure { display:flex; flex:1; align-items:baseline; flex-wrap:wrap; gap:4px 8px; }
@@ -454,9 +454,9 @@
 
 /* 已选图稿的页面级布局。 */
 .approved-ui .head-card, .approved-ui .cust-card { border-radius: 8px; box-shadow: none; border-color: var(--spring-line); }
-.approved-ui.lv2-complete .cust-card { background: var(--spring-soft); padding: 10px 12px; }
+.approved-ui.lv2-complete .cust-card { background: var(--staff-quiet-panel, #fff); padding: 10px 12px; }
 .approved-ui.lv2-complete .goods-row { background: var(--spring-card); border-radius: 8px; padding: 8px 10px; }
-.approved-ui .money-card { background: var(--spring-soft); border-color: var(--spring-line); border-radius: 8px; }
+.approved-ui .money-card { background: var(--staff-quiet-panel, #fff); border-color: var(--spring-line); border-radius: 8px; }
 .approved-ui .money-card .money-line { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px; }
 .approved-ui .money-card .money-label, .approved-ui .money-card .money-amount { display: block; }
 .approved-ui .money-card .money-amount { color: var(--spring-link); font-weight: 750; }
@@ -464,3 +464,7 @@
 .approved-ui .approved-collection-status { display: inline-block; margin-top: 4px; padding: 4px 9px; border-radius: 999px; color: var(--spring-link); background: var(--spring-card); font-weight: 700; }
 
 .b2-complete .collection-jump { min-height:48px; }
+
+
+/* Reference review: reserve blue fills for focus and status, not content panels. */
+.b2-complete .first-order-tip{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 3px 0 0 var(--spring-action,#1264d6),inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:10px}

@@ -42,7 +42,7 @@ button.af-entry::after { border:0; }
 
 /* Visual v2: native navigation stays native; no financial figures added. */
 .v2-management { padding:12px 16px 32px; background:var(--af2-page); }
-.v2-management-overview { min-height:126px; padding:16px; display:flex; align-items:center; gap:8px; background:var(--spring-soft); color:var(--spring-ink); }
+.v2-management-overview { min-height:126px; padding:16px; display:flex; align-items:center; gap:8px; background:var(--af2-strong); color:#ffffff; }
 .v2-management-copy { flex:1; min-width:0; }
 .v2-management-title { display:block; font-size:22px; line-height:30px; font-weight:600; overflow-wrap:anywhere; }
 .v2-management-note { display:block; margin-top:10px; color:var(--spring-ink); font-size:14px; line-height:22px; }
@@ -99,7 +99,7 @@ button.af-entry::after { border:0; }
 .v2-management .board-head { min-height:44px; padding:0; margin-bottom:8px; }
 .v2-management .group-head { margin-bottom:8px; }
 .v2-management .management-tile.v2-dashboard { min-height:64px; margin:16px 0; }
-.v2-management-overview { min-height:84px; padding:12px 16px; background:var(--af2-surface-current); color:var(--af2-ink-current); box-shadow:none; }
+.v2-management-overview { min-height:84px; padding:12px 16px; background:var(--staff-quiet-panel, #fff); color:var(--af2-ink-current); box-shadow:none; }
 .v2-management-title { font-size:20px; line-height:28px; }
 .v2-management-scene { width:120px; height:80px; }
 @media screen and (max-width:359px) { .v2-management-overview { padding:12px; gap:8px; } .v2-management-scene { width:96px; height:64px; } .v2-management .tile-label { font-size:14px; line-height:22px; } }
@@ -132,10 +132,62 @@ button.af-entry::after { border:0; }
 /* 已选图稿的页面级布局。 */
 .approved-ui .v2-management-overview { background: var(--spring-card); border-radius: 8px; box-shadow: none; }
 .approved-ui .pending-cards, .approved-ui .management-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
-.approved-ui .management-tile, .approved-ui .pending-card { background: var(--spring-soft); border-radius: 8px; min-width: 0; }
+.approved-ui .management-tile, .approved-ui .pending-card { background: var(--staff-quiet-panel, #fff); border-radius: 8px; min-width: 0; }
 .approved-ui.v2-management .pending-card, .approved-ui.v2-management .management-grid .management-tile { flex-direction: column; align-items: flex-start; justify-content: flex-start; min-width: 0; padding: 8px; gap: 4px; }
 .approved-ui.v2-management .management-grid .management-tile { align-items: center; text-align: center; }
 .approved-ui.v2-management .pending-card .af-entry__body { width: 100%; min-width: 0; }
 .approved-ui .pending-card .af-entry__arrow { display: none; }
 
-.stock-alert-board{margin:16rpx 0;padding:14rpx;background:var(--spring-soft,#ededed);color:var(--spring-ink,#16302a);border-radius:14rpx}.stock-alert-links,.stock-alert-row{display:flex;justify-content:space-between;align-items:center;gap:8rpx;flex-wrap:wrap}.stock-alert-row+.stock-alert-row{border-top:1rpx solid var(--spring-border,#a9b9b6)}
+.stock-alert-board{margin:16rpx 0;padding:14rpx;background:var(--spring-soft,#e7eef1);color:var(--spring-ink,#16302a);border-radius:14rpx}.stock-alert-links,.stock-alert-row{display:flex;justify-content:space-between;align-items:center;gap:8rpx;flex-wrap:wrap}.stock-alert-row+.stock-alert-row{border-top:1rpx solid var(--spring-border,#a9b9b6)}
+
+/* Keep category cues in icons/labels, not across entire tiles. */
+.approved-ui .pending-grid .pending-card.v2-pending--current, .approved-ui .pending-grid .pending-card.v2-pending--neutral, .approved-ui .pending-card.v2-pending--current, .approved-ui .pending-card.v2-pending--neutral { background:var(--spring-card,#fff); border-color:var(--spring-line); }
+
+/* Opt-in water texture: only top workbench panels; no asset replacement. */
+.approved-ui .v2-management-overview {
+  background-image:
+    radial-gradient(circle at 91% 23%, rgba(40,114,205,.18) 0, rgba(40,114,205,.18) 2px, transparent 3px),
+    radial-gradient(circle at 51% 34%, rgba(40,114,205,.14) 0, rgba(40,114,205,.14) 1.5px, transparent 2.5px),
+    radial-gradient(circle at 96% 55%, rgba(40,114,205,.12) 0, rgba(40,114,205,.12) 1px, transparent 2px),
+    radial-gradient(ellipse at 96% 162%, transparent 41%, rgba(36,114,210,.14) 42%, rgba(36,114,210,.06) 55%, transparent 57%),
+    radial-gradient(ellipse at 96% 193%, transparent 47%, rgba(36,114,210,.09) 48%, rgba(36,114,210,.04) 51%, transparent 52%),
+    radial-gradient(ellipse at 99% 201%, rgba(36,114,210,.12) 0, rgba(36,114,210,.07) 45%, transparent 46%);
+  background-repeat: no-repeat;
+  background-size: 68% 100%;
+  background-position: right bottom;
+}
+.approved-ui.spring-night .v2-management-overview { background-image:none; }
+
+/* A two-line readout: icon/title across the top, count or read status below. */
+.approved-ui.v2-management .pending-cards {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0;background:transparent;border:0;border-radius:0;overflow:visible}
+.approved-ui.v2-management .pending-card {flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:7px;min-height:60px;padding:9px 10px;background:var(--spring-card,#fff);border:1px solid var(--spring-line);border-radius:9px}
+.approved-ui.v2-management .pending-card .v2-pending-icon {flex:none;margin-top:1px}
+.approved-ui.v2-management .pending-copy {flex:1;min-width:0}
+.approved-ui.v2-management .pending-card .entry-title {margin:0;font-size:13px;line-height:20px;text-align:left}
+.approved-ui.v2-management .pending-reading {display:flex;align-items:baseline;min-height:21px}
+.approved-ui.v2-management .pending-reading .pending-value {font-size:17px;line-height:21px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.approved-ui.v2-management .pending-reading .pending-unit {margin-left:3px;font-size:11px;line-height:inherit}
+.approved-ui.v2-management .pending-reading .entry-unknown {margin:0;font-size:12px;line-height:21px;white-space:nowrap}
+.approved-ui.v2-management .pending-card .pending-chevron {margin:auto 0;align-self:center;color:var(--spring-muted);font-size:17px;line-height:20px}
+.approved-ui.v2-management .pending-card.entry-pressed {border-color:var(--spring-link)}
+@media (max-width:340px) {
+  .approved-ui.v2-management .pending-card {padding-inline:7px;gap:5px}
+  .approved-ui.v2-management .pending-card .entry-title {font-size:12px}
+}
+
+/* Use three columns only for five or six real work categories. */
+.approved-ui.v2-management .pending-cards:not(.pending-cards--dense) .pending-card:last-child:nth-child(odd) {grid-column:1/-1}
+.approved-ui.v2-management .pending-cards--dense {grid-template-columns:repeat(3,minmax(0,1fr))}
+.approved-ui.v2-management .pending-cards--dense .pending-card {padding:8px;min-height:57px}
+.approved-ui.v2-management .pending-cards--dense .pending-card .entry-title {font-size:12px;white-space:nowrap}
+.approved-ui.v2-management .pending-cards--dense .pending-card .v2-pending-icon {position:absolute;left:8px;top:28px;margin:0}
+.approved-ui.v2-management .pending-cards--dense .pending-reading {padding-left:24px}
+.approved-ui.v2-management .pending-cards--dense .pending-chevron {display:none}
+@media (max-width:340px) {
+  .approved-ui.v2-management .pending-cards--dense .pending-card {padding-inline:6px}
+  .approved-ui.v2-management .pending-cards--dense .pending-card .v2-pending-icon {left:6px}
+  .approved-ui.v2-management .pending-cards--dense .pending-reading {padding-left:22px}
+  .approved-ui.v2-management .pending-cards--dense .pending-reading .pending-value {font-size:14px}
+}
+/* Let the meaning, rather than a full blue fill, distinguish compact controls. */
+.approved-ui.v2-management .pending-card {border-radius:12px}

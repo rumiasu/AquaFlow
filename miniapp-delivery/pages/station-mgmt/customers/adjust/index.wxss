@@ -16,7 +16,7 @@
   flex-shrink: 0;
   padding: 16rpx 32rpx;
   border-radius: 12rpx;
-  background: var(--staff-control-solid,#333);
+  background: var(--primary-gradient);
   color: #fff;
   font-size: 14px;
   font-weight: 600;
@@ -69,7 +69,7 @@
   justify-content: center;
   font-size: 14px; min-height:44px; display:flex; align-items:center; justify-content:center; }
 .btn-ghost { background: var(--bg-gray); color: var(--text-regular); }
-.btn-exec { background: var(--staff-control-solid,#333); color: #fff; font-weight: 600; }
+.btn-exec { background: var(--primary-gradient); color: #fff; font-weight: 600; }
 
 .denied, .empty {
   text-align: center;
@@ -135,6 +135,6 @@ button.af-entry::after { border:0; }
 .info-row .value { min-width:0; white-space:normal; overflow-wrap:anywhere; }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .topbar { background: var(--spring-soft); border-radius: 8px; border: 1px solid var(--spring-line); }
+.approved-ui .topbar { background: var(--staff-quiet-panel, #fff); border-radius: 8px; border: 1px solid var(--spring-line); }
 .approved-ui .record-card { border: 1px solid var(--spring-line); border-radius: 8px; box-shadow: none; }
-.approved-ui .card-head { background: var(--spring-soft); padding: 7px; border-radius: 6px; }
+.approved-ui .card-head { background: var(--staff-quiet-panel, #fff); padding: 7px; border-radius: 6px; }

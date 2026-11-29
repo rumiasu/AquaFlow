@@ -44,7 +44,7 @@
 
 .submit-btn {
   margin: var(--spacing-xl) var(--spacing-md);
-  background: var(--staff-control-solid,#333);
+  background: var(--primary-color);
   border-radius: 12rpx;
   height: auto;
   display: flex;
@@ -108,5 +108,9 @@ button:not(.af-action):not(.af-choice).submit-btn { color:#fff; font-size:var(--
 .lv2-edit .edit-draft-note { color:var(--spring-warn); background:var(--spring-warn-bg); }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .lv2-title-row { background: var(--spring-soft); border-radius: 8px; box-shadow: none; }
+.approved-ui .lv2-title-row { background: var(--staff-quiet-panel, #fff); border-radius: 8px; box-shadow: none; }
 .approved-ui .form-section { background: var(--spring-card); border-radius: 8px; box-shadow: none; }
+
+
+/* Reference review: reserve blue fills for focus and status, not content panels. */
+.lv2-edit .form-input{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px}

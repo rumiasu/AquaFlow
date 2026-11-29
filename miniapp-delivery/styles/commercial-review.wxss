@@ -1,8 +1,8 @@
 /* Commercial review, November 22. Imported only by the approved pages. */
 page, .approved-ui.spring-ui:not(.spring-night), .approved-ui:not(.spring-night) {
-  --spring-canvas: #f6f6f6;
+  --spring-canvas: #f3f6fa;
   --spring-card: #ffffff;
-  --spring-soft: #f1f1f1;
+  --spring-soft: #eaf2ff;
   --spring-ink: #13233a;
   --spring-muted: #506176;
   --spring-line: #dde5ef;
@@ -12,12 +12,12 @@ page, .approved-ui.spring-ui:not(.spring-night), .approved-ui:not(.spring-night)
   --spring-action: #0753ca;
   --spring-pressed: #03419f;
   --spring-jade: #187653;
-  --spring-disabled: #ececec;
+  --spring-disabled: #e7ecf3;
   --spring-hint: #65778e;
   --approved-teal: #008474;
   --approved-teal-bg: #e6f6f3;
   --approved-soft-ink: #074bb9;
-  --approved-selected: #4b4b4b;
+  --approved-selected: #0753ca;
   --approved-on-selected: #ffffff;
 }
 .approved-ui.spring-night {
@@ -32,7 +32,7 @@ page, .approved-ui.spring-ui:not(.spring-night), .approved-ui:not(.spring-night)
   font-variant-numeric: tabular-nums;
 }
 .approved-ui .af-action--primary:not([disabled]) {
-  background: var(--staff-control-solid,#333);
+  background: var(--spring-action);
   color: #fff;
   border: 1px solid var(--spring-action);
   border-radius: 8px;
@@ -47,6 +47,7 @@ page, .approved-ui.spring-ui:not(.spring-night), .approved-ui:not(.spring-night)
   color: var(--spring-link);
   background: var(--spring-soft);
   border-color: var(--spring-action);
+  border-radius: 10px;
 }
 .approved-ui .approved-solid {
   color: #fff;
@@ -72,5 +73,5 @@ page, .approved-ui.spring-ui:not(.spring-night), .approved-ui:not(.spring-night)
   overflow-wrap: anywhere;
 }
 .approved-ui .approved-bar-track { height: 8px; background: var(--spring-soft); border-radius: 3px; }
-.approved-ui .approved-bar-fill { height: 100%; background: var(--staff-control-solid,#333); border-radius: 3px; }
+.approved-ui .approved-bar-fill { height: 100%; background: var(--spring-action); border-radius: 3px; }
 .approved-ui .approved-bar-alternate { background: var(--approved-teal); }

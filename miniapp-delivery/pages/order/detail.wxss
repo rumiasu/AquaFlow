@@ -104,18 +104,15 @@
 
 .status-delivering {
   background: var(--primary-bg);
-  color: var(--primary-color);
-}
+  color: var(--primary-color);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 
 .status-pending {
   background: var(--af-soft);
-  color: var(--af-text-secondary);
-}
+  color: var(--af-text-secondary);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 
 .status-delivered {
   background: var(--primary-bg);
-  color: var(--primary-color);
-}
+  color: var(--primary-color);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 
 .status-cancelled {
   background: var(--bg-gray);
@@ -149,8 +146,7 @@
 
 .aux-tag.aux-transfer {
   background: var(--primary-bg);
-  color: var(--primary-color);
-}
+  color: var(--primary-color);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 
 .aux-tag.aux-return {
   background: var(--error-bg);
@@ -159,8 +155,7 @@
 
 .aux-tag.aux-target {
   background: var(--primary-bg);
-  color: var(--primary-color);
-}
+  color: var(--primary-color);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 
 /* 联系信息卡片 */
 .info-card {
@@ -375,7 +370,7 @@
 }
 
 .action-complete {
-  background: var(--staff-control-solid,#333);
+  background: var(--primary-color);
   color: #fff;
 }
 
@@ -397,7 +392,7 @@
 }
 
 .action-accept {
-  background: var(--staff-control-solid,#333);
+  background: var(--primary-color);
   color: #ffffff;
 }
 
@@ -692,7 +687,7 @@
 .lv2-detail .sheet-actions { min-height:0; }
 
 /* Order identity and contact actions share the same reading axis. */
-.lv2-detail .fact-card { padding:16px; border-radius:8px; border-top:3px solid var(--spring-jade); background:var(--spring-soft); color:var(--spring-ink); box-shadow:none; }
+.lv2-detail .fact-card { padding:16px; border-radius:8px; border-top:3px solid var(--spring-jade); background:var(--staff-quiet-panel, #fff); color:var(--spring-ink); box-shadow:none; }
 .lv2-detail .fact-top { align-items:baseline; gap:8px; }
 .lv2-detail .fact-no { color:var(--spring-muted); font-variant-numeric:tabular-nums; }
 .lv2-detail .fact-amount-row { border-top:1px solid var(--spring-line); background:transparent; }
@@ -704,11 +699,11 @@
 .lv2-detail .section-title { color:var(--spring-ink); }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .fact-card { background: var(--spring-soft); border: 1px solid var(--spring-soft); border-radius: 8px; box-shadow: none; }
-.approved-ui .fact-card .fact-no, .approved-ui .fact-card .fact-name { color: var(--spring-ink); }
+.approved-ui .fact-card { background: var(--approved-selected); border: 1px solid var(--approved-selected); border-radius: 8px; box-shadow: none; }
+.approved-ui .fact-card .fact-no, .approved-ui .fact-card .fact-name { color: white; }
 .approved-ui .fact-card .fact-amount-row { background: var(--spring-card); border-radius: 8px; }
 .approved-ui .contact-card, .approved-ui .info-card { border-radius: 8px; box-shadow: none; }
 .approved-ui .fact-card .fact-top { align-items: center; flex-wrap: nowrap; }
-.approved-ui .fact-card .status-badge, .approved-ui .fact-card .info-text { color: var(--spring-ink); }
+.approved-ui .fact-card .status-badge, .approved-ui .fact-card .info-text { color: #fff; }
 .approved-ui .fact-identity { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
 .approved-ui .fact-truck-art { width: 86px; height: 56px; flex: 0 0 auto; }

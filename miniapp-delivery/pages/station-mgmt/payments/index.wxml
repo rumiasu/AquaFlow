@@ -15,7 +15,7 @@
     现在按事实写：钱还没核实到账，确认动作才是"核对之后登记"。
     文案口径与页面按钮（确认已到账）一致，不再自造一个没有证据的"已到账"状态。
   -->
-  <view class="hint payment-caution af2-tone-panel af2-tone-money" wx:if="{{view === 'pending'}}"><view class="finance-section-head"><icon name="wallet" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /><text class="caution-title">待核实到账</text></view><text>待确认不代表已到账。核对收款方及款项后登记。</text></view>
+  <view class="hint payment-caution af2-tone-panel af2-tone-money" wx:if="{{view === 'pending'}}"><view class="finance-section-head"><icon name="wallet" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><text class="caution-title">待核实到账</text></view><text>待确认不代表已到账。核对收款方及款项后登记。</text></view>
 
   <!--
     [2026-09-27 走查 U01 同族修] 加载失败**常驻可见**（原来只有一句会消失的 toast，
@@ -30,7 +30,7 @@
   <view class="payment-loading" wx:if="{{loading}}"><text>正在读取收款记录…</text></view>
 
   <view class="record-card" wx:for="{{list}}" wx:key="id">
-    <view class="card-header"><view class="record-icon"><icon name="bill" size="22px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /></view><text class="payment-person">{{item.customerName || ('客户编号：' + item.customerId)}}</text><text class="status pending" wx:if="{{view === 'pending'}}">待确认</text><text class="status history-status" wx:else>{{item.statusText}}</text></view>
+    <view class="card-header"><view class="record-icon"><icon name="bill" size="22px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /></view><text class="payment-person">{{item.customerName || ('客户编号：' + item.customerId)}}</text><text class="status pending" wx:if="{{view === 'pending'}}">待确认</text><text class="status history-status" wx:else>{{item.statusText}}</text></view>
     <view class="info-row amount-row"><text class="label">{{view === 'pending' ? '本笔待确认金额' : '流水金额'}}</text><text class="amount">{{item.amountText}}</text></view>
     <view class="info-row" wx:if="{{view === 'pending' && item.latestPartialReport}}"><text class="label">师傅最近上报</text><text>{{item.latestPartialReport}}</text></view>
     <text class="status ticket" wx:if="{{item.isTicketPurchase}}">线上购票</text>
@@ -76,7 +76,7 @@
     <button class="af-action af-action--quiet" wx:if="{{pendingHasMore}}" bindtap="onPendingMore" loading="{{pendingLoadingMore}}" disabled="{{pendingLoadingMore || paymentNavigationBusy}}"><view class="af-action__face">{{pendingMoreError ? '重试加载更多' : '加载更多待确认收款'}}</view></button>
   </view>
   <view class="empty" wx:if="{{!loading && !loadError && list.length === 0}}">
-    <icon name="wallet" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /><text>{{view === 'pending' ? '暂无待确认收款' : '所选范围内没有购票收款记录'}}</text>
+    <icon name="wallet" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><text>{{view === 'pending' ? '暂无待确认收款' : '所选范围内没有购票收款记录'}}</text>
   </view>
 </view>
 <business-dialog id="business-dialog" appearance="{{appearance}}" />

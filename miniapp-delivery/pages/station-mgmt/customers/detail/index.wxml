@@ -319,7 +319,7 @@
           <text class="label">货到付款</text>
           <text class="hint">开通后该客户在本站下单可选择货到付款</text>
         </view>
-        <switch checked="{{profile.codEnabled}}" bindchange="onToggleCod" color="{{appearance === 'dark' ? '#23594b' : '#464646'}}" disabled="{{saving}}" />
+        <switch checked="{{profile.codEnabled}}" bindchange="onToggleCod" color="{{appearance === 'dark' ? '#23594b' : '#244d69'}}" disabled="{{saving}}" />
       </view>
     </view>
 

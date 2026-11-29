@@ -3,7 +3,7 @@
 <view class="approved-ui page af2-page finance-page receivables-page {{customer ? 'has-settlement' : ''}} spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-finance">
 
   <!-- 总览 -->
-  <view class="receivable-overview af2-tone-panel af2-tone-money" wx:if="{{overview}}"><view class="finance-section-head"><icon name="wallet" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /><text class="card-title">应收账款</text></view>
+  <view class="receivable-overview af2-tone-panel af2-tone-money" wx:if="{{overview}}"><view class="finance-section-head"><icon name="wallet" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><text class="card-title">应收账款</text></view>
     <view class="receivable-overview-main"><text class="receivable-amount">¥{{overview.outstandingAmount}}</text><text class="receivable-label">待收款合计</text></view>
     <view class="receivable-overview-details">
       <view class="receivable-metric"><text class="receivable-aux {{overview.overdueAmount > 0 ? 'hero-danger' : ''}}">¥{{overview.overdueAmount}}</text><text class="receivable-label">其中已逾期</text></view>
@@ -52,7 +52,7 @@
     <view class="empty" wx:elif="{{!loadError && !customers.length && onlyOverdue}}">
       暂无逾期客户；全部待收仍可查询。
     </view>
-    <view class="empty finance-empty" wx:elif="{{!loadError && !customers.length}}"><icon name="wallet" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /><text>当前没有待收款</text></view>
+    <view class="empty finance-empty" wx:elif="{{!loadError && !customers.length}}"><icon name="wallet" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><text>当前没有待收款</text></view>
     <view class="card receivable-customer" wx:for="{{loadError ? [] : customers}}" wx:key="customerId"
           bindtap="onPickCustomer" data-id="{{item.customerId}}">
       <view class="receivable-customer-body">
@@ -149,7 +149,7 @@
   <!-- 账期编辑（站级，v60：同一客户在别的站可以是另一个账期） -->
   <view class="mask" wx:if="{{termsVisible}}" bindtap="onCloseTerms"></view>
   <view class="dialog" wx:if="{{termsVisible}}">
-    <view class="dialog-head"><icon name="bill" size="22px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /><text class="dialog-title">{{customer.customerName}} 的账期</text><button class="af-action af-action--quiet dialog-close" bindtap="onCloseTerms" aria-label="关闭账期编辑">×</button></view>
+    <view class="dialog-head"><icon name="bill" size="22px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><text class="dialog-title">{{customer.customerName}} 的账期</text><button class="af-action af-action--quiet dialog-close" bindtap="onCloseTerms" aria-label="关闭账期编辑">×</button></view>
 
     <!--
       验资（v60）：等级 / 可赊额度 / 已用 / 逾期 —— **全部是服务端算好的**（GET /customers/{id}/risk），

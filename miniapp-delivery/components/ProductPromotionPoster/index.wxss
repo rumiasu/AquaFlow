@@ -3,7 +3,7 @@
 .poster-title { font-size:19px; font-weight:600; }
 .poster-back,.poster-action { margin:0; border:0; border-radius:8px; min-height:44px; font-size:16px; font-weight:500; line-height:44px; padding:0 14px; }
 .poster-back { background:transparent; color:var(--spring-link,#244d69); }
-.poster-action { width:100%; margin-top:12px; color:var(--spring-on-deep,#fffefb); background:var(--staff-control-solid,#333); }
+.poster-action { width:100%; margin-top:12px; color:var(--spring-on-deep,#fffefb); background:var(--spring-action,#244d69); }
 .poster-action[disabled] { color:var(--spring-muted,#515e65); background:var(--spring-disabled,#e3e5e4); }
 .poster-back::after,.poster-action::after { border:0; }
 .poster-paper { position:relative; width:100%; max-width:50vh; margin:auto; background:white; overflow:hidden; border:1px solid var(--spring-line,#d4d5cf); }

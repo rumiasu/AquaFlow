@@ -12,7 +12,7 @@
 
   <!-- 三个数：别人欠本站 / 本站欠别人 / 净额 -->
   <view class="ui-state {{loading ? '' : 'ui-state--error'}}" wx:if="{{ledgerError || loading}}"><text class="ui-state-title">{{loading ? '正在核对站间台账' : '台账待核实'}}</text><text class="ui-state-copy" wx:if="{{ledgerError}}">{{ledgerError}}</text><button class="af-action af-action--quiet" wx:if="{{ledgerError}}" bindtap="onRetryLedger"><text class="af-action__face">重新核对台账</text></button></view>
-  <view class="sum-grid" wx:if="{{loaded && !ledgerError && !loading}}"><view class="finance-section-head sum-heading"><icon name="wallet" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /><text class="card-title">站间往来</text></view>
+  <view class="sum-grid" wx:if="{{loaded && !ledgerError && !loading}}"><view class="finance-section-head sum-heading"><icon name="wallet" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><text class="card-title">站间往来</text></view>
     <view class="sum-card sum-card--receive">
       <text class="sum-label">其他站应付本站</text>
       <text class="sum-value receive">¥{{summary.receivableText}}</text>
@@ -121,7 +121,7 @@
         <button class="af-action af-action--secondary" wx:if="{{aftercareReady && (item.canPay || item.retryPAID)}}" bindtap="onChooseAftercare" data-id="{{item.refundPaymentId}}" data-action="PAID">{{item.retryPAID ? '只同步原交付登记' : '登记本笔已实际交付'}}</button>
       </view>
     </view>
-    <view class="card aftercare-form" wx:if="{{aftercareSelected}}"><view class="finance-section-head"><icon name="bill" size="22px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /><text class="card-title">本笔责任核对</text></view>
+    <view class="card aftercare-form" wx:if="{{aftercareSelected}}"><view class="finance-section-head"><icon name="bill" size="22px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><text class="card-title">本笔责任核对</text></view>
       <text>原实退 #{{aftercareSelected.refundPaymentId}} · 本笔原退款 ¥{{aftercareSelected.refundAmount}}</text>
       <text>站 {{aftercareSelected.otherStationId}} 向实际退款站 {{aftercareSelected.refundStationId}} 分担的金额；明确为0表示本笔由实际退款站承担。</text>
       <input wx:if="{{aftercareAction !== 'AGREE'}}" type="digit" value="{{aftercareAmount}}" bindinput="onAftercareAmount" disabled="{{aftercarePending || aftercareBusy || aftercareAction !== 'PROPOSE'}}" placeholder="分担金额（元）" />

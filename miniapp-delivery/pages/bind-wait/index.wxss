@@ -85,7 +85,7 @@
   font-weight: 500; min-height:44px; display:flex; align-items:center; justify-content:center; }
 
 .btn-primary {
-  background: var(--staff-control-solid,#333);
+  background: var(--primary-color);
   color: #ffffff;
   border: none;
 }

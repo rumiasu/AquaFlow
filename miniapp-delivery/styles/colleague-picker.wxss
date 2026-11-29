@@ -1,4 +1,4 @@
-.colleague-scrim { position:fixed; top:0; right:0; bottom:0; left:0; z-index:1100; display:flex; align-items:flex-end; background:rgba(20,20,20,.45); }
+.colleague-scrim { position:fixed; top:0; right:0; bottom:0; left:0; z-index:1100; display:flex; align-items:flex-end; background:rgba(12,22,26,.45); }
 .colleague-panel { width:100%; box-sizing:border-box; padding:18px 16px calc(12px + env(safe-area-inset-bottom)); background:var(--spring-card,#fff); color:var(--spring-ink,#172f40); border-radius:14px 14px 0 0; }
 .colleague-title { display:block; margin:0 0 8px; font-size:18px; font-weight:600; }
 .colleague-list { height:55vh; }

@@ -19,7 +19,7 @@
     </view>
 
     <view class="card-header">
-      <view class="lv2-station-title"><icon name="location" size="24px" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /><text class="card-title">选择水站</text></view>
+      <view class="lv2-station-title"><icon name="location" size="24px" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /><text class="card-title">选择水站</text></view>
       <!-- 文案按"有没有定位"分两种：有定位说"由近到远"，没定位说清可以按名称找。
            不写"请开启定位"这种命令句 —— 定位只是排序，不是门槛。 -->
       <text class="card-desc" wx:if="{{hasLocation}}">按距离排序</text>
@@ -44,7 +44,7 @@
     <view class="station-list" wx:if="{{stationList.length > 0}}">
       <view class="station-item station-clickable" wx:for="{{stationList}}" wx:key="id" data-id="{{item.id}}" data-station="{{item}}">
         <view class="station-main">
-          <view class="station-icon-wrap"><icon name="building" size="24px" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443c' : '#ededed'}}" /></view>
+          <view class="station-icon-wrap"><icon name="building" size="24px" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" /></view>
           <view class="station-info">
             <view class="station-name-row">
               <text class="station-name">{{item.name}}</text>

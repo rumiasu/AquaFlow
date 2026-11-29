@@ -20,7 +20,7 @@
   border-radius: 12rpx;
 }
 .range-item.active {
-  background: var(--staff-control-solid,#333);
+  background: var(--primary-color);
   color: #fff;
   font-weight: 600;
 }
@@ -89,7 +89,7 @@ button.scope-toggle::after { border:0; }
 .chart-canvas.donut { height: 300rpx; }
 .metric-switch { display: flex; background: var(--bg-color); border-radius: 10rpx; padding: 4rpx; }
 .ms-item { font-size: 24rpx; padding: 6rpx 18rpx; color: var(--text-secondary); border-radius: 8rpx; }
-.ms-item.on { background: var(--staff-control-solid,#333); color: #fff; }
+.ms-item.on { background: var(--primary-color); color: #fff; }
 
 /* ===== 双列 ===== */
 .two-col { display: flex; gap: 16rpx; align-items: stretch; }
@@ -99,7 +99,7 @@ button.scope-toggle::after { border:0; }
 .hbar-item { display: flex; align-items: center; gap: 12rpx; padding: 12rpx 0; }
 .hbar-label { font-size: 23rpx; color: var(--text-secondary); width: 100rpx; flex-shrink: 0; }
 .hbar-track { flex: 1; height: 16rpx; background: var(--bg-color); border-radius: 8rpx; overflow: hidden; }
-.hbar-fill { height: 100%; background: var(--staff-control-solid,#333); border-radius: 8rpx; }
+.hbar-fill { height: 100%; background: var(--primary-color); border-radius: 8rpx; }
 .hbar-value { font-size: 21rpx; color: var(--text-primary); width: 90rpx; text-align: right; flex-shrink: 0; }
 
 /* ===== 图例 ===== */
@@ -154,7 +154,7 @@ button.scope-toggle::after { border:0; }
 .hour-bar {
   width: 60%;
   min-height: 2rpx;
-  background: var(--staff-control-solid,#333);
+  background: var(--primary-color);
   border-radius: 3rpx 3rpx 0 0;
   opacity: 0.75;
 }
@@ -262,7 +262,7 @@ button.af-entry::after { border:0; }
 @media(max-width:350px) { .two-col { display:flex; flex-direction:column; } .two-col .col { width:100%; box-sizing:border-box; } }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .approved-dashboard-amount { background: var(--spring-soft); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-radius: 8px; margin-bottom: 10px; color: var(--spring-ink); }
+.approved-ui .approved-dashboard-amount { background: var(--approved-selected); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-radius: 8px; margin-bottom: 10px; color: #fff; }
 .approved-ui .approved-dashboard-amount text { display: block; color: inherit; }
 .approved-ui .approved-dashboard-value { font-weight: 750; font-size: 32px; margin: 3px 0; }
 .approved-ui .approved-dashboard-comparison { font-size: 12px; }

@@ -142,7 +142,7 @@
 
 .btn-primary {
   margin-top: 24rpx;
-  background: var(--staff-control-solid,#333);
+  background: var(--primary-color);
   color: #fff;
   border-radius: 12rpx;
   font-size: 16px;
@@ -291,14 +291,14 @@ button.af-entry::after { border:0; }
 .fee-quick-intro .fee-quick-advanced { flex: none; }
 .fee-quick-section .fee-section-heading { min-height: auto; }
 .fee-quick-section .fee-editor-fields { margin-top: 10rpx; }
-.fee-quick-summary { margin: 0 0 18rpx; padding: 20rpx 24rpx; border: 1rpx solid var(--af-border); border-radius: 16rpx; background: var(--af-soft); }
+.fee-quick-summary { margin: 0 0 18rpx; padding: 20rpx 24rpx; border: 1rpx solid var(--af-border); border-radius: 16rpx; background: var(--staff-quiet-panel, #fff); }
 .fee-quick-summary-title, .fee-quick-summary-copy, .fee-quick-summary-note { display: block; line-height: 1.55; }
 .fee-quick-summary-title { font-size: 24rpx; color: var(--af-strong); }
 .fee-quick-summary-copy { margin-top: 4rpx; font-size: 28rpx; font-weight: 600; color: var(--af-ink); }
 .fee-quick-summary-note { margin-top: 8rpx; font-size: 24rpx; color: var(--af-muted); }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .fee-setup-card { background: var(--spring-soft); }
+.approved-ui .fee-setup-card { background: var(--staff-quiet-panel, #fff); }
 .approved-ui .fee-rule-summary { border-radius: 7px; margin-top: 6px; }
 .approved-ui .fee-section-nav { display: flex; gap: 4px; background: var(--spring-card); border-radius: 7px; }
 .approved-ui .fee-section-nav .af-choice__face { font-size: 12px; padding: 4px; }

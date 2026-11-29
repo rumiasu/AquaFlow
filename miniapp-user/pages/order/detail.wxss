@@ -352,7 +352,7 @@
 .spring-drop-sprite { top:-56px; left:-5px; width:30px; height:42px; animation:spring-arrival-drop .62s ease-in both; }
 .spring-crown-sprite { left:-24px; top:-6px; width:68px; height:25px; animation:spring-arrival-splash .72s .53s ease-out both; }
 .spring-night .collect-banner { background:var(--spring-warn-bg); color:var(--spring-warn); border-color:var(--spring-warn); }
-.spring-night .pay-badge.default { background:var(--spring-soft); color:var(--spring-ink); }
+.spring-night .pay-badge.default { background:var(--spring-soft); color:var(--spring-ink);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(165,194,215,.24);}
 .spring-night .load-error { color:var(--spring-danger); }
 @keyframes spring-step-ring { 0% { opacity:.8; transform:scale(.65); } 78%,100% { opacity:0; transform:scale(2.2); } }
 @keyframes spring-arrival-drop { 0% { opacity:0; transform:translateY(-12px) scale(.92); } 22% { opacity:1; } 88% { opacity:1; transform:translateY(34px); } 100% { opacity:0; transform:translateY(39px) scale(.73); } }

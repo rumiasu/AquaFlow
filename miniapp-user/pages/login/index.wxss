@@ -83,3 +83,7 @@
 }
 .approved-ui.customer-brand.spring-night .login-art { opacity: .74; }
 .approved-ui .login-section { background: var(--spring-soft); border-radius: 8px; }
+
+
+/* Reference review: reserve blue fills for focus and status, not content panels. */
+.approved-ui .login-section{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px;padding-top:16px;padding-bottom:16px}

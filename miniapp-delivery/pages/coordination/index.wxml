@@ -105,7 +105,7 @@
     <view id="pending-dispatch-queue" class="list" wx:if="{{activeTab === 'pending'}}">
       <view class="queue-head">
         <text class="queue-title">待分配</text>
-        <text bindtap="onOpenOrders" class="af-action af-action--quiet b2-inline-tool"><text class="af-action__face">查全部订单 ›</text></text>
+        <button bindtap="onOpenOrders" class="queue-all-orders" hover-class="queue-all-orders-pressed"><text>查全部订单</text><text class="queue-all-chevron" aria-hidden="true">›</text></button>
       </view>
       <view class="ui-state" wx:if="{{dispatchFocusMessage}}"><text class="ui-state-copy">{{dispatchFocusMessage}}</text></view>
       <view class="order-card {{item.showRisk ? item.riskClass : ''}}" wx:for="{{lists.pending}}" wx:key="id" data-id="{{item.id}}" bindtap="onOrderTap">
@@ -679,7 +679,7 @@
       <scroll-view class="manager-guide-body" scroll-y>
         <view class="guide-illustration" aria-hidden="true">
           <image wx:if="{{guideSteps[guideStep].target === 'orders' && !v2SceneFailed}}" class="guide-art" src="/assets/ui/scene-station-delivery.webp" mode="aspectFit" binderror="onV2SceneError" />
-          <icon wx:else name="{{guideSteps[guideStep].icon}}" size="40px" variant="duotone" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" />
+          <icon wx:else name="{{guideSteps[guideStep].icon}}" size="40px" variant="duotone" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" />
         </view>
         <view class="guide-step">{{guideSteps[guideStep].text}}</view>
         <view class="guide-detail">{{guideSteps[guideStep].detail}}</view>

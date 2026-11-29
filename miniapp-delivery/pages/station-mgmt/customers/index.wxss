@@ -4,11 +4,11 @@
 .container { background: var(--bg-color); min-height: 100vh; padding: 24rpx; }
 .search-bar { display: flex; gap: 16rpx; margin-bottom: 20rpx; }
 .search-input { flex: 1; background: var(--bg-card); border-radius: 40rpx; padding: 16rpx 28rpx; font-size: 28rpx; }
-.search-btn { background: var(--staff-control-solid,#333); color: #fff; border-radius:12rpx; padding: 0 32rpx; display: flex; align-items: center; font-size: 14px; }
+.search-btn { background: var(--primary-gradient); color: #fff; border-radius:12rpx; padding: 0 32rpx; display: flex; align-items: center; font-size: 14px; }
 
 .filter-chips { display: flex; gap: 16rpx; margin-bottom: 20rpx; }
 .chip { font-size: 26rpx; color: var(--text-regular); padding: 10rpx 28rpx; border-radius: 30rpx; background: var(--bg-card); }
-.chip.active { color: #fff; background: var(--staff-control-solid,#333); }
+.chip.active { color: #fff; background: var(--primary-gradient); }
 
 .customer-card { background: var(--bg-card); border-radius: 20rpx; padding: 24rpx; margin-bottom: 20rpx; box-shadow: var(--shadow-sm); display: flex; align-items: flex-start; gap: 20rpx; }
 .avatar { width: 80rpx; height: 80rpx; border-radius: 50%; color: #fff; font-size: 36rpx; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -16,12 +16,12 @@
 .name-row { display: flex; align-items: center; gap: 10rpx; flex-wrap: wrap; }
 .customer-name { font-size: 30rpx; font-weight: 600; color: var(--text-primary); }
 .badge { font-size: 28rpx; padding: 2rpx 14rpx; border-radius: 20rpx; color: #fff; }
-.badge.type { background: var(--staff-control-solid,#333); }
+.badge.type { background: var(--primary-color); }
 .badge.level { color: #fff; }
 .badge.act-active { background: var(--success-color); }
 .badge.act-sleeping { background: var(--warning-color); }
 .badge.act-lost { background: var(--text-secondary); }
-.badge.act-new { background: var(--staff-control-solid,#333); }
+.badge.act-new { background: var(--primary-color); }
 .badge.cod { background: var(--warning-color); }
 .customer-phone { font-size: 28rpx; color: var(--text-regular); }
 .customer-phone.customer-address { color: var(--text-regular); }
@@ -33,13 +33,13 @@
 .stat-label { font-size: 24rpx; color: var(--text-regular); margin-top: 4rpx; }
 
 .tags { display: flex; gap: 10rpx; flex-wrap: wrap; }
-.tag { font-size: 24rpx; color: var(--spring-link); background: var(--primary-bg); padding: 2rpx 14rpx; border-radius: 20rpx; }
+.tag { font-size: 24rpx; color: var(--spring-link); background: var(--primary-bg); padding: 2rpx 14rpx; border-radius: 20rpx;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 
 .card-actions { display: flex; flex-direction: column; gap: 12rpx; flex-shrink: 0; align-items: stretch; }
-.manage-btn { background: var(--staff-control-solid,#333); color: #fff; border-radius:12rpx; padding: 14rpx 28rpx; font-size: 14px; text-align: center; }
+.manage-btn { background: var(--primary-color); color: #fff; border-radius:12rpx; padding: 14rpx 28rpx; font-size: 14px; text-align: center; }
 .cod-btn { background: transparent; color: var(--spring-link); border: 1rpx solid var(--primary-color); border-radius:12rpx; padding: 14rpx 28rpx; font-size: 14px; text-align: center; }
 .call-link { display: flex; align-items: center; justify-content: center; gap: 6rpx; font-size: 24rpx; color: var(--spring-link); padding: 6rpx 0; }
-.call-link::before { content: ''; display: inline-block; width: 24rpx; height: 24rpx; background: var(--staff-control-solid,#333); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") no-repeat center / contain; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") no-repeat center / contain; }
+.call-link::before { content: ''; display: inline-block; width: 24rpx; height: 24rpx; background: var(--primary-color); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") no-repeat center / contain; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") no-repeat center / contain; }
 .empty, .loading { text-align: center; color: var(--text-regular); font-size: var(--font-md); padding-top: 120rpx; }
 
 /* 货到付款设置弹窗（v48）：开通开关，并把该客户的欠款/逾期摆在眼前。
@@ -54,7 +54,7 @@
 .modal-stat { display: flex; justify-content: space-between; margin-top: 20rpx; font-size: 24rpx; color: var(--text-regular); }
 .modal-actions { display: flex; justify-content: flex-end; margin-top: 28rpx; }
 .modal-btn { padding: 12rpx 32rpx; margin-left: 16rpx; border-radius: 8rpx; font-size: 14px; color: var(--text-regular); border: 1rpx solid var(--border-color); }
-.modal-btn.primary { background: var(--staff-control-solid,#333); color: #fff; border: none; }
+.modal-btn.primary { background: var(--primary-color); color: #fff; border: none; }
 
 /*
   企业身份（v50 审核 + v51 阈值）：**一行入口**，点开是同一个弹窗。
@@ -68,7 +68,7 @@
 .ent-entry-set { font-size: 24rpx; color: var(--spring-link); flex-shrink: 0; padding-left: 20rpx; }
 .ent-empty { text-align: center; padding: 40rpx 0; font-size: 26rpx; color: var(--text-regular); }
 /* [2026-10-10] 仅可核实/重试状态使用明确按钮面；loading和成功空态不呈现可点击主操作。 */
-.ent-empty.ent-state-action { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 88rpx; margin-top: 24rpx; padding: 24rpx 16rpx; border-radius: 10rpx; font-size: 28rpx; font-weight: 600; color: #ffffff; background: var(--staff-control-solid,#333); }
+.ent-empty.ent-state-action { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 88rpx; margin-top: 24rpx; padding: 24rpx 16rpx; border-radius: 10rpx; font-size: 28rpx; font-weight: 600; color: #ffffff; background: var(--primary-color); }
 
 /* 审核弹窗里的逐条申请 */
 .ent-item { border-top: 1rpx solid var(--border-color); padding: 20rpx 0; }
@@ -105,7 +105,7 @@
 .customer-address { white-space:normal; overflow:visible; line-height:1.6; }
 .card-actions { width:100%; display:flex; flex-direction:row; flex-wrap:wrap; gap:12rpx; padding-top:16rpx; margin:0; border-top:1rpx solid var(--border-color); }
 .manage-btn,.cod-btn,.call-link { flex:1; min-width:130rpx; min-height: 44px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; padding:12rpx; border-radius:10rpx; font-size: 14px; }
-.manage-btn { background:var(--staff-control-solid,#333); color:#fff; }
+.manage-btn { background:var(--primary-color); color:#fff; }
 .cod-btn,.call-link { background:var(--bg-color); color:var(--spring-link); }
 .search-input { min-width:0; min-height:88rpx; border-radius:10rpx; }
 .search-btn,.chip,.scope-retry,.ent-entry-set { min-height: 44px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; border-radius:10rpx; }
@@ -138,7 +138,7 @@ button.af-entry { margin:0; border:0; border-radius:0; line-height:22px; font-si
 button.af-entry::after { border:0; }
 
 /* Visual v2: page-specific information and action grouping. */
- .scope-banner { padding:12px 16px; border-radius:14px; background:var(--af2-surface-current); color:var(--af2-ink-current); } .customer-card { border:0; border-bottom:1px solid var(--af-border); border-radius:0; box-shadow:none; } .stat-row { gap:12px; } .stat-val { font-size:16px; } .modal-body { border-radius:20px 20px 0 0; max-height:90vh; overflow-y:auto; box-sizing:border-box; padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
+ .scope-banner { padding:12px 16px; border-radius:14px; background:var(--staff-quiet-panel, #fff); color:var(--af2-ink-current); } .customer-card { border:0; border-bottom:1px solid var(--af-border); border-radius:0; box-shadow:none; } .stat-row { gap:12px; } .stat-val { font-size:16px; } .modal-body { border-radius:20px 20px 0 0; max-height:90vh; overflow-y:auto; box-sizing:border-box; padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
 
 /* K3.1: page-specific reading hierarchy; business bindings stay unchanged. */
 .customer-list { background:var(--bg-white); border-radius:var(--radius-lg); overflow:hidden; }
@@ -161,3 +161,7 @@ button.af-entry::after { border:0; }
 .approved-ui .search-bar { background: var(--spring-soft); border-radius: 8px; }
 .approved-ui .filter-chips { display: flex; flex-wrap: wrap; background: var(--spring-card); border-radius: 8px; }
 .approved-ui .customer-card { border: 1px solid var(--spring-line); border-radius: 8px; box-shadow: none; }
+
+
+/* Reference review: reserve blue fills for focus and status, not content panels. */
+.approved-ui .search-bar{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px}

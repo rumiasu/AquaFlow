@@ -2,7 +2,7 @@
 page, :host {
   --af-primary:var(--spring-action,#244D69); --af-primary-pressed:var(--spring-pressed,#1b3d55); --af-on-primary:#FFFFFF;
   --af-ink:var(--spring-ink,#202c35); --af-strong:var(--spring-ink,#202c35); --af-text-secondary:var(--spring-muted,#515e65);
-  --af-canvas:var(--spring-canvas,#fbf9f4); --af-surface:var(--spring-card,#fffefb); --af-soft:var(--spring-soft,#ededed); --af-border:var(--spring-line,#d4d5cf);
+  --af-canvas:var(--spring-canvas,#fbf9f4); --af-surface:var(--spring-card,#fffefb); --af-soft:var(--spring-soft,#e7eef1); --af-border:var(--spring-line,#d4d5cf);
   --af-disabled-bg:var(--spring-disabled,#e3e5e4); --af-disabled-text:var(--spring-muted,#515e65);
   --af-danger:var(--spring-danger,#983d3a); --af-danger-soft:var(--spring-danger-bg,#fcece9);
   --af-positive:var(--spring-success,#158048); --af-warning:var(--spring-warn,#79501e); --af-warning-soft:var(--spring-warn-bg,#fff0da);
@@ -15,7 +15,7 @@ page, :host {
 /* Long action labels wrap only when needed, so addresses, units and mixed-language names stay readable. */
 .af-action, button.af-action { box-sizing:border-box; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:10px 14px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--af-ink); font-size:14px; line-height:20px; font-weight:400; text-align:center; white-space:normal; word-break:normal; overflow-wrap:anywhere; }
 .af-action::after, button.af-action::after { border:0; }
-.af-action--primary, button.af-action--primary { min-height:48px; background:var(--staff-control-solid,#333); color:var(--af-on-primary); font-size:16px; line-height:22px; font-weight:600; }
+.af-action--primary, button.af-action--primary { min-height:48px; background:var(--af-primary); color:var(--af-on-primary); font-size:16px; line-height:22px; font-weight:600; }
 .af-action--secondary, button.af-action--secondary { background:var(--af-surface); border-color:var(--spring-muted,#515e65); color:var(--af-primary); }
 .af-action--cancel, button.af-action--cancel { background:var(--af-soft); color:var(--af-ink); }
 .af-action--quiet, button.af-action--quiet { padding:0; background:transparent; color:var(--af-ink); }
@@ -27,14 +27,14 @@ page, :host {
 .af-action--block, button.af-action--block { display:flex; width:100%; }
 .af-action--grow, button.af-action--grow { flex:1; min-width:44px; }
 .af-action--pressed { background:var(--af-soft); }
-.af-action--primary.af-action--pressed { background:var(--staff-control-pressed,#444); }
+.af-action--primary.af-action--pressed { background:var(--af-primary-pressed); }
 .af-action[disabled],button.af-action[disabled],.af-action.is-disabled { opacity:1; background:var(--af-disabled-bg); border-color:var(--af-border); color:var(--af-disabled-text); }
 .af-action--quiet[disabled],button.af-action--quiet[disabled],.af-action--danger-quiet[disabled] { background:transparent; border-color:transparent; }
 .af-action[disabled] .af-action__face,.af-action.is-disabled .af-action__face { background:var(--af-disabled-bg); color:var(--af-disabled-text); }
 .af-choice { display:inline-flex; max-width:100%; height:auto; margin:0; }
 .af-choice,button.af-choice { box-sizing:border-box; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:4px 0; border:0; background:transparent; color:var(--af-text-secondary); font-size:14px; line-height:20px; white-space:normal; }
 .af-choice::after { border:0; }
-.af-choice__face { box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:6px; min-height:32px; width:100%; padding:5px 12px; border:1px solid transparent; border-radius:6px; background:var(--af-soft); line-height:20px; min-width:0; max-width:100%; white-space:normal; word-break:normal; overflow-wrap:anywhere; }
+.af-choice__face { box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:6px; min-height:32px; width:100%; padding:5px 12px; border:1px solid transparent; border-radius:10px; background:var(--af-soft); line-height:20px; min-width:0; max-width:100%; white-space:normal; word-break:normal; overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 .af-choice--selected .af-choice__face { border-color:var(--af-primary); background:var(--af-surface); color:var(--af-primary); font-weight:600; }
 .af-choice__mark { flex:none; color:var(--af-primary); font-weight:600; }
 .af-choice[disabled],button.af-choice[disabled] { opacity:1; color:var(--af-disabled-text); }

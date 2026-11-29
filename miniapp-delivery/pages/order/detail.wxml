@@ -58,11 +58,11 @@
 
     <view class="info-row" bindtap="onCopyAddress">
       <text class="info-text address">{{order.addressSnapshot || '本单地址未提供，请核实'}}</text>
-      <icon name="location" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /><text class="info-action">复制</text>
+      <icon name="location" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text class="info-action">复制</text>
     </view>
     <view class="info-row" wx:if="{{order.receiverPhone || order.customerPhone}}" bindtap="onCallPhone">
       <text class="info-text">{{order.receiverPhone || order.customerPhone}}</text>
-      <icon name="phone" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /><text class="info-action">拨打</text>
+      <icon name="phone" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /><text class="info-action">拨打</text>
     </view>
     <!-- 楼层 / 电梯：配送员据此知道要不要上楼。文案已在 js 里按三态算好，
          不确定时整行不显示（不放假数据）。 -->
@@ -142,7 +142,7 @@
   <!-- 订单内容 -->
   <view class="section">
     <text class="section-title">订单内容</text>
-    <view class="order-content lv2-product-row" wx:for="{{order.items}}" wx:for-item="it" wx:key="id"><view class="lv2-sku-thumb"><image wx:if="{{it.imageUrl && !displayImageErrors[it.imageUrl]}}" src="{{it.imageUrl}}" mode="aspectFit" binderror="onDisplayImageError" data-src="{{it.imageUrl}}" /><view wx:else class="lv2-sku-fallback"><icon name="products" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /></view></view><view class="lv2-product-copy">
+    <view class="order-content lv2-product-row" wx:for="{{order.items}}" wx:for-item="it" wx:key="id"><view class="lv2-sku-thumb"><image wx:if="{{it.imageUrl && !displayImageErrors[it.imageUrl]}}" src="{{it.imageUrl}}" mode="aspectFit" binderror="onDisplayImageError" data-src="{{it.imageUrl}}" /><view wx:else class="lv2-sku-fallback"><icon name="products" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view></view><view class="lv2-product-copy">
       <text class="content-name">{{it.productNameSnapshot}}</text>
       <text class="content-spec" wx:if="{{it.specSnapshot}}">{{it.specSnapshot}}</text>
       </view><text class="content-qty">× {{it.quantity}} {{it.quantityUnit}}</text>
@@ -173,7 +173,7 @@
   <!-- 回桶：标签与数值都由 js 算好（见 detail.js#buildReturnPlan）。
        首单是「押金桶 · 无需回桶」、送达后是「已回桶 N 个」，不下发桶的单整行不渲染 -->
   <view class="section" wx:if="{{order.returnValue}}">
-    <view class="info-row-between lv2-fact-physical"><icon name="barrel" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" />
+    <view class="info-row-between lv2-fact-physical"><icon name="barrel" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" />
       <text class="info-label">{{order.returnLabel}}</text>
       <text class="info-value">{{order.returnValue}}</text>
     </view>

@@ -1,5 +1,5 @@
 <view class="approved-ui container b2-page b2-d45 af2-page lv2-page lv2-edit spring-ui {{appearance === 'dark' ? 'spring-night' : ''}}">
-<view class="lv2-title-row"><view class="af2-icon-tile lv2-neutral-tile"><icon name="user" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#ededed'}}" /></view><text>编辑个人资料</text></view>
+<view class="lv2-title-row"><view class="af2-icon-tile lv2-neutral-tile"><icon name="user" size="24px" color="{{appearance === 'dark' ? '#C1D5C9' : '#515E65'}}" variant="duotone" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" /></view><text>编辑个人资料</text></view>
   <text class="edit-draft-note">离开前记得保存修改。</text>
   <view class="form-section">
     <view class="section">

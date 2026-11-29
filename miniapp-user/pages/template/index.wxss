@@ -432,3 +432,7 @@
 .approved-ui .info-bar { background: var(--spring-soft); border-radius: 8px; box-shadow: none; }
 .approved-ui .template-list { border-radius: 8px; }
 .approved-ui .template-add:not([disabled]) { background: var(--spring-action); color: white; }
+
+
+/* Reference review: reserve blue fills for focus and status, not content panels. */
+.approved-ui .info-bar{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 3px 0 0 var(--spring-action,#1264d6),inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:10px}

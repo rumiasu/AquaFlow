@@ -27,7 +27,7 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 .load-error,.ui-state { padding:16px; margin:12px 0; border-radius:12px; background:var(--af2-surface-danger); color:var(--af2-ink); line-height:22px; overflow-wrap:anywhere; }
 .ui-state-title { display:block; font-size:16px; font-weight:600; }.ui-state-copy { display:block; margin:6px 0; }
 .load-error .af-action,.ui-state .af-action { margin-top:8px; }
-.mask { position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(40,40,40,.38); z-index:90; }
+.mask { position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(25,42,63,.38); z-index:90; }
 .dialog { position:fixed; left:0; right:0; bottom:0; top:auto; z-index:100; box-sizing:border-box; max-height:88vh; padding:20px 20px calc(20px + env(safe-area-inset-bottom)); border-radius:20px 20px 0 0; background:var(--af2-surface); overflow-y:auto; }
 .dialog-head { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
 .dialog-title { flex:1; min-width:0; font-size:18px; line-height:26px; font-weight:600; overflow-wrap:anywhere; }
@@ -74,14 +74,14 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 .inter-station-page .ui-state--error .ui-state-title,.inter-station-page .ui-state--error .ui-state-copy { color:var(--error-color); }
 
 /* 已选图稿的页面级布局。 */
-.approved-ui .sum-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 0 10px; background: var(--spring-soft); border-radius: 8px; padding: 12px; color: var(--spring-ink); }
+.approved-ui .sum-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 0 10px; background: var(--approved-selected); border-radius: 8px; padding: 12px; color: white; }
 .approved-ui .sum-grid .sum-heading { display: none; }
 .approved-ui .sum-grid .sum-card { background: transparent; border: none; min-height: 0; min-width: 0; padding: 6px; box-shadow: none; }
-.approved-ui .sum-grid .sum-card text { color: var(--spring-ink); }
+.approved-ui .sum-grid .sum-card text { color: #fff; }
 .approved-ui .sum-grid .sum-card--net { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
 .approved-ui .sum-grid .sum-card--net .sum-value { font-size: 27px; font-weight: 750; }
 .approved-ui .sum-grid .sum-card--receive, .sum-grid .sum-card--pay { grid-column: 2; }
 .approved-ui .ledger-views { background: var(--spring-card); border-radius: 8px; }
 .approved-ui .ledger-card { background: var(--spring-card); border: 1px solid var(--spring-line); border-radius: 8px; }
-.approved-ui .ledger-card .ledger-route { background: var(--spring-soft); color: var(--spring-link); border-radius: 6px; padding: 8px; }
+.approved-ui .ledger-card .ledger-route { background: var(--staff-quiet-panel, #fff); color: var(--spring-link); border-radius: 6px; padding: 8px; }
 .approved-ui .approved-ledger-direction { display: flex; align-items: center; gap: 8px; background: var(--spring-card); border: 1px solid var(--spring-line); border-radius: 7px; padding: 10px; }

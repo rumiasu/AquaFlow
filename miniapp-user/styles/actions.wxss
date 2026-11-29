@@ -33,7 +33,7 @@ page, :host {
 .af-choice { display:inline-flex; max-width:100%; height:auto; margin:0; }
 .af-choice,button.af-choice { box-sizing:border-box; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:4px 0; border:0; background:transparent; color:var(--af-text-secondary); font-size:14px; line-height:20px; white-space:normal; }
 .af-choice::after { border:0; }
-.af-choice__face { box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:6px; min-height:32px; width:100%; padding:5px 12px; border:1px solid transparent; border-radius:6px; background:var(--af-soft); line-height:20px; min-width:0; max-width:100%; white-space:normal; word-break:normal; overflow-wrap:anywhere; }
+.af-choice__face { box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:6px; min-height:32px; width:100%; padding:5px 12px; border:1px solid transparent; border-radius:10px; background:var(--af-soft); line-height:20px; min-width:0; max-width:100%; white-space:normal; word-break:normal; overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 .af-choice--selected .af-choice__face { border-color:var(--af-primary); background:var(--af-surface); color:var(--af-primary); font-weight:600; }
 .af-choice__mark { flex:none; color:var(--af-primary); font-weight:600; }
 .af-choice[disabled],button.af-choice[disabled] { opacity:1; color:var(--af-disabled-text); }

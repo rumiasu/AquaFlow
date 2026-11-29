@@ -138,7 +138,7 @@
     <button class="af-entry b3-on-ticket-purchase-history" bindtap="onTicketPurchaseHistory" disabled="{{saving}}" hover-class="af-action--pressed"><view class="af-entry__body">查看购票收款记录 ›</view><text class="af-entry__arrow" aria-hidden="true">›</text></button>
   </view>
 
-  <page-container show="{{showProductPicker}}" position="bottom" overlay="{{true}}" close-on-slide-down="{{false}}" duration="{{0}}" custom-style="height:84%;background:{{appearance === 'dark' ? '#1f1f1f' : '#ffffff'}};border-radius:16rpx 16rpx 0 0;overflow:hidden;" bindbeforeleave="onCloseProductPicker" bindclickoverlay="onCloseProductPicker">
+  <page-container show="{{showProductPicker}}" position="bottom" overlay="{{true}}" close-on-slide-down="{{false}}" duration="{{0}}" custom-style="height:84%;background:{{appearance === 'dark' ? '#17202e' : '#ffffff'}};border-radius:16rpx 16rpx 0 0;overflow:hidden;" bindbeforeleave="onCloseProductPicker" bindclickoverlay="onCloseProductPicker">
     <view class="product-picker">
       <view class="picker-header"><text class="picker-title">选择适用商品</text><button class="af-action af-action--cancel b3-on-close-product-picker" bindtap="onCloseProductPicker" aria-label="关闭商品选择" hover-class="af-action--pressed">×</button></view>
       <view class="picker-search-wrap"><input class="product-search" value="{{productKeyword}}" bindinput="onProductSearch" bindconfirm="hideKeyboard" confirm-type="done" placeholder="搜索名称、品牌或规格" aria-label="搜索商品" /></view>

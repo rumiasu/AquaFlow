@@ -8,9 +8,9 @@
 .order-info { display: flex; flex-direction: column; gap: 8rpx; min-width: 0; }
 .order-id { font-size: 30rpx; font-weight: 600; color: var(--spring-ink,#172b4d); word-break: break-all; line-height: 1.6; }
 .time { font-size: 26rpx; color: var(--spring-muted,#637083); line-height: 1.6; }
-.status-badge { color: var(--spring-muted,#526174); background: var(--spring-soft,#f0f3f7); font-size: 26rpx; padding: 6rpx 16rpx; border-radius: 10rpx; line-height: 1.6; }
+.status-badge { color: var(--spring-muted,#526174); background: var(--spring-soft,#f0f3f7); font-size: 26rpx; padding: 6rpx 16rpx; border-radius:20rpx; line-height: 1.6;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 .status-badge.warning { color: var(--warning-color); background: var(--warning-bg); }
-.status-badge.primary, .status-badge.info { color: var(--spring-jade,#155aaf); background: var(--spring-soft,#edf3fb); }
+.status-badge.primary, .status-badge.info { color: var(--spring-jade,#155aaf); background: var(--spring-soft,#edf3fb);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 .status-badge.success { color: #244D69; background: #E7EEF1; }
 .card-body { padding: 24rpx; }
 .info-row { display: flex; align-items: flex-start; gap: 20rpx; margin-bottom: 16rpx; }

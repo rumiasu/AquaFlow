@@ -35,52 +35,16 @@
   margin-bottom: 60rpx;
 }
 
-.no-auth-btn {
-  width: 100%;
-  height: auto;
-  line-height: 1.5;
-  background: var(--staff-control-solid,#333);
-  color: #ffffff;
-  border-radius:12rpx;
-  font-size: 14px;
-  border: none;
-  max-width: 480rpx; min-height:44px; display:flex; align-items:center; justify-content:center; }
 
 /* ========== 常驻「水站管理」入口（首页，紧跟自绘导航栏） ==========
    [2026-09-26 Wave1 轨道 G] 它是本页**唯一不受服务端事项影响**的入口（零待办、部分加载失败
    都照旧在），所以不吃 `.todo-card` 的显隐、也不放在那张卡里 —— 见 index.wxml 里那段注释。
    一条干净的行：图标 + 名称 + 箭头；**不附功能清单**（§6：同级入口不用每个附一串功能清单）。
    左右 20rpx 与它下面那张 `.todo-card` 对齐（两张卡是相邻的一对，别一个 20 一个 24）。 */
-.mgmt-entry {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  margin: 16rpx 24rpx 0;
-  padding: 20rpx 24rpx;
-  background: var(--bg-card);
-  border-radius: 12rpx;
-  box-shadow: none;
-  min-height: 96rpx;
-  box-sizing: border-box;
-  border: 1rpx solid var(--border-color);
-}
-
-.mgmt-entry:active {
-  opacity: 0.7;
-}
 
 
-.mgmt-entry-title {
-  flex: 1;
-  font-size: var(--font-lg);
-  font-weight: 600;
-  color: var(--text-primary);
-}
 
-.mgmt-entry-arrow {
-  font-size: var(--font-lg);
-  color: var(--text-secondary);
-}
+
 
 .tab-bar {
   display: flex;
@@ -95,25 +59,7 @@
   border: 1rpx solid var(--border-color);
 }
 
-.tab-item {
-  flex-shrink: 0;
-  padding: 18rpx 24rpx;
-  font-size: 28rpx;
-  color: var(--text-regular);
-  border-radius: 8rpx;
-  display: inline-flex;
-  align-items: center;
-  gap: 8rpx;
-  transition: all 0.15s ease;
-  min-height: 96rpx;
-  box-sizing: border-box;
-}
 
-.tab-item.active {
-  color: #ffffff;
-  font-weight: 600;
-  background: var(--staff-control-solid,#333);
-}
 
 .tab-count {
   min-width: 32rpx;
@@ -126,10 +72,6 @@
   text-align: center;
 }
 
-.tab-item.active .tab-count {
-  background: rgba(255, 255, 255, 0.3);
-  color: #ffffff;
-}
 
 .list {
   padding: 20rpx 24rpx 0;
@@ -144,10 +86,6 @@
   border: 1rpx solid var(--border-color);
 }
 
-.order-card-exception {
-  border: 2rpx solid var(--error-color);
-  background: var(--error-bg);
-}
 
 .card-header {
   display: flex;
@@ -164,9 +102,9 @@
   font-weight: 500;
 }
 
-.status-pending { background: var(--af-soft); color: var(--af-text-secondary); }
-.status-delivering { background: var(--primary-bg); color: var(--primary-color); }
-.status-transfer { background: var(--primary-bg); color: var(--af-text-secondary); }
+.status-pending { background: var(--af-soft); color: var(--af-text-secondary);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
+.status-delivering { background: var(--primary-bg); color: var(--primary-color);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
+.status-transfer { background: var(--primary-bg); color: var(--af-text-secondary);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 .status-return { background: var(--error-bg); color: var(--error-color); }
 .status-completed { background: var(--success-bg); color: var(--success-color); }
 .status-exception { background: var(--error-bg); color: var(--error-color); }
@@ -210,27 +148,8 @@
   padding: 4rpx 0 16rpx;
 }
 
-.sub-tab-item {
-  padding: 12rpx 32rpx;
-  font-size: 26rpx;
-  color: var(--text-regular);
-  background: #ffffff;
-  border-radius: 999rpx;
-  display: inline-flex;
-  align-items: center;
-  gap: 8rpx;
-}
 
-.sub-tab-item.active {
-  color: #ffffff;
-  font-weight: 600;
-  background: var(--staff-control-solid,#333);
-}
 
-.sub-tab-item.active .tab-count {
-  background: rgba(255, 255, 255, 0.3);
-  color: #ffffff;
-}
 
 .order-id {
   font-size: 24rpx;
@@ -293,43 +212,11 @@
   font-weight: 600;
 }
 
-.transfer-info, .return-info {
-  padding: 16rpx 20rpx;
-  background: var(--bg-color);
-  border-radius: 12rpx;
-  margin-bottom: 16rpx;
-}
 
-.transfer-row, .return-row {
-  display: flex;
-  justify-content: space-between;
-  padding: 6rpx 0;
-  font-size: 26rpx;
-}
 
-.from-label, .return-label {
-  color: var(--text-secondary);
-}
 
-.from-value, .return-value {
-  color: var(--text-primary);
-  text-align: right;
-  flex: 1;
-  margin-left: 16rpx;
-}
 
-.exception-info {
-  padding: 16rpx 20rpx;
-  background: rgba(255, 59, 48, 0.08);
-  border-radius: 12rpx;
-  margin-bottom: 16rpx;
-}
 
-.exception-reason {
-  font-size: 26rpx;
-  color: var(--error-color);
-  line-height: 1.5;
-}
 
 .card-actions {
   margin-top: 20rpx;
@@ -338,52 +225,11 @@
   flex-wrap: wrap;
 }
 
-.btn-outline,
-.btn-primary,
-.btn-danger {
-  flex: 1;
-  height: 76rpx;
-  line-height: 76rpx;
-  border-radius: 38rpx;
-  font-size: 16px;
-  font-weight: 500;
-  padding: 0;
-  border: none;
-}
 
-.btn-outline-small,
-.btn-primary-small,
-.btn-danger-small {
-  flex: 1;
-  height: 68rpx;
-  line-height: 68rpx;
-  border-radius: 34rpx;
-  font-size: 14px;
-  font-weight: 500;
-  padding: 0;
-  border: none;
-}
 
-.btn-outline, .btn-outline-small {
-  background: #ffffff;
-  color: var(--text-regular);
-  border: 2rpx solid var(--border-color);
-}
 
-.btn-primary, .btn-primary-small {
-  background: var(--staff-control-solid,#333);
-  color: #ffffff;
-}
 
-.btn-danger {
-  background: var(--error-color);
-  color: #ffffff;
-}
 
-.btn-danger-small {
-  background: var(--error-bg);
-  color: var(--error-color);
-}
 
 .empty {
   text-align: center;
@@ -393,13 +239,6 @@
 }
 
 /* 「看全部订单 ›」：列表底部的轻量跳转，不是主操作，所以做成居中文字链而不是按钮 */
-.list-foot-link {
-  text-align: center;
-  padding: 32rpx 0 16rpx;
-  font-size: 26rpx;
-  color: var(--primary-color);
-}
-.list-foot-link:active { opacity: 0.6; }
 
 /* [2026-09-27 走查 M04 修] 「待分配」队列标题行 + 常驻「查全部订单 ›」。
    两件事必须同时看得见：标题说明这一列是什么（动作视角），链接把人送到状态台账；
@@ -411,12 +250,6 @@
   padding: 8rpx 8rpx 20rpx;
 }
 .queue-title { font-size: 30rpx; font-weight: 600; color: var(--text-primary); }
-.queue-link {
-  font-size: 26rpx;
-  color: var(--primary-color);
-  padding: 8rpx 0 8rpx 24rpx;
-}
-.queue-link:active { opacity: 0.6; }
 
 .modal-overlay {
   box-sizing: border-box;
@@ -512,17 +345,6 @@
   color: var(--text-secondary);
 }
 
-.modal-cancel {
-  flex-shrink: 0;
-  margin-top: 24rpx;
-  padding: 22rpx;
-  border-radius: 16rpx;
-  font-size: 30rpx;
-  color: var(--text-regular);
-  background: var(--bg-gray);
-  border: none;
-  width: 100%;
-}
 
 /* ========== 抢单池样式 ========== */
 .pool-card {
@@ -685,8 +507,7 @@
 /* 抢单池状态标签 */
 .status-pool {
   background: var(--primary-bg);
-  color: var(--primary-color);
-}
+  color: var(--primary-color);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 
 /* ========== 外派样式（「外派」页签：一键外派 / 指定外派两个子页签共用） ========== */
 .dispatch-card {
@@ -695,8 +516,7 @@
 
 .status-dispatch {
   background: var(--af-soft);
-  color: var(--af-text-secondary);
-}
+  color: var(--af-text-secondary);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 
 /* 订单状态小标（等待接单 / 已接单 …）：文案是后端下发的 Orders.statusText。
    ⚠️ 原来的 .dispatch-accepted / .dispatch-rejected / .dispatch-completed 已删
@@ -706,11 +526,10 @@
 .dispatch-status-tag {
   font-size: 24rpx;
   padding: 4rpx 12rpx;
-  border-radius: 8rpx;
+  border-radius:20rpx;
   font-weight: 500;
   background: var(--af-soft);
-  color: var(--af-text-secondary);
-}
+  color: var(--af-text-secondary);box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 
 .dispatch-info {
   padding: 12rpx 16rpx;
@@ -758,8 +577,7 @@
 
 .status-return {
   background: var(--af-soft);
-  color: var(--af-text-secondary);
-}
+  color: var(--af-text-secondary);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 
 /* ========== 指定外派里"别站指定本店"那几行（蓝色左边条，与本站派出去的橙色区分） ========== */
 .incoming-card {
@@ -768,8 +586,7 @@
 
 .status-incoming {
   background: var(--primary-bg);
-  color: var(--primary-color);
-}
+  color: var(--primary-color);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 
 /* ========== tag-row ========== */
 .tag-row {
@@ -798,12 +615,6 @@
   border: 1rpx solid var(--border-color);
 }
 
-.todo-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 16rpx;
-}
 
 .todo-title {
   font-size: 30rpx;
@@ -856,7 +667,6 @@
 }
 
 
-.guide-entry { padding: 20rpx 32rpx; text-align: right; color: var(--primary-color); font-size: 26rpx; }
 .guide-step { line-height:1.55; font-size:16px; color:var(--spring-ink); }
 .guide-detail { margin-top:7px; font-size:14px; line-height:1.5; color:var(--spring-muted); }
 .manager-guide-count { display:block; margin-bottom:8px; font-size:13px; color:var(--spring-muted); }
@@ -875,12 +685,6 @@
 .card-actions button:not(.af-action):not(.af-choice) { flex: 1 1 240rpx; }
 .todo-item { min-height: 112rpx; box-sizing: border-box; }
 /* 2026-10-22：单项仍占四分之一列曾留下大片空白；改成一行，计数和金额口径不动。 */
-.todo-row-single .todo-item { width: 100%; min-height: 88rpx; flex-direction: row; gap: 16rpx; flex-wrap: wrap; }
-.todo-row-single .todo-count { min-width: 48rpx; }
-.todo-row-single .todo-label { flex: 1; margin-top: 0; text-align: left; }
-.todo-row-single .todo-amount { margin-top: 0; margin-left: auto; }
-.guide-entry { min-height: 96rpx; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; margin: 0 24rpx; padding: 12rpx 8rpx; }
-.sub-tab-item { min-height: 88rpx; box-sizing: border-box; border-radius: 10rpx; }
 .risk-box, .risk-note, .exception-reason, .dispatch-stale-text { font-size: 28rpx; line-height: 1.6; overflow-wrap: anywhere; }
 .info-phone { flex-basis: 100%; margin-left: 116rpx; font-size: 28rpx; }
 .fee-row-main, .fee-source, .queue-head { flex-wrap: wrap; gap: 12rpx; }
@@ -889,11 +693,10 @@
 
 /* 常亮提示点；不使用呼吸或闪烁，已营业后只保留紧凑查看入口。 */
 .setup-launch-entry { display:flex; align-items:center; gap:12rpx; margin-bottom:20rpx; padding:20rpx; border:1rpx solid var(--af-border); border-radius:12rpx; background:var(--af-soft); color:var(--text-primary); font-size:14px; line-height:1.5; }
-.setup-launch-dot { width:8px; height:8px; flex-shrink:0; border-radius:50%; background:var(--staff-control-solid,#333); }
+.setup-launch-dot { width:8px; height:8px; flex-shrink:0; border-radius:50%; background:var(--af-primary); }
 .setup-launch-main { flex:1; min-width:0; }
 .setup-launch-main text { display:block; }
 .setup-launch-state { margin-top:4rpx; font-size:13px; color:var(--text-regular); }
-.setup-launch-quiet { min-height:36px; display:flex; align-items:center; justify-content:flex-end; margin-bottom:8rpx; font-size:13px; color:var(--text-regular); }
 
 /* 2026-10-28 B2: local layout only; B0 owns action/choice faces and tokens. */
  .b2-page { --primary-color: var(--af-primary); --primary-bg: var(--af-soft); --text-primary: var(--af-ink); --text-regular: var(--af-text-secondary); --text-secondary: var(--af-text-secondary); --bg-gray: var(--af-soft); --success-color: var(--af-positive); --error-color: var(--af-danger); --error-bg: var(--af-danger-soft); --bg-color: var(--af-canvas); --bg-card: var(--af-surface); --border-color: var(--af-border); }
@@ -901,21 +704,15 @@
 
 /* Visual v2: scenes are below measured stationNavbar; no synthetic metrics. */
 .v2-workbench { background:var(--af2-page); padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
-.v2-work-overview { display:flex; align-items:center; gap:8px; margin:12px 16px; min-height:132px; padding:16px; background:var(--spring-soft); color:var(--spring-ink); }
-.v2-overview-copy { flex:1; min-width:0; position:relative; z-index:1; }
 .v2-overview-title { display:block; font-size:20px; line-height:28px; font-weight:600; overflow-wrap:anywhere; }
-.v2-overview-note { display:block; margin-top:8px; font-size:13px; line-height:20px; color:#DCE8F1; }
-.v2-management-link { box-sizing:border-box; width:calc(100% - 32px); margin:12px 16px; min-height:44px; padding:5px 12px; border:0; gap:10px; font-size:14px; line-height:22px; color:#253D59; background:#f8f8f8; }
+.v2-management-link { box-sizing:border-box; width:calc(100% - 32px); margin:12px 16px; min-height:44px; padding:5px 12px; border:0; gap:10px; font-size:14px; line-height:22px; color:#253D59; background:#F5F9FC; }
 .manager-shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 16px; }
 .manager-shortcuts .manager-shortcut { display:flex; align-items:center; gap:8px; margin:0; min-height:64px; min-width:0; width:100%; padding:9px 10px; text-align:left; background:#fff; border:1px solid #dce7f1; border-radius:12px; box-sizing:border-box; }
-.manager-shortcuts .manager-shortcut-stock { background:#f2f2f2; border-color:#c8dcf9; }
+.manager-shortcuts .manager-shortcut-stock { background:#eaf3ff; border-color:#c8dcf9; }
 .manager-shortcut-title,.manager-shortcut-note { display:block; white-space:normal; }
 .manager-shortcut-title { color:#193b61; font-size:16px; font-weight:500; line-height:1.35; }
-.manager-shortcut-note { color:#526982; font-size:12px; line-height:1.45; margin-top:3px; }
 .workbench-label { display:flex; align-items:center; gap:8px; }
 .workbench-pending-dot { width:8px; height:8px; flex:none; border-radius:50%; background:var(--af-danger); }
-.v2-delivery-scene,.v2-scene-fallback { width:178px; height:111px; flex:none; }
-.v2-scene-fallback { display:flex; align-items:center; justify-content:center; }
 .v2-workbench .setup-launch-entry { margin:8px 16px; }
 .v2-workbench .ui-state,.v2-workbench > view > .load-error { margin:8px 16px; }
 .v2-todo { margin:12px 16px; padding:0 12px; background:#FFFFFF; border:1px solid var(--af2-line); border-radius:14px; box-shadow:var(--af2-shadow); }
@@ -937,7 +734,7 @@
 .v2-queue-label { font-size:13px; line-height:20px; color:var(--af2-muted); }
 .v2-queue-tab.af-choice--selected .af-choice__face { background:#FFFFFF; color:var(--af2-primary); box-shadow:var(--af2-shadow); }
 .v2-queue-tab.af-choice--selected .tab-count,.v2-queue-tab.af-choice--selected .v2-queue-label { color:var(--af2-primary); }
-.v2-queue-indicator { position:absolute; bottom:2px; width:20px; height:3px; border-radius:2px; background:var(--staff-control-solid,#333); }
+.v2-queue-indicator { position:absolute; bottom:2px; width:20px; height:3px; border-radius:2px; background:var(--af2-primary); }
 .v2-workbench .list { margin-top:16px; padding:0 16px; }
 .v2-workbench .queue-head { padding:0; margin-bottom:10px; }
 .v2-workbench .queue-title { font-size:18px; line-height:26px; }
@@ -952,11 +749,9 @@
 .v2-workbench .card-actions .af-action--secondary { flex:0 1 auto; min-height:44px; }
 .v2-workbench .empty { display:flex; flex-direction:column; align-items:center; gap:8px; padding:20px 12px; color:var(--af2-muted); font-size:14px; line-height:22px; }
 .v2-empty-image { width:176px; max-width:100%; height:117px; display:block; }
-.v2-workbench .guide-entry { min-height:44px; margin:12px 16px; padding:8px 0; font-size:13px; line-height:20px; }
-@media screen and (max-width:359px) { .v2-delivery-scene,.v2-scene-fallback { width:126px; height:84px; } .v2-work-overview { padding:14px; gap:4px; } .v2-overview-title { font-size:18px; line-height:26px; } }
-@media (prefers-contrast:more) { .v2-overview-note { color:#FFFFFF; } }
+@media screen and (max-width:359px) {   .v2-overview-title { font-size:18px; line-height:26px; } }
 
-.v2-workbench .v2-todo { background:var(--af2-surface-current); border-color:var(--af2-surface-current); }
+.v2-workbench .v2-todo { background:var(--staff-quiet-panel, #fff); border-color:var(--af2-surface-current); }
 
 /* Explicit block spacing survives native text layout without relying on flex gap. */
 .v2-workbench .v2-queue-tab .af-choice__face { display:flex; flex-direction:column; align-items:center; justify-content:center; height:auto; min-height:88px; padding:10px 4px 14px; box-sizing:border-box; }
@@ -965,14 +760,10 @@
 .v2-workbench .v2-queue-tab { min-width:0; box-sizing:border-box; }
 
 /* 2026-11-06：原装饰横幅抢占调度清单空间，保留标题和插画但降低视觉权重。 */
-.v2-work-overview { min-height:0; margin:8px 16px; padding:8px 12px; background:var(--af2-surface-neutral); color:var(--af2-ink); border-radius:12px; }
 .v2-overview-title { font-size:16px; line-height:24px; }
-.v2-delivery-scene, .v2-scene-fallback { width:64px; height:40px; }
-@media screen and (max-width:359px) { .v2-work-overview { padding:8px 12px; } .v2-overview-title { font-size:16px; line-height:24px; } .v2-delivery-scene, .v2-scene-fallback { width:64px; height:40px; } }
+@media screen and (max-width:359px) {  .v2-overview-title { font-size:16px; line-height:24px; }  }
 
 /* 2026-11-07: K3.1 page-specific reading order and narrow-screen safeguards. */
-.v2-workbench .v2-work-overview { min-height:0; padding:24rpx 32rpx; }
-.v2-workbench .v2-delivery-scene { width:160rpx; height:96rpx; }
 .v2-workbench .order-card { box-shadow:none; border:0; }
 .v2-workbench .info-row { flex-wrap:wrap; gap:8rpx 16rpx; align-items:baseline; }
 .v2-workbench .info-value { min-width:0; overflow:visible; white-space:normal; text-overflow:clip; overflow-wrap:anywhere; }
@@ -1004,15 +795,7 @@
 
 /* The station queue stays alongside its operational entry points. */
 .v2-workbench.spring-ui { background:var(--spring-canvas); color:var(--spring-ink); }
-.spring-ui .v2-work-overview { position:relative; isolation:isolate; overflow:hidden; box-sizing:border-box; min-height:76px; margin:6px 16px 12px; padding:12px 16px; border-radius:8px; background:var(--spring-soft); color:var(--spring-ink); }
-.v2-work-overview .v2-overview-title { color:var(--spring-ink); font-size:21px; line-height:1.35; font-weight:500; }
-.dispatch-open { display:inline-flex; align-items:center; min-height:44px; margin:0; padding:0; gap:10px; white-space:normal; background:transparent; color:var(--spring-link); font-size:15px; font-weight:500; line-height:1.45; }
-.dispatch-open::after { border:0; }
-.dispatch-open text { font-size:22px; }
-.dispatch-route { position:relative; width:80px; height:58px; flex:none; opacity:.88; }
-.route-track { position:absolute; left:11px; top:15px; width:50px; height:27px; border:1px solid var(--spring-line); border-left:0; border-radius:0 16px 16px 0; }
-.route-origin,.route-stop,.route-end { position:absolute; box-sizing:border-box; width:9px; height:9px; border:2px solid var(--spring-link); border-radius:50%; background:var(--spring-soft); }
-.route-origin { left:7px; top:11px; } .route-stop { left:57px; top:24px; } .route-end { left:7px; top:38px; background:var(--staff-surface-mark,#333); }
+
 .spring-ui .manager-shortcuts { gap:0; border-top:1px solid var(--spring-line); border-bottom:1px solid var(--spring-line); }
 .spring-ui .manager-shortcuts .manager-shortcut { min-height:52px; padding:8px 10px; border:0; border-radius:0; background:transparent; }
 .spring-ui .manager-shortcuts .manager-shortcut + .manager-shortcut { border-left:1px solid var(--spring-line); }
@@ -1023,32 +806,24 @@
 .spring-ui .v2-queue-tab .tab-count,.spring-ui .v2-queue-label { color:var(--spring-muted); }
 .spring-ui .v2-queue-tab.af-choice--selected .tab-count,.spring-ui .v2-queue-tab.af-choice--selected .v2-queue-label { color:var(--spring-jade); }
 .spring-ui .v2-queue-tab .tab-count { font-weight:500; font-variant-numeric:tabular-nums; }
-.spring-ui .v2-queue-indicator { height:2px; background:var(--staff-surface-mark,#333); }
+.spring-ui .v2-queue-indicator { height:2px; background:var(--spring-jade); }
 .spring-ui .list .order-card { background:var(--spring-card); border:1px solid var(--spring-line); border-radius:8px; box-shadow:none; }
 .spring-ui .info-address { align-items:flex-start; gap:8px; }
 .spring-ui .info-address .info-value { min-width:0; flex:1; color:var(--spring-ink); font-size:20px; line-height:1.45; font-weight:500; }
 .stop-pin { flex:none; width:13px; height:13px; box-sizing:border-box; margin:4px 3px 0 1px; border:1.6px solid var(--spring-jade); border-radius:50% 50% 50% 0; transform:rotate(-45deg); }
-.stop-pin view { width:3px; height:3px; margin:3.4px auto; border-radius:50%; background:var(--staff-surface-mark,#333); }
+.stop-pin view { width:3px; height:3px; margin:3.4px auto; border-radius:50%; background:var(--spring-jade); }
 .spring-ui .pending-order-timing { align-items:baseline; background:transparent; color:var(--spring-link); padding:3px 0; font-variant-numeric:tabular-nums; }
 .spring-ui .modal-content { background:var(--spring-card); color:var(--spring-ink); }
 .guide-track { display:flex; gap:5px; height:3px; margin:2px 0 14px; }
 .guide-track-part { flex:1; background:var(--spring-line); border-radius:2px; }
-.guide-track-on { background:var(--staff-surface-mark,#333); }
+.guide-track-on { background:var(--spring-jade); }
 .guide-illustration { display:flex; justify-content:center; align-items:center; height:80px; margin-bottom:10px; border-radius:4px; background:var(--spring-soft); }
 .guide-art { width:122px; height:74px; }
 .assign-workload { color:var(--spring-ink); font-size:14px; font-variant-numeric:tabular-nums; }
 
-.dispatch-aside { display:flex; flex-direction:column; align-items:flex-end; flex:none; }
-.dispatch-aside .dispatch-route { height:34px; }
-.dispatch-aside .route-track { top:6px; height:17px; }
-.dispatch-aside .route-origin { top:2px; }
-.dispatch-aside .route-stop { top:11px; }
-.dispatch-aside .route-end { top:19px; }
-.dispatch-aside .manager-guide-replay,.dispatch-aside .manager-guide-resume { margin:0; padding:0; min-height:44px; border:0; color:var(--spring-muted); background:transparent; }
-.dispatch-aside .manager-guide-replay .af-action__face { padding:4px; color:var(--spring-muted); background:transparent; }
 
 .assignment-open .card-actions .af-action--primary { background:var(--spring-disabled); color:var(--spring-muted); }
-.assignment-sheet { background:rgba(32,32,32,.26); }
+.assignment-sheet { background:rgba(22,34,44,.26); }
 .assignment-sheet.spring-night { background:rgba(5,18,13,.52); }
 .assignment-sheet .modal-content { padding:12px 18px calc(12px + env(safe-area-inset-bottom)); border-radius:16px 16px 0 0; }
 .assignment-sheet .modal-content::before { content:""; flex:none; width:34px; height:4px; margin:0 auto 14px; border-radius:2px; background:var(--spring-line); }
@@ -1089,10 +864,10 @@
 .approved-ui .v2-queue-tab.af-choice--selected .af-choice__face { background: transparent; border-bottom: 3px solid var(--spring-action); }
 .approved-ui #pending-dispatch-queue .order-card { border: 1px solid var(--spring-line); border-radius: 8px; background: var(--spring-card); box-shadow: none; }
 .approved-ui #pending-dispatch-queue .info-address { border-bottom: 1px solid var(--spring-line); padding: 0 0 8px; margin-bottom: 8px; }
-.approved-ui .approved-order-number { flex: none; color: white; background: var(--staff-control-solid,#333); border-radius: 4px; padding: 0 5px; font-size: 12px; }
+.approved-ui .approved-order-number { flex: none; color: white; background: var(--spring-action); border-radius: 4px; padding: 0 5px; font-size: 12px; }
 .approved-ui .approved-delivery-deadline { color: var(--spring-danger); font-weight: 700; }
 .approved-ui .pending-order-goods { align-items: center; flex-wrap: wrap; gap: 5px; }
-.approved-ui .pending-goods-photo { display: block; width: 38px; height: 42px; flex: 0 0 auto; background: #f3f3f3; border-radius: 6px; }
+.approved-ui .pending-goods-photo { display: block; width: 38px; height: 42px; flex: 0 0 auto; background: #edf4fb; border-radius: 6px; }
 
 /* delivery-ui-compare.html: approved page-specific appearance. */
 .delivery-ref.v2-workbench {background:var(--ref-canvas);color:var(--ref-ink)}
@@ -1123,13 +898,40 @@
 .delivery-ref.approved-ui #pending-dispatch-queue .order-card {padding:14px;border:1px solid var(--ref-line);border-radius:14px;background:var(--ref-card);box-shadow:var(--ref-shadow)}
 .delivery-ref.approved-ui #pending-dispatch-queue .info-address {gap:8px;padding-bottom:9px;border-color:var(--ref-line)}
 .delivery-ref.approved-ui #pending-dispatch-queue .info-address .info-value {font-size:16px;font-weight:700;color:var(--ref-ink)}
-.delivery-ref.approved-ui .approved-order-number {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:20px;height:20px;border-radius:6px;padding:0 4px;background:var(--ref-control-solid,#333);color:var(--ref-on-action);font-size:11.5px;font-weight:700}
+.delivery-ref.approved-ui .approved-order-number {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:20px;height:20px;border-radius:6px;padding:0 4px;background:var(--ref-action);color:var(--ref-on-action);font-size:11.5px;font-weight:700}
 .delivery-ref.approved-ui .pending-order-goods .pending-goods-photo {background:var(--ref-subtle)}
 .delivery-ref.approved-ui .pending-order-age {padding:2px 8px;border:1px solid var(--ref-line);border-radius:6px;background:var(--ref-subtle);color:var(--ref-muted);font-size:11.5px}
 .delivery-ref.approved-ui .pending-order-timing .info-label,.delivery-ref.approved-ui .approved-delivery-deadline {color:var(--ref-bad)}
 .delivery-ref.approved-ui #pending-dispatch-queue .card-actions {gap:8px;padding-top:10px;border-color:var(--ref-line)}
 .delivery-ref.approved-ui #pending-dispatch-queue .card-actions .af-action--secondary:not([disabled]) {flex:0 0 86px;min-height:44px;border:1px solid var(--ref-border);border-radius:10px;background:var(--ref-card);color:var(--ref-ink)}
-.delivery-ref.approved-ui #pending-dispatch-queue .card-actions .af-action--primary:not([disabled]) {flex:1;min-height:44px;border-radius:10px;background:var(--ref-control-solid,#333);color:var(--ref-on-action);box-shadow:var(--ref-action-shadow)}
+.delivery-ref.approved-ui #pending-dispatch-queue .card-actions .af-action--primary:not([disabled]) {flex:1;min-height:44px;border-radius:10px;background:var(--ref-action);color:var(--ref-on-action);box-shadow:var(--ref-action-shadow)}
 .delivery-ref.approved-ui .approved-delivery-deadline {padding:2px 8px;border:1px solid transparent;border-radius:6px;background:var(--ref-bad-soft);font-size:11.5px}
 .delivery-ref.approved-ui .v2-todo-first {flex:0 1 auto;width:auto;min-height:44px}
 .delivery-ref.approved-ui .v2-todo-toggle {margin-left:auto}
+
+/* Opt-in water texture: only top workbench panels; no asset replacement. */
+.delivery-ref.approved-ui .approved-dispatch-heading {
+  background-image:
+    radial-gradient(circle at 91% 23%, rgba(40,114,205,.18) 0, rgba(40,114,205,.18) 2px, transparent 3px),
+    radial-gradient(circle at 51% 34%, rgba(40,114,205,.14) 0, rgba(40,114,205,.14) 1.5px, transparent 2.5px),
+    radial-gradient(circle at 96% 55%, rgba(40,114,205,.12) 0, rgba(40,114,205,.12) 1px, transparent 2px),
+    radial-gradient(ellipse at 96% 162%, transparent 41%, rgba(36,114,210,.14) 42%, rgba(36,114,210,.06) 55%, transparent 57%),
+    radial-gradient(ellipse at 96% 193%, transparent 47%, rgba(36,114,210,.09) 48%, rgba(36,114,210,.04) 51%, transparent 52%),
+    radial-gradient(ellipse at 99% 201%, rgba(36,114,210,.12) 0, rgba(36,114,210,.07) 45%, transparent 46%);
+  background-repeat: no-repeat;
+  background-size: 68% 100%;
+  background-position: right bottom;
+}
+.delivery-ref.approved-ui.spring-night .approved-dispatch-heading { background-image:none; }
+
+/* Unfilled secondary navigation aligned with the queue heading. */
+.delivery-ref.approved-ui #pending-dispatch-queue .queue-head {align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:6px;margin-bottom:6px}
+.delivery-ref.approved-ui .queue-head .queue-title {flex:none}
+.delivery-ref.approved-ui button.queue-all-orders {display:inline-flex;align-items:center;justify-content:flex-end;flex:0 0 auto;gap:5px;margin:0 0 0 auto;min-height:44px;padding:0 3px 0 10px;border:0;border-radius:5px;background:transparent;color:var(--ref-muted,var(--spring-muted));font-size:13px;font-weight:500;line-height:20px;white-space:nowrap}
+.delivery-ref.approved-ui button.queue-all-orders::after {border:0}
+.delivery-ref.approved-ui button.queue-all-orders-pressed {color:var(--ref-ink,var(--spring-ink));background:var(--ref-subtle)}
+.delivery-ref.approved-ui .queue-all-chevron {font-size:18px;line-height:20px}
+
+/* Match the blue affordance without turning the list into a tinted surface. */
+.delivery-ref.approved-ui .v2-queue-tab.af-choice--selected .af-choice__face {border:1px solid var(--ref-action-border);border-radius:12px}
+.delivery-ref.approved-ui .approved-pending-shortcut {border-radius:14px}

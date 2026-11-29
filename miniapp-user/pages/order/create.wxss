@@ -28,58 +28,14 @@
 }
 
 /* ========== 金额校准展示 ========== */
-.amount-calibration {
-  background-color: var(--spring-card,#fff);
-  margin: 24rpx;
-  padding: 28rpx 24rpx;
-  border-radius: 20rpx;
-  box-shadow: var(--shadow-sm);
-}
 
-.calibration-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10rpx 0;
-}
 
-.calibration-label {
-  font-size: 26rpx;
-  color: var(--text-regular);
-}
 
-.calibration-value {
-  font-size: 26rpx;
-  color: var(--text-primary);
-  font-weight: 500;
-}
 
-.calibration-label.extra {
-  color: var(--warning-color);
-}
 
-.calibration-value.extra {
-  color: var(--warning-color);
-  font-weight: 500;
-}
 
-.calibration-row.total {
-  padding-top: 16rpx;
-  margin-top: 12rpx;
-  border-top: 1rpx solid var(--border-light);
-}
 
-.calibration-label.total {
-  font-size: 28rpx;
-  color: var(--text-primary);
-  font-weight: 500;
-}
 
-.calibration-value.total {
-  font-size: 32rpx;
-  color: var(--price-color);
-  font-weight: 700;
-}
 
 /* ========== 支付方式选择 ==========
    白卡外观与 .section 同一套（卡内分隔线、无阴影、不卡套卡），这里只保留本块的类名与标题。 */
@@ -323,54 +279,12 @@
   margin-left: auto;
 }
 
-.quantity-control {
-  display: flex;
-  align-items: center;
-  background: var(--bg-gray);
-  border-radius: var(--radius-md);
-}
 
-.qty-hit {
-  width: 88rpx;
-  height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
-.qty-btn {
-  width: 52rpx;
-  height: 52rpx;
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
-.qty-btn.disabled {
-  opacity: 0.3;
-}
 
-.qty-hit:active .qty-btn {
-  background: var(--border-color);
-}
 
-.qty-btn text {
-  font-size: 32rpx;
-  font-weight: 500;
-  color: var(--primary-color);
-  line-height: 1;
-}
 
-.qty-input {
-  width: 64rpx;
-  height: 88rpx;
-  text-align: center;
-  font-size: 34rpx;
-  font-weight: 600;
-  color: var(--text-primary);
-  background: transparent;
-}
 
 /* ========== 地址卡片（§3：确认订单页的第一个区块）========== */
 .address-card {
@@ -520,13 +434,6 @@
 }
 
 /* 水票整单结清时的抵扣行（绿=完成，"这笔已经付过了"，不是"要额外付"） */
-.fee-cover {
-  display: block;
-  font-size: 34rpx;
-  font-weight: 600;
-  color: var(--success-color);
-  line-height: 1.6;
-}
 
 /* 金额出处 / 状态说明：辅助文字地板 30rpx，不用 20rpx 承载关键规则 */
 .fee-hint {
@@ -556,8 +463,6 @@
 .quote-block-spacer { height: calc(100px + env(safe-area-inset-bottom)); }
 .quote-block-notice { display: flex; align-items: center; gap: 12rpx; padding-bottom: 12rpx; }
 .quote-block-summary { flex: 1; min-width: 0; color: var(--text-primary); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
-.quote-block-detail { flex: none; margin: 0; padding: 0 8px; min-height: 44px; height: auto; display: flex; align-items: center; justify-content: center; background: transparent; color: var(--primary-color); font-size: 14px; line-height: 1.5; }
-.quote-block-detail::after { border: none; }
 
 /* 实付 + 主动作同一行；上面可能压着「结果未知 / 已下单」两条提示 */
 .bar-main {
@@ -580,12 +485,6 @@
 /* ⚠️ [2026-09-26 轨道 E] 下面两条现在**没有元素使用**（逐项费用已从底栏搬到正文「费用摘要」）：
    .total-detail 原是底栏的费用行容器，.detail-item.extra 原是底栏里的额外桶押金行。
    按仓库删除协议**先保留、不删**，确认无用的登记见本轮回传。 */
-.total-detail {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8rpx 16rpx;
-  margin-bottom: 4rpx;
-}
 
 .detail-item.extra {
   color: var(--warning-color);
@@ -633,28 +532,8 @@
 }
 
 /* 主按钮：蓝色合法出现处；置灰用 --text-placeholder（不是浅蓝）。高 92rpx（§6：88–96rpx） */
-.submit-btn {
-  width: 260rpx;
-  height: 92rpx;
-  flex: none;
-  background: var(--primary-color);
-  border-radius: 20rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 34rpx;
-  font-weight: 600;
-}
 
-.submit-btn.disabled {
-  background: var(--text-placeholder);
-  color: var(--text-primary);
-}
 
-.submit-btn:active {
-  transform: scale(0.97);
-}
 
 /* ========== 货到付款确认弹窗 ========== */
 .method-popup {
@@ -718,41 +597,9 @@
   gap: 24rpx;
 }
 
-.popup-btns .btn-cancel {
-  flex: 1;
-  height: auto;
-  border-radius: 20rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  background: var(--bg-gray);
-  color: var(--text-regular);
-  border: none;
-  line-height: 1.5;
-  padding: 0; min-height:44px; display:flex; align-items:center; justify-content:center; }
 
-.popup-btns .btn-cancel::after {
-  border: none;
-}
 
-.popup-btns .btn-ok {
-  flex: 1;
-  height: auto;
-  border-radius: 20rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  background: var(--primary-color);
-  color: #fff;
-  border: none;
-  line-height: 1.5;
-  padding: 0; min-height:44px; display:flex; align-items:center; justify-content:center; }
 
-.popup-btns .btn-ok::after {
-  border: none;
-}
 
 .popup-btns button:active {
   opacity: 0.85;
@@ -918,14 +765,6 @@
   margin-bottom: 12rpx;
 }
 
-.submit-unknown-btn {
-  display: inline-block;
-  padding: 10rpx 28rpx;
-  background: var(--warning-color);
-  color: #fff;
-  font-size: 34rpx;
-  border-radius: var(--radius-round);
-}
 
 /* "已下单"提示行（2026-09-26）：购物车没动时替代「立即下单」——
    客户一眼看到"你刚才下的单还没付款"，并可点进那一单。
@@ -1003,22 +842,8 @@
   margin-bottom: 24rpx;
 }
 
-.asset-checkbox {
-  width: 28rpx;
-  height: 28rpx;
-  flex-shrink: 0;
-}
 
-.checkbox-label {
-  font-size: 26rpx;
-  color: var(--text-primary);
-  font-weight: 500;
-}
 
-.asset-popup .popup-btns .btn-ok.disabled {
-  background: var(--text-placeholder);
-  color: var(--text-regular);
-}
 
 /* ========== 详细说明的展开区（2026-09-26 轨道 E：并进首次确认弹窗，不再是第二层弹窗）==========
    §3：必需勾选与确认放同一层、详细条款按需展开。开关行复用原来的说明入口
@@ -1066,21 +891,7 @@
   flex-direction: column;
 }
 
-.asset-popup.show .popup-content.asset-detail-popup {
-  transform: translate(-50%, -50%) scale(1);
-  animation: popupFadeIn 0.25s ease;
-}
 
-.asset-detail-popup .popup-title {
-  background: var(--primary-color);
-  color: #fff;
-  border-radius: 24rpx 24rpx 0 0;
-  padding: 28rpx 32rpx;
-  font-size: 32rpx;
-  font-weight: 700;
-  text-align: center;
-  flex-shrink: 0;
-}
 
 .asset-detail-content {
   padding: 32rpx;
@@ -1107,17 +918,7 @@
   border-radius: 12rpx;
   margin-bottom: 24rpx; border-left:4rpx solid var(--warning-color); }
 
-.detail-checkbox {
-  color: var(--text-secondary);
-  font-size: 28rpx;
-  margin-right: 8rpx;
-}
 
-.detail-rule-title {
-  font-size: 26rpx;
-  color: var(--warning-color);
-  font-weight: 600;
-}
 
 .detail-rule-item {
   display: flex;
@@ -1130,12 +931,6 @@
   border-left: 4rpx solid var(--primary-color);
 }
 
-.detail-rule-num {
-  font-size: 26rpx;
-  font-weight: 700;
-  color: var(--primary-color);
-  flex-shrink: 0;
-}
 
 .detail-rule-text {
   font-size: 34rpx;
@@ -1151,38 +946,12 @@
 /* 首次确认弹窗里的勾选行（**真的闸门**，不是装饰性 ☐）：
    未勾选 = 中性灰，勾选后 = 品牌蓝（§6：蓝色用于选中状态，不靠彩虹色）。
    它在 wxml 里与「确认下单」同在滚动区外的一层 —— 见 create.wxml 的护栏注释。 */
-.detail-agree {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  padding: 20rpx;
-  background: var(--bg-gray);
-  border-radius: var(--radius-sm);
-  border: 1rpx solid var(--border-color);
-  margin-bottom: 24rpx;
-}
 
 /* 勾选后变蓝：让"已经确认过"看得见（按钮的灰/亮也随之变化） */
-.detail-agree.is-checked {
-  border-color: var(--primary-color);
-  background: var(--primary-bg);
-}
 
-.detail-agree.is-checked .detail-checkbox {
-  color: var(--primary-color);
-}
 
-.detail-agree-text {
-  font-size: 34rpx;
-  color: var(--text-primary);
-  line-height: 1.5;
-}
 
 /* 未勾选说明时「确认下单」变灰（仍可点，点了给提示 —— 见 onAssetConfirmOk） */
-.asset-warning .popup-btns .btn-ok.disabled {
-  background: var(--text-placeholder);
-  color: #FFFFFF;
-}
 
 /* 说明展开区底部的「问水站」入口（2026-09-26 随文案重写新增）：
    取到电话就是拨号行，取不到就跳客服页 —— 两态都要看得懂、点得动。 */
@@ -1205,16 +974,7 @@
 }
 
 /* 同上一组：宿主元素（原说明弹窗的按钮区）已不存在，保留不删 */
-.asset-detail-popup .popup-btns {
-  padding: 24rpx 32rpx;
-  border-top: 1rpx solid var(--border-light);
-  background: var(--bg-color);
-  border-radius: 0 0 24rpx 24rpx;
-}
 
-.asset-detail-popup .popup-btns .btn-ok {
-  width: 100%;
-}
 
 /* ========== 费用明细弹窗 ========== */
 .detail-popup {
@@ -1296,22 +1056,8 @@
   padding: 24rpx 32rpx;
 }
 
-.detail-section {
-  margin-bottom: 28rpx;
-}
 
-.detail-section:last-child {
-  margin-bottom: 0;
-}
 
-.detail-section-title {
-  font-size: 26rpx;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: 16rpx;
-  padding-bottom: 12rpx;
-  border-bottom: 1rpx solid var(--border-light);
-}
 
 .detail-row {
   display: flex;
@@ -1339,23 +1085,7 @@
 }
 
 .detail-item-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4rpx 16rpx; min-width: 0; margin-top: 4rpx; }
-.detail-item-spec {
-  font-size: 30rpx;
-  color: var(--text-regular);
-  line-height: 1.45;
-}
 
-.detail-row-right {
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
-  flex-shrink: 0;
-  width: 168rpx;
-  max-width: 42%;
-  box-sizing: border-box;
-  margin-left: 16rpx;
-  padding-top: 2rpx;
-}
 
 .detail-item-qty {
   /* 2026-10-27：28rpx 在窄屏不足 12px，数量须与金额一起保持可读。 */
@@ -1364,11 +1094,6 @@
   line-height: 1.45;
 }
 
-.detail-item-unit-price {
-  font-size: 30rpx;
-  color: var(--text-regular);
-  line-height: 1.45;
-}
 
 .detail-item-price {
   flex: none;
@@ -1382,25 +1107,8 @@
   overflow-wrap: anywhere;
 }
 
-.detail-subtotal-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12rpx 0;
-  margin-top: 8rpx;
-  border-top: 1rpx dashed var(--border-light);
-}
 
-.detail-subtotal-label {
-  font-size: 30rpx;
-  color: var(--text-regular);
-}
 
-.detail-subtotal-value {
-  font-size: 34rpx;
-  font-weight: 600;
-  color: var(--price-color);
-}
 
 .detail-sheet-footer {
   padding: 20rpx 32rpx;
@@ -1512,18 +1220,7 @@
   margin-top: 12rpx;
 }
 
-.fee-label-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8rpx;
-  min-width: 0;
-}
 
-.fee-caption {
-  font-size: 30rpx;
-  color: var(--text-regular);
-  line-height: 1.5;
-}
 
 .fee-row.fee-deposit {
   align-items: flex-start;
@@ -1654,8 +1351,6 @@
 }
 
 /* 定稿：可编辑信息先于选择，费用与未知结果保持常显。 */
-.checkout-heading { padding: 12rpx 0 24rpx; }
-.checkout-title { display: block; font-size: 38rpx; font-weight: 700; color: var(--text-primary); }
 .checkout-intro, .station-asset-boundary { display: block; margin-top: 8rpx; font-size: 26rpx; line-height: 1.6; color: var(--text-regular); }
 .station-asset-boundary { margin: 0 0 20rpx; }
 .section, .payment-method-section, .address-card { box-shadow: none; border-color: var(--border-light); }
@@ -1669,7 +1364,6 @@
 .product-image { width: 120rpx; height: 156rpx; }
 .detail-sheet-close { width: 88rpx; height: 88rpx; min-width: 44px; min-height: 44px; flex-shrink: 0; }
 .detail-sheet, .popup-content { border-radius: 20rpx 20rpx 0 0; }
-.popup-btns .btn-cancel, .popup-btns .btn-ok { border-radius: var(--radius-md); }
 
 /* 本页所有状态共用的可读与触控边界。 */
 .fee-hint { line-height: 1.7; }
@@ -1678,47 +1372,30 @@
 .product-image-empty { display: flex; align-items: center; justify-content: center; padding: 12rpx; background: var(--bg-gray); color: var(--text-regular); font-size: 26rpx; text-align: center; line-height: 1.5; }
 .product-purchase-row { flex-direction:column; align-items:stretch; gap:12rpx; }
 .stepper-wrap { display:flex; flex-wrap:wrap; align-items:stretch; gap:12rpx; width:100%; margin-left:0; }
-.product-remove { flex:0 0 auto; min-width:64px; min-height:44px; height:auto; margin:0 0 0 auto; padding:10rpx 16rpx; color:var(--text-regular); background:var(--bg-gray); border:1rpx solid var(--border-color); border-radius:10rpx; font-size:14px; line-height:1.5; }
-.product-remove::after,.removed-product-undo::after,.empty-cart-action::after { border:0; }
 .product-remove[disabled],.removed-product-undo[disabled] { opacity:.48; }
 .empty-cart { display:flex; flex-direction:column; align-items:center; gap:16rpx; padding:36rpx 24rpx; border:1rpx dashed var(--border-color); border-radius:16rpx; background:var(--bg-gray); }
 .empty-cart-copy { color:var(--text-secondary); font-size:26rpx; }
-.empty-cart-action { min-height:44px; margin:0; padding:8rpx 24rpx; color:var(--primary-color); background:var(--spring-card,#fff); border:1rpx solid var(--primary-color); border-radius:999rpx; font-size:14px; }
 .removed-products { margin-top:16rpx; padding:12rpx 16rpx; border-radius:12rpx; background:var(--bg-gray); }
 .removed-products-title { display:block; margin-bottom:4rpx; color:var(--text-secondary); font-size:24rpx; }
 .removed-product-row { display:flex; align-items:center; justify-content:space-between; gap:16rpx; min-height:48px; border-top:1rpx solid var(--border-color); }
 .removed-product-name { min-width:0; color:var(--text-regular); font-size:26rpx; overflow-wrap:anywhere; }
-.removed-product-undo { flex:none; min-height:44px; margin:0; padding:6rpx 20rpx; color:var(--primary-color); background:transparent; font-size:14px; }
 
 /* 订单核对：商品信息和操作各自稳定占位。 */
 .container { background: var(--spring-canvas,#f4f7fa); }
-.checkout-heading { padding: 12rpx 4rpx 20rpx; }
 .address-card { border-left: 6rpx solid var(--spring-jade,#1677ff); }
 .product-card { gap: 20rpx; }
 .product-image { width: 120rpx; height: 144rpx; margin-right: 0; box-sizing: border-box; }
 .product-name { line-height: 1.4; overflow-wrap: anywhere; }
 .product-purchase-row { gap: 4rpx; }
 .stepper-wrap { flex-wrap: nowrap; align-items: center; gap: 0; }
-.quantity-control { flex: none; }
-.product-remove { min-width: 88rpx; min-height: 88rpx; padding: 0 8rpx; margin-left: auto; background: transparent; border: 0; color: var(--spring-muted,#52677d); }
 .product-subtotal { margin-top: 0; }
 
 /* 输入法弹出或窄屏时仍保留完整商品名与按钮热区。 */
-.qty-input { min-width: 64rpx; }
-.product-remove { flex: none; white-space: nowrap; }
 
 /* 触控尺寸按 CSS 像素保证，窄屏时操作区移至商品卡全宽。 */
 .product-card { flex-wrap: wrap; }
 .product-info { flex: 1; min-width: 0; }
 .stepper-wrap { width: 100%; flex: 0 0 100%; display: flex; flex-wrap: nowrap; align-items: center; margin: 0; }
-.qty-hit { width: 44px; height: 44px; flex: none; }
-.qty-btn text { font-size: 18px; }
-.qty-input { width: 44px; min-width: 44px; height: 44px; font-size: 16px; }
-.quantity-locked .qty-btn text { color: #8b99a8; }
-.quantity-locked .qty-input { color: var(--spring-ink,#344455); opacity: 1; }
-.product-remove { min-width: 44px; min-height: 44px; font-size: 14px; }
-.submit-btn { min-width: 120px; min-height: 44px; height: auto; padding: 0 12px; box-sizing: border-box; font-size: 16px; }
-.recovery-submit { background: var(--spring-jade,#1264d6); color: #fff; }
 .station-identity { border-left: 0; background: var(--spring-soft,#eef2f6); }
 .station-identity .banner-text { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .address-card { border-left: 1rpx solid var(--border-color); }

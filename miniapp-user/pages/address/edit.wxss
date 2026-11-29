@@ -110,8 +110,7 @@
 
 .suggest-tag.active {
   color: var(--primary-color);
-  background: var(--primary-bg);
-}
+  background: var(--primary-bg);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 
 /* ===== 标签行（家/公司/父母家） ===== */
 .label-row {
@@ -253,7 +252,7 @@ button::after { border: 0; }
 .save-btn { min-width: 260rpx; }
 
 /* 地图是辅助操作，保存保持主动作；窄屏区域字段纵向排列。 */
-.auto-btn { background: var(--primary-bg); }
+.auto-btn { background: var(--primary-bg);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(61,108,160,.25);}
 .auto-btn text { color: var(--primary-color); }
 .region-fields { flex-wrap: wrap; }
 .region-input { min-height: 44px; flex: 1 1 160rpx; }
@@ -307,3 +306,8 @@ button.address-save { min-width:120px; margin:0; }
 .approved-ui .approved-address-details .label-row { flex-direction: row; align-items: center; padding: 2px 0; }
 .approved-ui .approved-address-details .label-options { align-items: center; margin-top: 0; }
 .approved-ui .bottom-bar { width: auto; margin: 0; padding: 8px 0; background: transparent; }
+
+
+/* Reference review: reserve blue fills for focus and status, not content panels. */
+.approved-ui .approved-address-panel .group-title{background-color:transparent;background-image:none;border-bottom:1px solid var(--spring-line)}
+.approved-ui .approved-address-details{background-color:var(--spring-card,#fff);background-image:none;box-shadow:inset 0 0 0 1px var(--spring-line,#d8e4f0);border-radius:12px}

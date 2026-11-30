@@ -15,6 +15,7 @@ module.exports = { percent: percent }
     <button class="order-work-link" bindtap="onOpenCollectionWork" hover-class="order-work-link-pressed" aria-label="去收款确认"><view class="order-work-mark" aria-hidden="true"><icon name="opsCollect" size="18px" color="{{appearance === 'dark' ? '#ABD3FF' : '#2056A0'}}" /></view><text class="order-work-label">收款确认</text><text class="order-work-chevron" aria-hidden="true">›</text></button>
   </view>
   <view class="order-feed-backdrop">
+    <image wx:if="{{!filtersExpanded && !listError && !loading}}" class="order-feed-ripple" src="{{appearance === 'dark' ? '/assets/ui/water-textures/ripple-dark.png' : '/assets/ui/water-textures/ripple-light.png'}}" mode="widthFix" aria-hidden="true" />
   <view class="tab-bar">
     <view class="af-choice b3-on-tab-change {{currentTab === item.id ? 'af-choice--selected' : ''}}" wx:for="{{tabs}}" wx:key="id" data-id="{{item.id}}" bindtap="onTabChange" hover-class="entry-pressed"><view class="af-choice__face"><text>{{item.name}}</text><text class="tab-badge" wx:if="{{currentTab === item.id && list.length > 0}}">{{list.length}}{{hasMore ? '+' : ''}}</text></view></view>
   </view>

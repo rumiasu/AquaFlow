@@ -43,6 +43,7 @@
 
     <!-- 可用水票卡片 -->
     <view class="ticket-balance-card">
+      <image class="ticket-balance-wave" src="{{appearance === 'dark' ? '/assets/ui/water-textures/tide-dark.png' : '/assets/ui/water-textures/tide-light.png'}}" mode="widthFix" aria-hidden="true" />
       <view class="balance-left">
         <text class="balance-label">可用水票{{refreshing ? (totalTickets == null ? ' · 更新中' : ' · 更新中（上次读取）') : ''}}</text>
         <view class="balance-amount">

@@ -154,20 +154,11 @@ button.af-entry::after { border:0; }
 .approved-ui .order-work-chevron {color:var(--spring-muted);font-size:17px;flex:none}
 .approved-ui button.order-work-link-pressed {border-color:var(--spring-link)}
 
-/* The feed background sits behind filters and opaque order cards. */
-.approved-ui .order-feed-backdrop {
-  background-image:
-    radial-gradient(circle at 91% 23%, rgba(40,114,205,.18) 0, rgba(40,114,205,.18) 2px, transparent 3px),
-    radial-gradient(circle at 51% 34%, rgba(40,114,205,.14) 0, rgba(40,114,205,.14) 1.5px, transparent 2.5px),
-    radial-gradient(circle at 96% 55%, rgba(40,114,205,.12) 0, rgba(40,114,205,.12) 1px, transparent 2px),
-    radial-gradient(ellipse at 96% 162%, transparent 41%, rgba(36,114,210,.14) 42%, rgba(36,114,210,.06) 55%, transparent 57%),
-    radial-gradient(ellipse at 96% 193%, transparent 47%, rgba(36,114,210,.09) 48%, rgba(36,114,210,.04) 51%, transparent 52%),
-    radial-gradient(ellipse at 99% 201%, rgba(36,114,210,.12) 0, rgba(36,114,210,.07) 45%, transparent 46%);
-  background-repeat: no-repeat;
-  background-size: 72% 125px;
-  background-position: right 34px;
-}
-.approved-ui.spring-night .order-feed-backdrop {background-image:none}
+/* Let the tabs and opaque cards crop the ripple without changing the list layout. */
+.approved-ui .order-feed-backdrop {position:relative}
+.approved-ui .order-feed-ripple {position:absolute;top:32px;right:0;width:74%;max-width:268px;display:block;pointer-events:none}
+.approved-ui .order-feed-backdrop > view,
+.approved-ui .order-feed-backdrop > button {position:relative}
 .approved-ui .order-feed-backdrop .order-list {background:transparent}
 .approved-ui .order-feed-backdrop .order-list .order-card,
 .approved-ui .order-feed-backdrop .order-list .empty {background-color:var(--spring-card,#fff)}

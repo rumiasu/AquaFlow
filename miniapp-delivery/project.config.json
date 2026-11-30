@@ -2,6 +2,8 @@
   "description": "AquaFlow 配送员小程序",
   "packOptions": {
     "ignore": [
+      {"type": "file", "value": "assets/ui/commercial/dashboard-water.png"},
+      {"type": "file", "value": "assets/ui/commercial/dashboard-water.webp"},
       {
         "type": "folder",
         "value": "assets/demo"
@@ -66,7 +68,7 @@
     "include": [
       {
         "type": "file",
-        "value": "assets/ui/commercial/dashboard-water.png"
+        "value": "assets/ui/water-textures/dashboard-water.webp"
       },
       {
         "type": "folder",

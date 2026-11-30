@@ -19,11 +19,12 @@
     </view>
   </view>
   <view class="station-mast" wx:if="{{isLogin && (currentStationId || stationStatusText)}}">
+    <image wx:if="{{!loading && currentStationId && state === 'ready' && addressHint && addressHint.length <= 14 && !stationStatusHint && !stationStatusNote}}" class="station-tide-art" src="{{appearance === 'dark' ? '/assets/ui/water-textures/tide-dark.png' : '/assets/ui/water-textures/tide-light.png'}}" mode="widthFix" aria-hidden="true" />
     <button class="service-destination" wx:if="{{!loading && currentStationId && state === 'ready'}}" bindtap="onAddressTap">
       <view class="service-pin" aria-hidden="true"><icon name="homeDropoff" size="19px" color="{{appearance === 'dark' ? '#92C6FF' : '#245D9F'}}" /></view>
       <view class="service-destination-copy">
         <text class="service-address-label">配送地址</text>
-        <text class="service-address {{address ? '' : 'service-address-empty'}}">{{addressHint}}</text>
+        <text class="service-address {{address ? '' : 'service-address-empty'}}"><text class="service-address-readable">{{addressHint}}</text></text>
       </view>
       <text class="service-chevron" aria-hidden="true">›</text>
     </button>

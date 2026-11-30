@@ -136,7 +136,7 @@
   width: 100%;
   max-width: 640rpx;
   max-height: 74vh;
-  background: #fff;
+  background: var(--spring-card,#fff);
   border-radius: 20rpx;
   display: flex;
   flex-direction: column;
@@ -144,7 +144,12 @@
 }
 
 .st-panel-head {
+  display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;
   padding: 28rpx 32rpx 8rpx;
+}
+.st-panel-progress {
+  color:var(--spring-muted,var(--text-regular));font-size:13px;font-weight:600;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
 }
 
 .st-panel-title {
@@ -204,6 +209,9 @@
 .st-next-title { color:#17365a; font-size:31rpx; line-height:1.4; font-weight:650; }
 .st-next-copy { color:#38516e; font-size:26rpx; line-height:1.55; margin-top:8rpx; }
 .st-next-task button { width:100%; margin:14rpx 0 0; }
+.spring-night .st-next-task {background:var(--spring-soft);border-color:var(--spring-line)}
+.spring-night .st-next-kicker,.spring-night .st-next-copy {color:var(--spring-muted)}
+.spring-night .st-next-title {color:var(--spring-ink)}
 
 /* 一条待填项：默认只占一行（项名 + 级别 + ? + 去填写），说明点「?」才展开。
    [2026-09-24] 产品反馈"每一项都详细解释，好啰嗦" —— 原来每行固定挂一整句 why，

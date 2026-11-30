@@ -79,7 +79,7 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 .approved-ui .sum-grid .sum-card { background: transparent; border: none; min-height: 0; min-width: 0; padding: 6px; box-shadow: none; }
 .approved-ui .sum-grid .sum-label {color:var(--spring-muted)}
 .approved-ui .sum-grid .sum-card--net .sum-value {color:var(--spring-ink)}
-.approved-ui .sum-grid .sum-card--net { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+.approved-ui .sum-grid .sum-card--net { grid-column: 1; grid-row: 1 / span 2; align-self: center; flex-direction:column;align-items:flex-start;justify-content:center;gap:2px; }
 .approved-ui .sum-grid .sum-card--net .sum-value { font-size: 27px; font-weight: 750; }
 .approved-ui .sum-grid .sum-card--receive, .sum-grid .sum-card--pay { grid-column: 2; }
 .approved-ui .ledger-views { background: var(--spring-card); border-radius: 8px; }

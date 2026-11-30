@@ -265,9 +265,11 @@ button.af-entry::after { border:0; }
   display:flex;justify-content:space-between;align-items:center;gap:8px;
   margin-bottom:10px;padding:14px 16px;color:var(--spring-ink);
   border:1px solid var(--spring-line);border-radius:13px;background-color:var(--spring-card);
-  background-image:radial-gradient(ellipse at 104% 176%,transparent 45%,rgba(27,105,196,.11) 46%,rgba(27,105,196,.04) 57%,transparent 58%),radial-gradient(circle at 92% 23%,rgba(27,105,196,.17) 0,rgba(27,105,196,.17) 1.5px,transparent 2.5px);
+  position:relative;overflow:hidden;
 }
-.approved-ui.spring-night .approved-dashboard-amount {background-image:none}
+.approved-ui .dashboard-ribbon-art {position:absolute;right:0;bottom:0;width:65%;max-width:238px;display:block;pointer-events:none}
+.approved-ui .approved-dashboard-amount > view,
+.approved-ui .approved-dashboard-amount .dashboard-water-art {position:relative}
 .approved-ui .approved-dashboard-amount text { display: block; color: inherit; }
 .approved-ui .approved-dashboard-amount .approved-dashboard-value {font-weight:750;font-size:30px;margin:3px 0;color:var(--spring-link);font-variant-numeric:tabular-nums}
 .approved-ui .approved-dashboard-amount .approved-dashboard-comparison {font-size:12px;color:var(--spring-muted)}

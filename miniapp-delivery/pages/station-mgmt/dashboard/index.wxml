@@ -1,7 +1,8 @@
 <view class="approved-ui page spring-ui {{appearance === 'dark' ? 'spring-night' : ''}} station-atlas atlas-dispatch">
   <view class="approved-dashboard-amount" wx:if="{{!loading && report}}">
+    <image class="dashboard-ribbon-art" src="{{appearance === 'dark' ? '/assets/ui/water-textures/ribbon-dark.png' : '/assets/ui/water-textures/ribbon-light.png'}}" mode="widthFix" aria-hidden="true" />
     <view><text>{{report.paymentMetric.label}}</text><text class="approved-dashboard-value">{{report.paymentMetric.valueText}}</text><text class="approved-dashboard-comparison" wx:if="{{report.paymentMetric.deltaText}}">{{report.paymentMetric.deltaText}}</text></view>
-    <image wx:if="{{!dashboardArtFailed}}" class="dashboard-water-art" src="/assets/ui/commercial/dashboard-water.png" mode="aspectFit" aria-hidden="true" binderror="onDashboardArtError" />
+    <image wx:if="{{!dashboardArtFailed}}" class="dashboard-water-art" src="/assets/ui/water-textures/dashboard-water.webp" mode="aspectFit" aria-hidden="true" binderror="onDashboardArtError" />
     <view wx:else class="dashboard-water-art" aria-hidden="true"><icon name="bill" variant="duotone" size="46px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" /></view>
   </view>
   <!-- 时间范围切换 -->

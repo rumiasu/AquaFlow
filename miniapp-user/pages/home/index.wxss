@@ -615,7 +615,10 @@
 
 /* 首页服务信息：两条可操作的内容，不做水站海报和色块。 */
 .customer-catalog .home-nav-title {font-family:var(--customer-body);font-size:20px;font-weight:700;letter-spacing:.4px}
-.station-mast {margin:2px 0 10px;border-bottom:1px solid var(--spring-line)}
+.station-mast {position:relative;margin:2px 0 10px;border-bottom:1px solid var(--spring-line)}
+.station-tide-art {position:absolute;top:3px;right:24px;width:36%;max-width:132px;display:block;pointer-events:none}
+.service-address-readable {background-color:var(--spring-card)}
+@media (max-width:345px) { .station-tide-art {display:none} }
 .station-mast button {position:relative;height:auto;margin:0;padding:0;border:0;background:transparent;text-align:left;color:inherit;box-shadow:none}
 .station-mast button::after {border:0}
 .station-mast button:active {opacity:.72}

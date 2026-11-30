@@ -8,7 +8,9 @@
     <view class="hero af2-tone-panel af2-tone-money {{!showProfit ? 'hero-income-only' : ''}} {{splitIncome ? 'hero-split-income' : ''}}">
       <text class="hero-period" wx:if="{{report.from && report.to}}">{{report.from}} 至 {{report.to}}</text>
       <!-- 2026-11-10：销售收入已含服务费，旧 totalProfit 未计服务费，和首屏收入对不上。此处沿用明细的销售净利。 -->
-      <view class="hero-item hero-profit" wx:if="{{showProfit}}"><icon name="chart" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" />
+      <view class="hero-item hero-profit" wx:if="{{showProfit}}">
+        <image class="profit-ripple-art" src="{{appearance === 'dark' ? '/assets/ui/water-textures/ripple-dark.png' : '/assets/ui/water-textures/ripple-light.png'}}" mode="widthFix" aria-hidden="true" />
+        <icon name="chart" size="24px" variant="duotone" color="{{appearance === 'dark' ? '#a2e6ce' : '#244d69'}}" fill-color="{{appearance === 'dark' ? '#24443c' : '#e7eef1'}}" />
         <text class="hero-label">销售净利</text>
         <text class="hero-num">{{profitView.netProfitText}}</text>
       </view>

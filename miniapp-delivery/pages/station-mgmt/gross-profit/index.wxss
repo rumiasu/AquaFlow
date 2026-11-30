@@ -75,6 +75,21 @@ page { background:var(--af2-page); color:var(--af2-ink); }
 
 /* 已选图稿的页面级布局。 */
 .approved-ui .hero { border: 1px solid var(--spring-line); border-radius: 8px; }
-.approved-ui .hero .hero-profit { background-color:var(--approved-selected);background-image:radial-gradient(ellipse at 100% 136%,transparent 54%,rgba(255,255,255,.18) 55%,transparent 57%,transparent 63%,rgba(255,255,255,.13) 64%,transparent 66%);background-size:84px 58px;background-position:right bottom;background-repeat:no-repeat;color:white;border-radius:9px;padding:10px; }
-.approved-ui .hero .hero-profit text { color: white; }
+.approved-ui .hero .hero-profit {
+  overflow:hidden;background-color:var(--spring-card);color:var(--spring-ink);
+  border:1px solid var(--spring-line);border-radius:9px;padding:10px;
+}
+.approved-ui .hero .hero-profit text {position:relative;color:var(--spring-ink)}
+.approved-ui .hero .hero-profit .hero-num {color:var(--spring-link)}
+@media(max-width:359px) {
+  .approved-ui .hero {column-gap:9px;padding-left:16px;padding-right:16px}
+  .approved-ui .hero .hero-income,
+  .approved-ui .hero .hero-cost,
+  .approved-ui .hero .hero-wage,
+  .approved-ui .hero .hero-ticket {flex:1 1 auto;max-width:100%}
+  .gross-profit-page .hero-item:not(.hero-profit) .hero-num {font-size:17px}
+}
+.approved-ui .profit-ripple-art {
+  display:block;position:absolute;right:0;bottom:0;width:50%;max-width:164px;pointer-events:none;
+}
 .approved-ui .profit-chart-card { background: var(--spring-card); border-radius: 8px; box-shadow: none; }

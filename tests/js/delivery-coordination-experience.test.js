@@ -378,7 +378,7 @@ async function main() {
       assert.strictEqual(copy.length, 1)
       return copy[0]
     })
-    assert(steps[0].includes('下一步'))
+    assert(steps[0].includes('看水站状态') && !steps[0].includes('「下一步」'))
     assert(steps[1].includes('补货 / 盘点'))
     assert(steps[2].includes('代客下单'))
     assert(steps[3].includes('待分配'))

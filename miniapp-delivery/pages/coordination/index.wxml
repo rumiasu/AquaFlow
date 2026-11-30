@@ -21,7 +21,7 @@
     数据与方法 behaviors/stationNavbar.js）—— 与「配送」页同一份实现。
   -->
   <template is="stationNavbar"
-            data="{{title: '首页', allowStationQuickLaunch: true, stationLaunchChecklistReady: stationLaunchChecklistReady, stationLaunchSaving: stationLaunchSaving, stationLaunchError: stationLaunchError, stationHardStatus: stationHardStatus, statusBarHeight: statusBarHeight, navBarHeight: navBarHeight, navTitleRight: navTitleRight, navTitleLeft: navTitleLeft, navLeftMax: navLeftMax, stationStatusText: stationStatusText, stationDeliveryHours: stationDeliveryHours, stationStatusNote: stationStatusNote, stationStatusHint: stationStatusHint, stationStatusError: stationStatusError, stationPendingCount: stationPendingCount, rightPad: true, stationPanelShow: stationPanelShow, stationPanelNext: stationPanelNext, setupRequiredPending: setupRequiredPending, stationOperatingStatus: stationOperatingStatus, stationPanelLoading: stationPanelLoading, stationPanelItems: stationPanelItems, stationPanelPending: stationPanelPending, stationPanelDone: stationPanelDone, stationPanelShowAll: stationPanelShowAll, stationPanelSummary: stationPanelSummary, stationPanelOnlineHint: stationPanelOnlineHint, stationPanelError: stationPanelError, stationPanelReadReady: stationPanelReadReady, stationPanelRefreshing: stationPanelRefreshing}}" />
+            data="{{title: '首页', allowStationQuickLaunch: true, stationLaunchChecklistReady: stationLaunchChecklistReady, stationLaunchSaving: stationLaunchSaving, stationLaunchError: stationLaunchError, stationHardStatus: stationHardStatus, statusBarHeight: statusBarHeight, navBarHeight: navBarHeight, navTitleRight: navTitleRight, navTitleLeft: navTitleLeft, navLeftMax: navLeftMax, stationStatusText: stationStatusText, stationDeliveryHours: stationDeliveryHours, stationStatusNote: stationStatusNote, stationStatusHint: stationStatusHint, stationStatusError: stationStatusError, stationPendingCount: stationPendingCount, rightPad: true, stationPanelShow: stationPanelShow, stationPanelNext: stationPanelNext, setupProgressKnown: setupProgressKnown, setupDoneCount: setupDoneCount, setupTotalCount: setupTotalCount, setupRequiredPending: setupRequiredPending, stationOperatingStatus: stationOperatingStatus, stationPanelLoading: stationPanelLoading, stationPanelItems: stationPanelItems, stationPanelPending: stationPanelPending, stationPanelDone: stationPanelDone, stationPanelShowAll: stationPanelShowAll, stationPanelSummary: stationPanelSummary, stationPanelOnlineHint: stationPanelOnlineHint, stationPanelError: stationPanelError, stationPanelReadReady: stationPanelReadReady, stationPanelRefreshing: stationPanelRefreshing}}" />
   <!-- 无权限提示 -->
   <view class="no-auth" wx:if="{{!isManager}}">
     <text class="no-auth-title">仅站长可访问</text>
@@ -34,7 +34,7 @@
     <!-- 准备进度只用同一份后端清单；已营业或必填齐全时收为查看入口。 -->
     <view class="setup-launch-entry" wx:if="{{stationOperatingStatus === 3}}" bindtap="openStationPanel">
       <text class="setup-launch-dot"></text>
-      <view class="setup-launch-main"><text wx:if="{{setupProgressKnown}}">{{setupRequiredPending > 0 ? '还需完成 ' + setupRequiredPending + ' 项必填' : '已具备上线条件'}}</text><text wx:else>上线准备：进度待核实</text><text class="setup-launch-state">{{stationStatusText || '营业状态待核实'}}</text></view>
+      <view class="setup-launch-main"><text wx:if="{{setupProgressKnown && setupTotalCount > 0 && setupDoneCount + setupRequiredPending === setupTotalCount && !stationPanelRefreshing}}">上线准备 · 已完成 {{setupDoneCount}} / {{setupTotalCount}} 项必填</text><text wx:else>上线准备：进度待核实</text><text class="setup-launch-state">{{stationStatusText || '营业状态待核实'}}</text></view>
       <text>{{stationLaunchChecklistReady && stationHardStatus === 1 && !stationPanelRefreshing ? '预览开业 ›' : '查看 ›'}}</text>
     </view>
 
@@ -43,7 +43,7 @@
         <text class="v2-overview-title">{{workbenchStationName || '本站'}}</text>
       </view>
       <view class="approved-dispatch-guide" wx:if="{{canOpenWorkbench}}">
-        <button wx:if="{{guideContinue}}" bindtap="onResumeGuide" class="af-action af-action--quiet manager-guide-resume"><text class="af-action__face">继续使用教程</text></button>
+        <button wx:if="{{guideContinue}}" bindtap="onResumeGuide" class="af-action af-action--quiet manager-guide-resume"><text class="af-action__face">继续教程 · {{guideStep + 1}} / {{guideSteps.length}}</text></button>
         <button wx:else bindtap="onOpenGuide" class="af-action af-action--quiet manager-guide-replay"><text class="af-action__face">使用教程 ›</text></button>
       </view>
     </view>
@@ -652,7 +652,7 @@
     <view class="modal-backdrop" catchtap="onCloseGuide" catchtouchmove="stopPropagation"></view>
     <view class="modal-content guide-content" catchtap="stopPropagation">
       <view class="guide-track" aria-hidden="true"><view wx:for="{{guideSteps}}" wx:key="target" class="guide-track-part {{index <= guideStep ? 'guide-track-on' : ''}}"></view></view>
-      <text class="manager-guide-count">使用教程 · {{guideStep + 1}} / {{guideSteps.length}}</text>
+      <text class="manager-guide-count">使用教程 · 第 {{guideStep + 1}} / {{guideSteps.length}} 步</text>
       <text class="modal-title">{{guideSteps[guideStep].title}}</text>
       <scroll-view class="manager-guide-body" scroll-y>
         <view class="guide-illustration" aria-hidden="true">

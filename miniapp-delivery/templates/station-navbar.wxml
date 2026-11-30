@@ -40,7 +40,7 @@
   <view class="st-mask" wx:if="{{stationPanelShow}}" bindtap="closeStationPanel" catchtouchmove="preventMove">
     <view class="st-panel" catchtap="preventMove">
       <block wx:if="{{allowStationQuickLaunch && stationHardStatus === 1 && stationOperatingStatus === 3 && !stationStatusError && stationLaunchChecklistReady && stationPanelReadReady && !stationPanelRefreshing && setupRequiredPending === 0}}">
-        <view class="st-panel-head"><text class="st-panel-title">开始营业前确认</text></view>
+        <view class="st-panel-head"><text class="st-panel-title">开始营业前确认</text><text class="st-panel-progress" wx:if="{{stationPanelReadReady && setupProgressKnown && setupTotalCount > 0 && setupDoneCount + setupRequiredPending === setupTotalCount && !stationPanelRefreshing}}">必填 {{setupDoneCount}} / {{setupTotalCount}}</text></view>
         <scroll-view class="st-body" scroll-y>
           <view class="st-launch-check">
             <text class="st-launch-checked">✓ 电话和位置已确认</text>
@@ -59,6 +59,7 @@
       <block wx:else>
       <view class="st-panel-head">
         <text class="st-panel-title">水站状态</text>
+        <text class="st-panel-progress" wx:if="{{stationPanelReadReady && setupProgressKnown && setupTotalCount > 0 && setupDoneCount + setupRequiredPending === setupTotalCount && !stationPanelRefreshing}}">必填 {{setupDoneCount}} / {{setupTotalCount}}</text>
       </view>
 
       <view class="st-status {{stationStatusError ? 'st-status-unloaded' : ((stationStatusHint || stationPendingCount > 0) ? 'st-status-warn' : '')}}">

@@ -40,10 +40,10 @@ function home() {
     'api/delivery': {},
     'utils/request': { get: async () => ({ code: 0, data: { statusText: '待上线', operatingStatus: 3 } }) },
     'utils/setup-reminder': { checkSetupReminder: async () => state.guide },
-    'utils/navigation': { open: route => routes.push(route) }
+    'utils/navigation': { show() {}, open: route => routes.push(route) }
   } })
   page.setData({ isManager: true, stationOperatingStatus: 3, stationStatusText: '待上线' })
-  return { page, state, routes }
+  return { page, state, routes, wx }
 }
 function homeCue(page, relative = 'miniapp-delivery/pages/coordination/index.wxml') {
   const tree = parseWxml(fs.readFileSync(path.join(repo, relative), 'utf8'))
@@ -342,6 +342,37 @@ test('first tutorial action opens station setup; next and resume do not change r
   assert.equal(page.data.showGuide, true)
   assert.equal(page.data.guideStep, 1)
   assert.deepEqual(counts(), [1, 4, 3])
+})
+
+test('only pending-launch stations have the optional guide entry; old tutorial progress is ignored', async () => {
+  const { page, wx } = home()
+  page.setData({ canOpenWorkbench: true })
+  const tree = parseWxml(fs.readFileSync(path.join(repo, 'miniapp-delivery/pages/coordination/index.wxml'), 'utf8'))
+  const entry = () => renderElements(tree, page.data, { includeText: true }).filter(node =>
+    ['onResumeGuide', 'onOpenGuide'].includes(node.attrs.bindtap))
+  for (const status of [null, 1, 2, 4]) {
+    page.setData({ stationOperatingStatus: status })
+    assert.equal(entry().length, 0)
+  }
+  wx.setStorageSync('manager-guide-v1:1:11', { target: 'payments' })
+  page.loadAllData = () => Promise.resolve()
+  await page.onShow()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(page.data.showGuide, false)
+  assert.equal(page.data.guideContinue, false)
+  page.setData({ canOpenWorkbench: true, stationOperatingStatus: 3 })
+  assert.equal(entry()[0].attrs.bindtap, 'onOpenGuide')
+  page.onOpenGuide()
+  page.onGuideNext()
+  page.onCloseGuide()
+  assert.equal(entry()[0].attrs.bindtap, 'onResumeGuide')
+  page.onResumeGuide()
+  page.onGuideAction()
+  assert.equal(page.data.stationPanelShow, true)
+  page.onStationPanelClosed(true)
+  assert.equal(page.data.showGuide, false)
+  assert.equal(page.data.guideContinue, false)
+  assert.equal(wx.getStorageSync('station-launch-guide-v1:1:11'), true)
 })
 
 ;(async () => {

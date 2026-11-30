@@ -11,7 +11,7 @@ async function test(name, fn) {
 }
 const managerApp = () => createApp({ globalData: { isLogin: true,
   userInfo: { staffId: 7, stationId: 11, role: 'STATION_MANAGER' } } })
-const guideKey = 'manager-guide-v1:7:11'
+const guideKey = 'station-launch-guide-v1:7:11'
 const read = p => fs.readFileSync(path.resolve(__dirname, '../..', p), 'utf8')
 const { orderActions } = require('../../miniapp-delivery/utils/order-actions')
 const { parseWxml, validateConditionalSiblings, renderElements } = require('./wxml-tree')
@@ -188,7 +188,7 @@ async function main() {
     page.setData({ activeTab: 'pool', acceptTab: 'directed', dispatchTab: 'directed', showAssignModal: true, currentOrderId: 7 })
     const listsBefore = JSON.stringify(page.data.lists)
     page.onOpenGuide(); page.onCloseGuide(); page.onCloseModal()
-    assert.strictEqual(stored[guideKey].target, 'status')
+    assert.strictEqual(stored[guideKey].target, 'overview')
     assert.strictEqual(page.data.guideContinue, true)
     assert(!page.data.showGuide && !page.data.showAssignModal)
     assert.strictEqual(page.data.currentOrderId, null)
@@ -379,11 +379,10 @@ async function main() {
       return copy[0]
     })
     assert(steps[0].includes('看水站状态') && !steps[0].includes('「下一步」'))
-    assert(steps[1].includes('补货 / 盘点'))
-    assert(steps[2].includes('代客下单'))
-    assert(steps[3].includes('待分配'))
-    assert(steps[4].includes('确认收款'))
-    assert(steps[5].includes('退还申请'))
+    assert.strictEqual(steps.length, 3)
+    assert(steps[1].includes('联系电话') && steps[1].includes('配送计费'))
+    assert(steps[2].includes('确认开始营业'))
+    assert(!steps.join('').match(/代客下单|待分配|确认收款|退还申请|补货 \/ 盘点/))
     const source = read('AquaFlow-backend/src/main/java/com/example/aquaflow/service/impl/OrderWorkflowServiceImpl.java')
     // Windows autocrlf must not turn this copy check into a null-match failure.
     for (const newline of ['\n', '\r\n']) {

@@ -355,7 +355,7 @@ module.exports = Behavior({
           }, () => {
             if (close) {
               if (typeof this.syncModalTabBar === 'function') this.syncModalTabBar()
-              if (typeof this.onStationPanelClosed === 'function') this.onStationPanelClosed()
+              if (typeof this.onStationPanelClosed === 'function') this.onStationPanelClosed(true)
             }
             if (refresh) {
               this.loadStationStatus(scope.stationId)

@@ -589,7 +589,7 @@
 .guide-step { line-height:1.55; font-size:16px; color:var(--spring-ink); }
 .guide-detail { margin-top:7px; font-size:14px; line-height:1.5; color:var(--spring-muted); }
 .manager-guide-count { display:block; margin-bottom:8px; font-size:13px; color:var(--spring-muted); }
-.manager-guide-body { height:210px; max-height:43vh; min-height:0; flex-shrink:1; }
+.manager-guide-body { height:150px; max-height:40vh; min-height:0; flex-shrink:1; }
 .manager-guide-link { width:100%; margin:4rpx 0 18rpx; }
 .manager-guide-buttons { display:flex; gap:16rpx; }
 .manager-guide-buttons button { flex:1; }
@@ -683,8 +683,8 @@
 .guide-track { display:flex; gap:5px; height:3px; margin:2px 0 14px; }
 .guide-track-part { flex:1; background:var(--spring-line); border-radius:2px; }
 .guide-track-on { background:var(--spring-jade); }
-.guide-illustration { display:flex; justify-content:center; align-items:center; height:80px; margin-bottom:10px; border-radius:4px; background:var(--spring-soft); }
-.guide-art { width:122px; height:74px; }
+.guide-heading { display:flex; align-items:center; gap:9px; margin-bottom:12px; }
+.guide-heading .modal-title { margin:0; }
 .assign-workload { color:var(--spring-ink); font-size:14px; font-variant-numeric:tabular-nums; }
 
 

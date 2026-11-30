@@ -186,7 +186,7 @@ Page({
     colleagueNames: [],
     colleaguePickerTitle: '',
     pendingPhotoErrors: {},
-    v2SceneFailed: false, v2EmptyImageFailed: false, v2TodoExpanded: false,
+    v2EmptyImageFailed: false, v2TodoExpanded: false,
     isManager: false,
     canOpenWorkbench: false,
     activeTab: 'pending',
@@ -370,7 +370,6 @@ Page({
   },
   onRetryTodo() { return this.loadTodo() },
   onToggleV2Todo() { this.setData({ v2TodoExpanded: !this.data.v2TodoExpanded }) },
-  onV2SceneError() { this.setData({ v2SceneFailed: true }) },
   onV2EmptyImageError() { this.setData({ v2EmptyImageFailed: true }) },
 
   /**
@@ -560,7 +559,7 @@ Page({
       && ['pending', 'dispatch'].includes(intent.queue)
       ? { id: intent.id, queue: intent.queue, scopeKey: scope.key, scrollPending: true, located: false } : null
     if (this._dispatchFocus) {
-      // 从原单带着订单号进首页时，优先露出本单，保留未看完的教程。
+      // 从原单带着订单号进首页时，优先露出本单，保留未看完的上线指导。
       const guideActive = !!(this.data.showGuide || this._guideFromStatus)
       if (guideActive) this.saveGuideProgress()
       this._guideFromStatus = ''
@@ -592,12 +591,9 @@ Page({
       if (scope.allowed && guideKey && this._guideOpened !== guideKey && !this._dispatchFocus && !this._staffReturn) {
         try {
           const saved = wx.getStorageSync(guideKey)
-          if (!saved) this.onOpenGuide()
-          else {
-            this._guideOwner = this._guideOpened = guideKey
-            const step = guideSteps.findIndex(item => item.target === saved.target)
-            this.setData({ guideContinue: step >= 0, guideStep: Math.max(0, step) })
-          }
+          this._guideOwner = this._guideOpened = guideKey
+          const step = guideSteps.findIndex(item => item.target === (saved && saved.target))
+          this.setData({ guideContinue: step >= 0, guideStep: Math.max(0, step) })
         } catch (_) { /* The guide remains available on the home page. */ }
       }
       return queues
@@ -928,14 +924,6 @@ Page({
     this.setData({ acceptTab: e.currentTarget.dataset.tab })
   },
 
-  onFocusPending() {
-    if (!todoScope().allowed) return
-    this.setData({ activeTab: 'pending' }, () => {
-      this.refreshPendingOrderAges()
-      wx.pageScrollTo({ selector: '#pending-dispatch-queue', duration: 180 })
-    })
-  },
-
   onOpenGuide() {
     if (!todoScope().allowed) return
     this._guideOwner = guideStorageKey(getApp().globalData.userInfo)
@@ -967,28 +955,27 @@ Page({
   },
   onGuideAction() {
     if (!todoScope().allowed || this._guideOwner !== guideStorageKey(getApp().globalData.userInfo)) return
-    const target = guideSteps[this.data.guideStep].target
+    if (this.data.stationOperatingStatus !== 3 || this._stationLaunchFlight) return
     this.saveGuideProgress()
-    if (target === 'status') {
-      this._guideFromStatus = this._guideOwner
-      this.setModalState({ showGuide: false })
-      return this.openStationPanel()
-    }
-    this.setModalState({ showGuide: false, guideContinue: true })
-    if (target === 'orders') return this.onFocusPending()
-    if (target === 'products') return this.onGoProducts()
-    const routes = { phone: '/pages/station-mgmt/place-order/index', payments: this.TODO_ROUTES.pendingPayment, returns: this.TODO_ROUTES.barrelReturn }
-    if (routes[target]) navigation.open(routes[target], { owner: this })
+    this._guideFromStatus = this._guideOwner
+    this.setModalState({ showGuide: false })
+    return this.openStationPanel()
   },
   onResumeGuide() {
     if (todoScope().allowed && this._guideOwner === guideStorageKey(getApp().globalData.userInfo)) {
       this.setModalState({ showGuide: true, guideContinue: false })
     }
   },
-  onStationPanelClosed() {
+  onStationPanelClosed(launched = false) {
     const owner = this._guideFromStatus
     this._guideFromStatus = ''
-    if (owner && owner === guideStorageKey(getApp().globalData.userInfo)) this.setModalState({ showGuide: true })
+    if (owner && owner === guideStorageKey(getApp().globalData.userInfo)) {
+      if (launched) {
+        this.saveGuideProgress(true)
+        return this.setModalState({ showGuide: false, guideContinue: false })
+      }
+      this.setModalState({ showGuide: true })
+    }
   },
   onGoProducts() {
     if (todoScope().allowed) navigation.open('/pages/station-mgmt/products/index', { owner: this })

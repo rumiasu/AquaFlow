@@ -42,9 +42,9 @@
       <view class="approved-dispatch-station">
         <text class="v2-overview-title">{{workbenchStationName || '本站'}}</text>
       </view>
-      <view class="approved-dispatch-guide" wx:if="{{canOpenWorkbench}}">
-        <button wx:if="{{guideContinue}}" bindtap="onResumeGuide" class="af-action af-action--quiet manager-guide-resume"><text class="af-action__face">继续教程 · {{guideStep + 1}} / {{guideSteps.length}}</text></button>
-        <button wx:else bindtap="onOpenGuide" class="af-action af-action--quiet manager-guide-replay"><text class="af-action__face">使用教程 ›</text></button>
+      <view class="approved-dispatch-guide" wx:if="{{canOpenWorkbench && stationOperatingStatus === 3}}">
+        <button wx:if="{{guideContinue}}" bindtap="onResumeGuide" class="af-action af-action--quiet manager-guide-resume"><text class="af-action__face">继续指导 · {{guideStep + 1}} / {{guideSteps.length}}</text></button>
+        <button wx:else bindtap="onOpenGuide" class="af-action af-action--quiet manager-guide-replay"><text class="af-action__face">上线指导 ›</text></button>
       </view>
     </view>
     <view class="manager-shortcuts" wx:if="{{canOpenWorkbench}}">
@@ -652,20 +652,19 @@
     <view class="modal-backdrop" catchtap="onCloseGuide" catchtouchmove="stopPropagation"></view>
     <view class="modal-content guide-content" catchtap="stopPropagation">
       <view class="guide-track" aria-hidden="true"><view wx:for="{{guideSteps}}" wx:key="target" class="guide-track-part {{index <= guideStep ? 'guide-track-on' : ''}}"></view></view>
-      <text class="manager-guide-count">使用教程 · 第 {{guideStep + 1}} / {{guideSteps.length}} 步</text>
-      <text class="modal-title">{{guideSteps[guideStep].title}}</text>
+      <text class="manager-guide-count">上线指导 · 第 {{guideStep + 1}} / {{guideSteps.length}} 步</text>
+      <view class="guide-heading">
+        <icon name="{{guideSteps[guideStep].icon}}" size="24px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" aria-hidden="true" />
+        <text class="modal-title">{{guideSteps[guideStep].title}}</text>
+      </view>
       <scroll-view class="manager-guide-body" scroll-y>
-        <view class="guide-illustration" aria-hidden="true">
-          <image wx:if="{{guideSteps[guideStep].target === 'orders' && !v2SceneFailed}}" class="guide-art" src="/assets/ui/scene-station-delivery.webp" mode="aspectFit" binderror="onV2SceneError" />
-          <icon wx:else name="{{guideSteps[guideStep].icon}}" size="40px" variant="duotone" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" fill-color="{{appearance === 'dark' ? '#24443C' : '#E7EEF1'}}" />
-        </view>
         <view class="guide-step">{{guideSteps[guideStep].text}}</view>
         <view class="guide-detail">{{guideSteps[guideStep].detail}}</view>
       </scroll-view>
       <button bindtap="onGuideAction" class="af-action af-action--primary manager-guide-link">{{guideSteps[guideStep].action}} ›</button>
       <view class="manager-guide-buttons">
         <button wx:if="{{guideStep > 0}}" bindtap="onGuidePrevious" class="af-action af-action--cancel">上一步</button>
-        <button bindtap="onGuideNext" class="af-action af-action--secondary manager-guide-next">{{guideStep + 1 < guideSteps.length ? '下一步' : '看完了'}}</button>
+        <button bindtap="onGuideNext" class="af-action af-action--secondary manager-guide-next">{{guideStep + 1 < guideSteps.length ? '下一步' : '完成阅读'}}</button>
       </view>
       <button bindtap="onCloseGuide" class="af-action af-action--quiet manager-guide-skip"><text class="af-action__face">稍后再看</text></button>
     </view>

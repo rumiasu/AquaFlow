@@ -43,7 +43,7 @@ test('queue selection distinguishes unread counts, loading and confirmed zero',(
  page.setData({enterpriseApprovalCount:0,assetClaimApprovalCount:0});assert(counts().every(text=>text==='0'))
 })
 test('scene and empty illustration failures preserve verified empty text and the workbench entry',()=>{
- const {page}=cp();page.onV2SceneError();page.onV2EmptyImageError();const nodes=view(ct,page);assert(!nodes.some(n=>n.attrs.src==='/assets/ui/scene-station-delivery.webp'));assert(!nodes.some(n=>n.attrs.src==='/assets/ui/empty-order.webp'));assert.equal(nodes.filter(n=>n.attrs.bindtap==='onGoStationMgmt').length,1);assert(nodes.some(n=>n.text==='暂无待分配/转单订单'))
+ const {page}=cp();page.onV2EmptyImageError();const nodes=view(ct,page);assert(!nodes.some(n=>n.attrs.src==='/assets/ui/scene-station-delivery.webp'));assert(!nodes.some(n=>n.attrs.src==='/assets/ui/empty-order.webp'));assert.equal(nodes.filter(n=>n.attrs.bindtap==='onGoStationMgmt').length,1);assert(nodes.some(n=>n.text==='暂无待分配/转单订单'))
  page.setData({sectionRead:{},queuesLoading:false});assert(!view(ct,page).some(n=>n.text==='暂无待分配/转单订单'),'unverified read cannot become empty')
 })
 test('twenty original management targets remain reachable after expanding groups; dashboard exists exactly once',()=>{

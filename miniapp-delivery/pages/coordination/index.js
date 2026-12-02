@@ -982,47 +982,39 @@ Page({
   },
 
   // 审批 · 同意取消申请 —— 同意即走完整退款链并取消订单，不可撤销
-  onApproveCancel(e) {
-    const id = e.currentTarget.dataset.id
-    showBusinessModal({ cancelColor: '#637083',
-      title: '同意取消',
-      content: '取消后按原单规则处理退款并回补库存，单独购买的押金不自动退还。取消后不可恢复。',
-      confirmText: '同意取消',
-      confirmColor: '#BD3328',
+  onApproveCancel(e) { return this.onCancelDecision(e, true) },
+  onRejectCancel(e) { return this.onCancelDecision(e, false) },
+  onCancelDecision(e, approve) {
+    const { id, requestId, queue } = e.currentTarget.dataset
+    const scope = todoScope()
+    if (!scope.allowed || !['approvalCustomer', 'approvalStation'].includes(queue)) return
+    const stillHere = () => this._dispatchPageActive && todoScope().key === scope.key
+    const displayed = () => this.data.sectionRead[queue] && (this.data.lists[queue] || []).some(row =>
+      String(row.id) === String(id) && String(row.transferPendingRequestId) === String(requestId))
+    const refresh = () => { if (stillHere()) this.loadAllData() }
+    if (!stillHere() || !displayed() || !Number.isSafeInteger(Number(requestId)) || Number(requestId) <= 0) {
+      if (stillHere()) wx.showToast({ title: '取消申请已变化，请刷新后再处理', icon: 'none' })
+      refresh()
+      return
+    }
+    showBusinessModal({
+      title: approve ? '同意取消' : '驳回取消',
+      content: approve ? '取消后按原单规则处理退款并回补库存，单独购买的押金不自动退还。取消后不可恢复。' : '驳回后订单保持原状态，仍由原配送员继续履约。',
+      cancelColor: '#637083', confirmColor: '#BD3328',
+      confirmText: approve ? '同意取消' : '驳回',
       success: async (res) => {
-        if (!res.confirm) return
+        if (!res.confirm || !stillHere()) return
+        if (!displayed()) { refresh(); return }
         wx.showLoading({ title: '处理中...' })
         try {
-          await approveCancelRequest(id)
-          wx.hideLoading()
-          wx.showToast({ title: '已同意，订单已取消', icon: 'success' })
-          this.loadAllData()
+          if (approve) await approveCancelRequest(id, requestId)
+          else await rejectCancelRequest(id, requestId)
+          if (stillHere()) wx.showToast({ title: approve ? '已同意，订单已取消' : '已驳回', icon: approve ? 'success' : 'none' })
         } catch (err) {
+          if (stillHere()) wx.showToast({ title: err.message || '请刷新队列核对处理结果', icon: 'none' })
+        } finally {
           wx.hideLoading()
-          wx.showToast({ title: err.message || '操作失败', icon: 'none' })
-        }
-      }
-    })
-  },
-
-  // 审批 · 驳回取消申请 —— 订单保持原状态，由原配送员继续履约
-  onRejectCancel(e) {
-    const id = e.currentTarget.dataset.id
-    showBusinessModal({ confirmColor: '#BD3328', cancelColor: '#637083',
-      title: '驳回取消',
-      content: '驳回后订单保持原状态，由原配送员继续配送。',
-      confirmText: '驳回',
-      success: async (res) => {
-        if (!res.confirm) return
-        wx.showLoading({ title: '处理中...' })
-        try {
-          await rejectCancelRequest(id)
-          wx.hideLoading()
-          wx.showToast({ title: '已驳回', icon: 'none' })
-          this.loadAllData()
-        } catch (err) {
-          wx.hideLoading()
-          wx.showToast({ title: err.message || '操作失败', icon: 'none' })
+          refresh()
         }
       }
     })

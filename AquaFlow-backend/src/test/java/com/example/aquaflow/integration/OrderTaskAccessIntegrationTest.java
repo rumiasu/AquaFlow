@@ -290,14 +290,14 @@ class OrderTaskAccessIntegrationTest extends AbstractIntegrationTest {
         assertMasked(row(fulfillment.data().path("customer"), id));
         assertEquals(0, customerCancelCount(mgr));
         assertEquals(1, customerCancelCount(otherMgr));
-        assertDenied(post("/api/delivery/orders/cancel-request/" + id + "/reject", mgr, "{}"));
-        assertEquals(0, post("/api/delivery/orders/cancel-request/" + id + "/reject", otherMgr, "{}").code());
+        assertDenied(post("/api/delivery/orders/cancel-request/" + id + "/reject", mgr, displayedCancelDecision(id, otherMgr, "customer")));
+        assertEquals(0, post("/api/delivery/orders/cancel-request/" + id + "/reject", otherMgr, displayedCancelDecision(id, otherMgr, "customer")).code());
         assertEquals(2, state(id));
         assertNull(row(get("/api/delivery/orders/pending-approvals", otherMgr).data().path("customer"), id));
         assertEquals(0, customerCancelCount(otherMgr));
         assertEquals("REJECTED", get("/api/orders/" + id, cus).data().path("customerCancelRequest").path("status").asText());
         assertEquals(0, put("/api/orders/" + id + "/customer-cancel", cus, null).code());
-        assertEquals(0, post("/api/delivery/orders/cancel-request/" + id + "/approve", otherMgr, "{}").code());
+        assertEquals(0, post("/api/delivery/orders/cancel-request/" + id + "/approve", otherMgr, displayedCancelDecision(id, otherMgr, "customer")).code());
         assertEquals(5, state(id));
     }
 

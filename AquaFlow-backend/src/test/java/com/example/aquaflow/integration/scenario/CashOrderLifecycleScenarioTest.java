@@ -269,7 +269,7 @@ class CashOrderLifecycleScenarioTest extends AbstractScenarioTest {
         //    不造这条的话，上一步只验到"该订单没有待审批的取消申请"，根本走不到状态门槛。
         insertPendingCancelRequest(order, w.driverId());
         Api byApprove = post("/api/delivery/orders/cancel-request/" + order + "/approve",
-                w.managerToken(), "{}");
+                w.managerToken(), displayedCancelDecision(order, w.managerToken(), "station"));
         assertTrue(!byApprove.isSuccess(), "已送达单的取消申请不应能审批通过，实际=" + byApprove);
         assertTrue(byApprove.message() != null && byApprove.message().contains("配送异常"),
                 "拒绝文案要指向异常流程，实际=" + byApprove.message());

@@ -1,5 +1,6 @@
 package com.example.aquaflow.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -120,6 +121,10 @@ public class PaymentRecord {
     /** 只读投影：本人账单查询按原款凭据确认独立押金用途，不参与写库。 */
     private boolean independentBarrelPurchase;
 
+    /** Derived in the customer ledger only; never changes the money record. */
+    @JsonIgnore
+    private boolean customerCancelledCashRefund;
+
     /** 支付用途只认订单、购票字段与独立押金原款关联；未知来源保持中性。 */
     public String getPurposeText() {
         // 2026-10-07：无订单不等于购票，独立押金也没有 order_id；禁止按备注或金额猜用途。
@@ -145,6 +150,7 @@ public class PaymentRecord {
 
     /** 支付状态文案（0 未支付 / 1 待收款 / 2 已付款 / 3 已退款 / 4 已取消），真相源是 PaymentStatus */
     public String getStatusText() {
+        if (customerCancelledCashRefund) return "现金退款已登记";
         if (isSimulated()) {
             if (Integer.valueOf(com.example.aquaflow.constant.PaymentStatus.PAID).equals(status)) return "模拟已付款（未扣款）";
             if (Integer.valueOf(com.example.aquaflow.constant.PaymentStatus.REFUNDED).equals(status)) return "模拟已退款（未实际退款）";

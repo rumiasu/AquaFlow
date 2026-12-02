@@ -719,4 +719,15 @@ public abstract class AbstractIntegrationTest {
             return "HTTP " + status + " " + String.valueOf(body);
         }
     }
+
+    /** Capture the application actually rendered in the manager approval queue. */
+    protected String displayedCancelDecision(long orderId, String managerToken, String queue) {
+        var result = get("/api/delivery/orders/pending-approvals", managerToken);
+        org.junit.jupiter.api.Assertions.assertTrue(result.isSuccess(), result.toString());
+        for (var row : result.data().path(queue)) {
+            if (row.path("id").asLong() == orderId && row.path("transferPendingRequestId").asLong() > 0)
+                return "{\"requestId\":" + row.path("transferPendingRequestId").asLong() + "}";
+        }
+        throw new AssertionError("No displayed cancellation application for order " + orderId);
+    }
 }

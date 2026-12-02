@@ -5,7 +5,7 @@ const { getProductDetail } = require('../../api/product')
 const { stationStorage } = require('../../utils/storage')
 const { getCustomerId, captureSession, isCurrentSession } = require('../../utils/token')
 const { notifyPayResult } = require('../../utils/pay')
-const { errorText, money } = require('./visual')
+const { errorText, money, orderPayDisplay } = require('./visual')
 const { itemUnit } = require('../../utils/order-item-view')
 
 const appearance = require('../../utils/spring-appearance')
@@ -154,13 +154,13 @@ Page({
     const amount = isTicket ? order.ticketCashAmount : (order.totalAmount != null ? order.totalAmount : order.amount)
 
     const statusText = order.statusText || ''
-    const payHint = order.payHint || ''
+    const { stateText: payStateText, payHint } = orderPayDisplay(order)
     const payState = order.payState || ''
 
     // 标题就是**后端给的状态文案**；没给就留空（wxml 不渲染标题），不自己编一句。
     const heroTitle = statusText
     // 付款说明：后端没给 payHint 时，退到后端给的支付状态文案（同样是后端字段）。
-    const heroDesc = payHint || order.payStateText || ''
+    const heroDesc = payHint || payStateText
     // 2026-11-18：已成立的货到付款单在等水，原来的警告图标容易让人以为要重新下单。
     const status = Number(order.status)
     const cashOnArrival = [1, 2].includes(status) && !!statusText && order.needCollect === true
@@ -192,7 +192,7 @@ Page({
       repayLabel: order.repayLabel || '去支付',
       payHint,
       statusText,
-      payStateText: order.payStateText || '',
+      payStateText,
       orderProducts,
       deliveryProgress,
       // 金额只做格式化，口径仍是后端总额（前端不参与任何金额计算）。

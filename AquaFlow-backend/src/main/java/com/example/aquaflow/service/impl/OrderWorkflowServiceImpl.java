@@ -2091,14 +2091,11 @@ public class OrderWorkflowServiceImpl implements OrderWorkflowService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void approveCancelRequest(Long orderId) {
+    public void approveCancelRequest(Long orderId, Long requestId) {
         // 与送达统一锁序：订单→准确申请→退款/桶账；先锁申请会与送达形成反向等待。
         Orders order = requireOrderForUpdate(orderId);
         checkStationOwnership(order);
-        OrderTransfer pending = orderTransferMapper.findPendingByOrder(orderId);
-        if (pending == null || !OrderTransfer.SUB_CANCEL_REQUEST.equals(pending.getSubKind())) {
-            throw new BusinessException("该订单没有待审批的取消申请");
-        }
+        OrderTransfer pending = displayedCancelRequest(orderId, requestId);
         int cur = order.getStatus() != null ? order.getStatus() : 0;
         if (!OrderStatus.isCancellable(cur)) {
             throw new BusinessException(OrderStatus.notCancellableReason(cur));
@@ -2117,13 +2114,10 @@ public class OrderWorkflowServiceImpl implements OrderWorkflowService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void rejectCancelRequest(Long orderId) {
+    public void rejectCancelRequest(Long orderId, Long requestId) {
         Orders order = requireOrderForUpdate(orderId);
         checkStationOwnership(order);
-        OrderTransfer pending = orderTransferMapper.findPendingByOrder(orderId);
-        if (pending == null || !OrderTransfer.SUB_CANCEL_REQUEST.equals(pending.getSubKind())) {
-            throw new BusinessException("该订单没有待审批的取消申请");
-        }
+        OrderTransfer pending = displayedCancelRequest(orderId, requestId);
         // 驳回：订单状态保持不变（继续配送中/已送达），仅落审批结论
         if(orderTransferMapper.resolvePendingRequest(pending.getId(),pending.getKind(),OrderTransfer.SUB_CANCEL_REQUEST,
                 OrderTransfer.STATUS_REJECTED,AuthContext.getUserId())!=1)throw new BusinessException("该取消申请已经处理，请刷新后核实");
@@ -2131,6 +2125,15 @@ public class OrderWorkflowServiceImpl implements OrderWorkflowService {
             throw new BusinessException("取消申请处理结果未保存");
         orderMapper.appendSpecialNote(orderId, "[取消申请-已驳回]");
         log("CANCEL_REQUEST_REJECT", orderId, serviceMap("transferId", pending.getId()));
+    }
+
+    private OrderTransfer displayedCancelRequest(Long orderId, Long requestId) {
+        if (requestId == null || requestId <= 0) throw new BusinessException("请刷新取消申请后再处理");
+        OrderTransfer row = orderTransferMapper.findPendingByOrder(orderId);
+        if (row == null || !requestId.equals(row.getId()) || !OrderTransfer.SUB_CANCEL_REQUEST.equals(row.getSubKind())
+                || !(OrderTransfer.KIND_STAFF.equals(row.getKind()) || OrderTransfer.KIND_CUSTOMER.equals(row.getKind())))
+            throw new BusinessException("取消申请已变化，请刷新后重新确认");
+        return row;
     }
 
     /**

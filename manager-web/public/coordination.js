@@ -12,12 +12,16 @@ export async function coordination(context) {
     const list = approvals ? [...rows(result.customer).map(row => ({...row,approval:'customer'})), ...rows(result.station).map(row => ({...row,approval:'station'}))] : rows(result);
     function actions(row,index) {
       if (!positive(row.id)) return '待核实';
-      const approve = view === 'directed-returns' && positive(row.transferPendingRequestId) || approvals && (row.approval === 'customer' || ['RETURN_STATION','CANCEL_REQUEST'].includes(row.transferPendingSubKind));
+      const cancellation = approvals && (row.approval === 'customer' || row.transferPendingSubKind === 'CANCEL_REQUEST');
+      const number = cancellation && positive(row.transferPendingRequestId);
+      const label = cancellation ? (number ? '<span>取消申请 #' + esc(row.transferPendingRequestId) + '</span> ' : '<span>请刷新队列核实取消申请</span> ') : '';
+      const approve = view === 'directed-returns' && positive(row.transferPendingRequestId)
+        || cancellation && number || approvals && row.approval === 'station' && row.transferPendingSubKind === 'RETURN_STATION';
       const recall = view === 'dispatch-tracking' && row.status === 1 && String(row.deliveryStationId) !== String(user.stationId);
       const details = !['pool','directed-returns'].includes(view) && (view !== 'dispatch-tracking' || String(row.deliveryStationId) === String(user.stationId));
       const assign = view === 'directed-incoming' && row.status === 1 && !row.deliveryStaffId;
       const claim = view === 'pool' && Object.hasOwn(row,'crossStationRiskNote') && row.crossStationRiskNote === null;
-      return (details ? `<button data-dispatch-detail="${row.id}">查看订单</button>` : '') +
+      return label + (details ? `<button data-dispatch-detail="${row.id}">查看订单</button>` : '') +
         (assign ? `<button data-directed="${index}">接收并分配</button>` : '') +
         (claim ? `<button data-directed="${index}">抢单并分配</button>` : '') +
         (view === 'pool' && row.crossStationRiskNote ? `<p>${esc(row.crossStationRiskNote)}</p>` : '') +
@@ -78,10 +82,17 @@ export async function coordination(context) {
       const row = list[Number(index)];
       const direction = view === 'directed-returns';
       const staffReturn = approvals && row.approval === 'station' && row.transferPendingSubKind === 'RETURN_STATION';
+      const cancellation = approvals && !staffReturn && (row.approval === 'customer' || row.transferPendingSubKind === 'CANCEL_REQUEST');
+      if (cancellation && !positive(row.transferPendingRequestId)) { await load(view); return; }
       const url = action === 'recall' ? `${PATH}/${row.id}/cancel-dispatch` : action === 'return' ? `${PATH}/${row.id}/directed-return` : direction ? `${PATH}/${row.id}/directed-return/${action}` : `${PATH}/${staffReturn ? 'return' : 'cancel-request'}/${row.id}/${action}`;
       const message = action === 'recall' ? '召回后回到本站待分配' : action === 'return' ? '提交退回申请，由原站确认' : direction || staffReturn ? (action === 'approve' ? '同意后由本站重新分配' : '驳回后保留原配送安排') :
         (action === 'approve' ? '同意后取消订单，由系统按原单规则处理款项与库存预留' : '驳回后保留原订单状态');
-      if (await submit(url,'POST',direction ? {requestId:row.transferPendingRequestId} : undefined,`订单 #${row.id}\n${message}。继续办理？`)) await load(view);
+      try {
+      if (await submit(url,'POST',(direction || cancellation) ? {requestId:row.transferPendingRequestId} : undefined,`订单 #${row.id}\n${message}。继续办理？`)) await load(view);
+      } catch (err) {
+        if (cancellation && current() && button.isConnected) await load(view);
+        throw err;
+      }
     });
   }
   await load();

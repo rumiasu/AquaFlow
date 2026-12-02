@@ -1,9 +1,9 @@
 const { showBusinessModal } = require('../../utils/business-dialog')
 const { customerNotePreview } = require('../../utils/customer-note')
-const { deadlineParts, canReorder } = require('../../pages/order/visual')
+const { deadlineParts, canReorder, orderPayDisplay } = require('../../pages/order/visual')
 const { formatTime } = require('../../utils/format')
 const { withItemUnits } = require('../../utils/order-item-view')
-const { cancelView, cancelResultText } = require('../../utils/customer-cancel-view')
+const { cancelView, cancelResultText, unconfirmedCancel } = require('../../utils/customer-cancel-view')
 const { captureSession, isCurrentSession } = require('../../utils/token')
 const { cancelOrder, getOrderDetail } = require('../../api/order')
 
@@ -40,6 +40,7 @@ Component({
     canRepay: false,
     canReorder: false,
     canCancel: false,
+    cancelReview: false,
     cancelLabel: '',
     repayLabel: '去支付'
   },
@@ -51,7 +52,7 @@ Component({
   observers: {
     'order': function (order) {
       if (!order) {
-        this.setData({ canCancel: false, cancelLabel: '', canRepay: false, canReorder: false, displayItems: [], customerNotePreview: '',
+        this.setData({ canCancel: false, cancelReview: false, cancelLabel: '', canRepay: false, canReorder: false, displayItems: [], customerNotePreview: '',
           statusText: '', statusClass: '', payStatusText: '', payStatusClass: '', amountKnown: false, amountText: '', createTimeText: '', addressText: '', thumbnail: '' })
         return
       }
@@ -70,6 +71,9 @@ Component({
         CANCELLED: 'other'
       }
       const cancel = cancelView(order)
+      const sameRecovery = this._cancelReviewId === String(order.id)
+      if (!sameRecovery || !cancel.canCancel) this._cancelReviewId = null
+      const cancelReview = sameRecovery && cancel.canCancel
       // 展示只读已有金额：有效零值仍显示，缺失或畸形值不冒充0元。
       const isTicket = order.ticketCashAmount != null || Number(order.paymentMethod) === 3
       const amount = isTicket ? order.ticketCashAmount : (order.amount != null ? order.amount : order.totalAmount)
@@ -89,11 +93,12 @@ Component({
         customerNotePreview: customerNotePreview(order),
         statusText: order.statusText || '',
         statusClass,
-        payStatusText: order.payStateText || '',
+        payStatusText: orderPayDisplay(order).stateText,
         payStatusClass: payClassMap[order.payState] || 'other',
-        canRepay: !!order.canRepay,
+        canRepay: !cancelReview && !!order.canRepay,
         canReorder: canReorder(order),
-        canCancel: cancel.canCancel,
+        canCancel: !cancelReview && cancel.canCancel,
+        cancelReview,
         cancelLabel: cancel.label,
         repayLabel: order.repayLabel || '去支付'
       })
@@ -119,12 +124,12 @@ Component({
       this.triggerEvent('reorder', { order: this.data.order })
     },
     onPayNow() {
-      if (this.data.actionsSuspended) return
+      if (this.data.actionsSuspended || this._cancelFlight || this.data.cancelReview) return
       this.triggerEvent('pay', { order: this.data.order })
     },
     onCancel() {
       const order = this.data.order && { ...this.data.order }, view = cancelView(order)
-      if (!order || !order.id || !view.canCancel || this.data.actionsSuspended || this._cancelFlight || this._detached) return
+      if (!order || !order.id || !this.data.canCancel || !view.canCancel || this.data.actionsSuspended || this._cancelFlight || this._detached) return
       const session = captureSession(), flight = {}
       if (!session.loggedIn || !session.customerId) return
       this._cancelFlight = flight
@@ -132,27 +137,39 @@ Component({
         && this.data.order && String(this.data.order.id) === String(order.id)
         && this.data.order.status === order.status && this.data.order.canCancel === true
       const release = () => { if (this._cancelFlight === flight) this._cancelFlight = null }
+      let submitted = false
       showBusinessModal({ confirmColor: '#1264D6', cancelColor: '#637083',
         title: view.title,
         content: view.content,
         confirmText: view.confirmText,
         fail: release,
         success: async (res) => {
+          if (submitted) return
           if (!res.confirm || !current()) { release(); return }
+          submitted = true
           try {
-            await cancelOrder(order.id)
+            try { await cancelOrder(order.id) }
+            catch (err) {
+              if (err && err.businessRejected === true) {
+                if (current()) wx.showToast({ title: cancelErrorText(err), icon: 'none' })
+                return
+              }
+              // No reliable response: only read the original order, never repeat the write.
+            }
             if (!current()) return
             let fresh = null
             try {
               const result = await getOrderDetail(order.id)
               const row = result && result.data
               if (row && String(row.id) === String(order.id)) fresh = row
-            } catch (_) { /* Mutation succeeded; its outcome still needs confirmation. */ }
+            } catch (_) { /* No authoritative confirmation; keep the card read-only. */ }
             if (!current()) return
-            wx.showToast({ title: cancelResultText(fresh), icon: 'none' })
-            this.triggerEvent('cancel', { order })
-          } catch (err) {
-            if (current()) wx.showToast({ title: cancelErrorText(err), icon: 'none' })
+            const message = cancelResultText(fresh, order)
+            const needsReview = message === unconfirmedCancel
+            this._cancelReviewId = String(order.id)
+            this.setData({ canCancel: false, canRepay: false, cancelReview: needsReview })
+            wx.showToast({ title: message, icon: 'none' })
+            if (!needsReview) this.triggerEvent('cancel', { order })
           } finally {
             release()
           }

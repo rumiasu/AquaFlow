@@ -55,20 +55,22 @@ function sendRequest(options, session, accessToken, retried) {
             resolve(res.data)
           } else if (res.data.code === 401) {
             // access_token 过期，尝试自动续期
-            if (retried) reject(new Error('登录已过期'))
+            if (options.retryUnauthorized === false) reject(responseFailure(new Error('请先重新核对订单'), res))
+            else if (retried) reject(new Error('登录已过期'))
             else handle401(options, session).then(resolve, reject)
           } else {
             const msg = responseMessage(res.data)
             // [2026-09-14] 系统级错误（后端 code=500）用户既看不懂也做不了，
             // 主动询问是否上报给水站；业务错误（code=1）的文案本身已"能看懂、能处理"，
             // 不再弹窗打扰（见 offerErrorReport 的说明）。
-            if (res.data.code === 500) offerErrorReport(typeof res.data.message === 'string' ? res.data.message : msg, options, session)
+            if (res.data.code === 500 && options.reportSystemFailure !== false) offerErrorReport(typeof res.data.message === 'string' ? res.data.message : msg, options, session)
             const failure = new Error(msg)
             if (res.data.code === 1) failure.businessRejected = true
             reject(responseFailure(failure, res))
           }
         } else if (res.statusCode === 401) {
-          if (retried) reject(new Error('登录已过期'))
+          if (options.retryUnauthorized === false) reject(responseFailure(new Error('请先重新核对订单'), res))
+          else if (retried) reject(new Error('登录已过期'))
           else handle401(options, session).then(resolve, reject)
         } else {
           // 2026-10-24：状态码只留诊断元数据，顾客看到可执行的恢复提示。

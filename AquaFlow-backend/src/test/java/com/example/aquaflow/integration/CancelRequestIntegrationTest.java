@@ -158,9 +158,14 @@ class CancelRequestIntegrationTest extends AbstractIntegrationTest {
         long order = deliveringPaidOrder();
         assertTrue(post("/api/delivery/orders/" + order + "/cancel-request", driverToken(), "{}").isSuccess());
 
-        Api res = post("/api/delivery/orders/cancel-request/" + order + "/approve", mgrToken(), null);
+        // Snapshot the courier's actionable form before the manager approves.
+        String oldDelivery = "{\"returnBucketQty\":0}";
+        Api res = post("/api/delivery/orders/cancel-request/" + order + "/approve", mgrToken(), displayedCancelDecision(order, mgrToken(), "station"));
 
         assertTrue(res.isSuccess(), "站长同意应成功，实际=" + res);
+        Api staleDelivery = post("/api/delivery/orders/" + order + "/complete", driverToken(), oldDelivery);
+        assertFalse(staleDelivery.isSuccess(), staleDelivery.toString());
+        assertEquals(0, intOf("select count(*) from staff_earning where order_id=?",order));
         assertEquals(5, orderStatus(order), "同意后订单应置「已取消(5)」");
         assertEquals(3, intOf("SELECT payment_status FROM orders WHERE id=?", order),
                 "已付订单取消后支付状态应为「已退款(3)」");
@@ -178,7 +183,7 @@ class CancelRequestIntegrationTest extends AbstractIntegrationTest {
         int tickBefore = ticketRemain();
         assertTrue(post("/api/delivery/orders/" + order + "/cancel-request", driverToken(), "{}").isSuccess());
 
-        Api res = post("/api/delivery/orders/cancel-request/" + order + "/reject", mgrToken(), null);
+        Api res = post("/api/delivery/orders/cancel-request/" + order + "/reject", mgrToken(), displayedCancelDecision(order, mgrToken(), "station"));
 
         assertTrue(res.isSuccess(), "站长驳回应成功，实际=" + res);
         assertEquals(2, orderStatus(order), "驳回后订单必须继续「配送中」");
@@ -221,7 +226,7 @@ class CancelRequestIntegrationTest extends AbstractIntegrationTest {
         long otherMgr = createStaff("M2", "STATION_MANAGER", otherStation, 1);
 
         Api res = post("/api/delivery/orders/cancel-request/" + order + "/approve",
-                staffToken(otherMgr, "STATION_MANAGER", otherStation), null);
+                staffToken(otherMgr, "STATION_MANAGER", otherStation), displayedCancelDecision(order, mgrToken(), "station"));
 
         assertFalse(res.isSuccess(), "他站站长不应能审批本单，实际=" + res);
         assertEquals(2, orderStatus(order), "越权被拒后订单必须保持原状");

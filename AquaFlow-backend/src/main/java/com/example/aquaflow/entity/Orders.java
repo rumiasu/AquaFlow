@@ -294,7 +294,7 @@ public class Orders {
      */
     private String transferPendingKind;
 
-    /** 所见待审批指定退回申请编号，由审批列表 SQL 填充，不落 orders 表。 */
+    /** 所见待审批申请编号，由审批列表 SQL 填充，不落 orders 表。 */
     private Long transferPendingRequestId;
 
     /**

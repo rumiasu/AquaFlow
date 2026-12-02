@@ -170,16 +170,16 @@ public class StationDeliveryConsoleController {
     /** 站长同意取消申请：走完整退款链（退水票/支付/押金、回补库存）并置订单为已取消。 */
     @RequireRole("STATION_MANAGER")
     @PostMapping("/orders/cancel-request/{id}/approve")
-    public Result<Void> approveCancelRequest(@PathVariable Long id) {
-        orderWorkflowService.approveCancelRequest(id);
+    public Result<Void> approveCancelRequest(@PathVariable Long id, @Valid @RequestBody(required = false) DeliveryOrderActionDTO.CancelDecision body) {
+        orderWorkflowService.approveCancelRequest(id, body == null ? null : body.getRequestId());
         return Result.success();
     }
 
     /** 站长驳回取消申请：订单保持原状态，由原配送员继续履约。 */
     @RequireRole("STATION_MANAGER")
     @PostMapping("/orders/cancel-request/{id}/reject")
-    public Result<Void> rejectCancelRequest(@PathVariable Long id) {
-        orderWorkflowService.rejectCancelRequest(id);
+    public Result<Void> rejectCancelRequest(@PathVariable Long id, @Valid @RequestBody(required = false) DeliveryOrderActionDTO.CancelDecision body) {
+        orderWorkflowService.rejectCancelRequest(id, body == null ? null : body.getRequestId());
         return Result.success();
     }
 

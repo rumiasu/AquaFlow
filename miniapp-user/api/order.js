@@ -1,4 +1,4 @@
-const { get, post, put } = require('../utils/request')
+const { get, post, request } = require('../utils/request')
 const { API } = require('../config/api')
 const { withOnlinePayment } = require('../utils/payment-channel')
 const { captureSession, isCurrentSession } = require('../utils/token')
@@ -51,7 +51,7 @@ const createPayment = (data, channel = {}) => {
 }
 
 const cancelOrder = (id) => {
-  return put(`${API.ORDERS}/${id}/customer-cancel`)
+  return request({ url: `${API.ORDERS}/${id}/customer-cancel`, method: 'PUT', retryUnauthorized: false, reportSystemFailure: false })
 }
 
 const getMyLatestStation = () => {

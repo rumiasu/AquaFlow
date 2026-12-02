@@ -10,17 +10,20 @@ const summary = n => ({ code: 0, data: { complete: true, p0Total: n,
     key, label: '合成待办', level: 'P1', available: true, count: key === 'returnRefund' ? n : 0, amount: key === 'returnRefund' ? n * 10 : null
   })) } })
 function fixture() {
-  const wx = createWx(), reads = []
+  const wx = createWx(), reads = [], writes = []
   const app = createApp({ _loginGeneration: 1, globalData: { isLogin: true, accessToken: 'synthetic-only',
     userInfo: { staffId: 1, stationId: 11, role: 'STATION_MANAGER', bindStatus: 'BOUND' } } })
   const page = loadPage('miniapp-delivery/pages/coordination/index.js', { wx, app, stubs: {
     'utils/request': { get: () => { const read = pending(); reads.push(read); return read.promise } },
     'utils/pending-reminder': reminder,
     'utils/navigation': { show() {}, hide() {}, dispose() {} }, 'utils/tabbar': { syncTabBar() {} },
-    'api/delivery': {}, 'behaviors/stationNavbar': { methods: { stopStationStatusRefresh() {} } }
+    'api/delivery': {
+      approveCancelRequest: async (id, requestId) => { writes.push(['approve', id, requestId]); if (wx.decisionError) throw wx.decisionError },
+      rejectCancelRequest: async (id, requestId) => { writes.push(['reject', id, requestId]); if (wx.decisionError) throw wx.decisionError }
+    }, 'behaviors/stationNavbar': { methods: { stopStationStatusRefresh() {} } }
   } })
   const complete = async n => { const task = page.loadTodo(); reads.at(-1).resolve(summary(n)); await task }
-  return { page, app, wx, reads, complete,
+  return { page, app, wx, reads, writes, complete,
     get dots() { return wx.__calls.storageSet.filter(row => row.k === reminder.DOT_FLAG_KEY).map(row => row.v) } }
 }
 for (const field of ['stationId', 'staffId', 'role', 'bindStatus', 'generation', 'logout']) {
@@ -88,6 +91,23 @@ test('returning to same manager scope starts a usable new read after hide', asyn
   t.reads[1].resolve(summary(99)); await old
   assert.strictEqual(t.page.data.todo.items[0].count, 3); assert.strictEqual(t.page.data.todoLoading, false)
 })
+for (const [queue, handler, action] of [['approvalStation','onRejectCancel','reject'], ['approvalCustomer','onApproveCancel','approve']]) {
+  test(queue + ' only confirms the displayed application under the same station', async () => {
+    const t = fixture(); t.page._dispatchPageActive = true
+    let refresh = 0, modal
+    t.page.loadAllData = () => { refresh++ }; t.wx.showModal = options => { modal = options }
+    const set = id => t.page.setData({ sectionRead: {[queue]: true}, lists: {...t.page.data.lists, [queue]: [{id: 17, transferPendingRequestId: id}] } })
+    const tap = requestId => t.page[handler]({ currentTarget: { dataset: { id: 17, queue, requestId } } })
+    set(81); tap(undefined); assert.equal(modal, undefined); assert.equal(refresh, 1)
+    tap(81); assert(modal); set(82); await modal.success({ confirm: true }); assert.deepStrictEqual(t.writes, [])
+    tap(82); t.app.globalData.userInfo.stationId = 22
+    await modal.success({ confirm: true }); assert.deepStrictEqual(t.writes, [])
+    t.app.globalData.userInfo.stationId = 11
+    tap(82); t.wx.decisionError = Error('request has changed'); await modal.success({ confirm: true })
+    assert.deepStrictEqual(t.writes, [[action, 17, 82]]); assert.equal(refresh, 3)
+  })
+}
+
 ;(async () => {
   let failed = 0
   for (const t of tests) { try { await t.run(); console.log('PASS ' + t.name) } catch (e) { failed++; console.error('FAIL ' + t.name + ': ' + e.message) } }

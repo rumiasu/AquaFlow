@@ -7,8 +7,8 @@ const { getCustomerId, captureSession, isCurrentSession } = require('../../utils
 const { notifyPayResult } = require('../../utils/pay')
 const { getStationPublicPhone } = require('../../api/station')
 const { itemUnit } = require('../../utils/order-item-view')
-const { cancelView, cancelResultText } = require('../../utils/customer-cancel-view')
-const { errorText, money, deadlineParts, canReorder } = require('./visual')
+const { cancelView, cancelResultText, unconfirmedCancel } = require('../../utils/customer-cancel-view')
+const { errorText, money, deadlineParts, canReorder, orderPayDisplay } = require('./visual')
 const appearance = require('../../utils/spring-appearance')
 const motion = require('../../utils/spring-motion')
 
@@ -167,7 +167,7 @@ Page({
       // 状态/支付文案、能否取消、能否重新支付：全部由后端计算下发（Orders 派生字段），
       // 前端只负责渲染与选配色，不再自行推导业务规则（此前 canCancel/canRepay 各端各写一套）。
       const statusText = order.statusText || ''
-      const payStatusText = order.payStateText || ''
+      const { stateText: payStatusText, payHint: serverPayHint } = orderPayDisplay(order)
       const payClassMap = {
         UNPAID: 'default', PENDING: 'warning', PAID: 'success',
         REFUNDED: 'default', CANCELLED: 'default'
@@ -183,7 +183,7 @@ Page({
         && (order.payState === 'PENDING' || order.payState === 'UNPAID')
       const payHint = deliveredAwaitingCollection
         ? '本单已送达，待确认收款。已付款的，请联系配送员或水站核对。'
-        : order.payHint || ''
+        : serverPayHint
 
       // 费用明细：全部用后端下发的金额字段，前端口径只做格式化
       // ⚠️ 配送费/楼层费是 v34/v35 加的列，**必须在明细里逐项出现** —— 只把它们并进合计
@@ -217,6 +217,7 @@ Page({
         this.loadItemImages(items, context, this.stationIdOfOrder),
         this.loadImages(id, context)
       ])
+      return this.isDetailCurrent(context) ? order : undefined
     } catch (err) {
       if (!this.isDetailCurrent(context)) return
       const message = errorText(err, '订单暂时无法加载，请重试')
@@ -338,7 +339,7 @@ Page({
 
   async onPayNow() {
     const { order } = this.data
-    if (!order || this.data.paying || this.data.refreshNotice) return
+    if (!order || this._cancelFlight || this.data.paying || this.data.refreshNotice) return
     const context = this._detailContext
     this.setData({ paying: true, paymentError: '' })
     try {
@@ -367,7 +368,7 @@ Page({
 
   onCancel() {
     const order = this.data.order && { ...this.data.order }, view = cancelView(order), context = this._detailContext
-    if (!order || !view.canCancel || this.data.refreshNotice || !this.isDetailCurrent(context) || this._cancelFlight) return
+    if (!order || !this.data.canCancel || !view.canCancel || this.data.paying || this.data.refreshNotice || !this.isDetailCurrent(context) || this._cancelFlight) return
     const flight = {}
     this._cancelFlight = flight
     const current = () => this._cancelFlight === flight && this.isDetailCurrent(context)
@@ -376,6 +377,7 @@ Page({
     const release = () => {
       if (this._cancelFlight === flight) { this._cancelFlight = null; this.refreshAfterReturn() }
     }
+    let submitted = false
     showBusinessModal({ cancelColor: '#637083',
       title: view.title,
       content: view.content,
@@ -383,17 +385,27 @@ Page({
       confirmColor: '#BD3328',
       fail: release,
       success: async (res) => {
+        if (submitted) return
         if (!res.confirm || !current()) { release(); return }
+        submitted = true
         try {
-          await cancelOrder(order.id)
+          try { await cancelOrder(order.id) }
+          catch (err) {
+            if (err && err.businessRejected === true) {
+              if (current()) wx.showToast({ title: errorText(err, unconfirmedCancel), icon: 'none' })
+              return
+            }
+            // No reliable response: only read the original order, never repeat the write.
+          }
           if (!current()) return
           const reload = this.loadOrder(order.id), reloadContext = this._detailContext
-          await reload
+          const fresh = await reload
           if (this._cancelFlight !== flight || !this.isDetailCurrent(reloadContext)
             || !isCurrentSession(context.session)) return
-          wx.showToast({ title: cancelResultText(this.data.order), icon: 'none' })
-        } catch (err) {
-          if (current()) wx.showToast({ title: errorText(err, '取消结果尚未确认，请重新查询订单'), icon: 'none' })
+          if (!fresh && this.data.detailState === 'ready') {
+            this.setData({ refreshNotice: '取消结果待核实。以下是上次读取的信息。', canCancel: false, canRepay: false })
+          }
+          wx.showToast({ title: cancelResultText(fresh, order), icon: 'none' })
         } finally {
           release()
         }

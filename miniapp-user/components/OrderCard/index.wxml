@@ -51,8 +51,9 @@
     </view>
   </view>
   <view class="customer-note-preview" wx:if="{{customerNotePreview}}">备注：{{customerNotePreview}}</view>
-  <view class="card-footer" wx:if="{{canRepay || canCancel || canReorder}}">
+  <view class="card-footer" wx:if="{{canRepay || canCancel || canReorder || cancelReview}}">
     <view class="footer-actions">
+      <button wx:if="{{cancelReview}}" class="af-action af-action--quiet" catchtap="onOrderTap">核对取消结果</button>
       <button wx:if="{{canRepay}}" class="af-action af-action--primary" catchtap="onPayNow" disabled="{{actionsSuspended}}">{{repayLabel}}</button>
       <button wx:if="{{canCancel}}" class="af-action af-action--danger-quiet" catchtap="onCancel" disabled="{{actionsSuspended}}">{{cancelLabel}}</button>
       <button wx:if="{{canReorder}}" class="af-action af-action--secondary" catchtap="onReorder" disabled="{{actionsSuspended}}">再订一单</button>

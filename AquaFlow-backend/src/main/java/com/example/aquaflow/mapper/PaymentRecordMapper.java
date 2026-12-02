@@ -1,5 +1,8 @@
 package com.example.aquaflow.mapper;
 
+import com.example.aquaflow.constant.OrderStatus;
+import com.example.aquaflow.constant.PayMethod;
+import com.example.aquaflow.constant.PaymentStatus;
 import com.example.aquaflow.entity.PaymentRecord;
 import org.apache.ibatis.annotations.*;
 
@@ -73,7 +76,10 @@ public interface PaymentRecordMapper {
 
     // 只读用途投影须核原款、客户与站别；同一个 payment_id 的关联不扩散到别人的账单。
     @Select("select p.*, exists(select 1 from barrel_right_purchase b where b.payment_id = p.id " +
-            "and b.customer_id = p.customer_id and b.station_id = p.station_id) as independent_barrel_purchase " +
+            "and b.customer_id = p.customer_id and b.station_id = p.station_id) as independent_barrel_purchase, " +
+            "(p.payment_method = " + PayMethod.CASH + " and p.status = " + PaymentStatus.REFUNDED +
+            " and exists(select 1 from orders o where o.id = p.order_id and o.customer_id = p.customer_id " +
+            "and o.status = " + OrderStatus.CANCELLED + " and o.payment_method = " + PayMethod.CASH + " and not exists(select 1 from order_ticket_payment otp where otp.order_id = o.id))) as customer_cancelled_cash_refund " +
             "from payment_record p where p.customer_id = #{customerId} order by p.create_time desc")
     List<PaymentRecord> listByCustomerId(@Param("customerId") Long customerId);
 

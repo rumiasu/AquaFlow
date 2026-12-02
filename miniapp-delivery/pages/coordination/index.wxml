@@ -196,9 +196,10 @@
             <text class="info-value">{{item.addressSnapshot || '本单地址待核实'}}</text>
           </view>
           <view class="customer-note-preview" wx:if="{{item.customerNotePreview}}">备注：{{item.customerNotePreview}}</view>
+          <view class="section-caption" wx:if="{{item.transferPendingRequestId}}">取消申请 #{{item.transferPendingRequestId}}</view>
           <view class="card-actions">
-            <button catchtap="onApproveCancel" data-id="{{item.id}}" class="af-action af-action--primary">同意取消</button>
-            <button catchtap="onRejectCancel" data-id="{{item.id}}" class="af-action af-action--secondary">驳回</button>
+            <button catchtap="onApproveCancel" data-id="{{item.id}}" data-request-id="{{item.transferPendingRequestId}}" data-queue="approvalCustomer" disabled="{{!sectionRead.approvalCustomer}}" class="af-action af-action--primary">同意取消</button>
+            <button catchtap="onRejectCancel" data-id="{{item.id}}" data-request-id="{{item.transferPendingRequestId}}" data-queue="approvalCustomer" disabled="{{!sectionRead.approvalCustomer}}" class="af-action af-action--secondary">驳回</button>
           </view>
         </view>
         <view class="empty" wx:if="{{!queuesLoading && sectionRead && sectionRead.approvalCustomer && lists.approvalCustomer.length === 0 && enterpriseApprovalCount === 0 && assetClaimApprovalCount === 0}}"><image class="v2-empty-image" wx:if="{{!v2EmptyImageFailed}}" src="/assets/ui/empty-order.webp" mode="aspectFit" binderror="onV2EmptyImageError" aria-hidden="true" /><icon wx:else name="bill" variant="duotone" size="48px" color="{{appearance === 'dark' ? '#A2E6CE' : '#244D69'}}" />
@@ -229,6 +230,7 @@
             <text class="info-value">{{item.addressSnapshot || '本单地址待核实'}}</text>
           </view>
           <view class="customer-note-preview" wx:if="{{item.customerNotePreview}}">备注：{{item.customerNotePreview}}</view>
+          <view class="section-caption" wx:if="{{item.approvalAction === 'cancel' && item.transferPendingRequestId}}">取消申请 #{{item.transferPendingRequestId}}</view>
           <view class="card-actions" wx:if="{{item.approvalAction === 'return'}}">
             <button catchtap="onApproveReturn" data-id="{{item.id}}" data-kind="staff" class="af-action af-action--primary">同意退回</button>
             <button catchtap="onRejectReturn" data-id="{{item.id}}" data-kind="staff" class="af-action af-action--secondary">拒绝退回</button>
@@ -237,8 +239,8 @@
             <button catchtap="onCancelTransferRow" data-id="{{item.id}}" class="af-action af-action--danger-quiet">撤回转让</button>
           </view>
           <view class="card-actions" wx:elif="{{item.approvalAction === 'cancel'}}">
-            <button catchtap="onApproveCancel" data-id="{{item.id}}" class="af-action af-action--primary">同意取消</button>
-            <button catchtap="onRejectCancel" data-id="{{item.id}}" class="af-action af-action--secondary">拒绝取消</button>
+            <button catchtap="onApproveCancel" data-id="{{item.id}}" data-request-id="{{item.transferPendingRequestId}}" data-queue="approvalStation" disabled="{{!sectionRead.approvalStation}}" class="af-action af-action--primary">同意取消</button>
+            <button catchtap="onRejectCancel" data-id="{{item.id}}" data-request-id="{{item.transferPendingRequestId}}" data-queue="approvalStation" disabled="{{!sectionRead.approvalStation}}" class="af-action af-action--secondary">拒绝取消</button>
           </view>
           <view class="section-caption" wx:else>请打开订单查看申请</view>
         </view>

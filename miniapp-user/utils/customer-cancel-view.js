@@ -12,11 +12,16 @@ function cancelView(order) {
   }
 }
 
-// customer-cancel returns no outcome: only a fresh order can confirm cancellation.
-function cancelResultText(order) {
+// The write response has no receipt. A fresh result may confirm current status, not cash movement.
+const unconfirmedCancel = '取消结果尚未确认，请刷新确认'
+function cancelResultText(order, previous) {
   if (order && order.status === 5) return '订单已取消'
-  if (order && order.status === 2) return '取消申请已提交'
-  return '取消操作已提交，请刷新确认结果'
+  const request = order && order.customerCancelRequest
+  if (request && order.status === 2 && request.status === 'PENDING' && /^[1-9]\d*$/.test(String(request.requestId))
+      && String(request.requestId) !== String(previous && previous.customerCancelRequest && previous.customerCancelRequest.requestId)) {
+    return '取消申请已提交'
+  }
+  return unconfirmedCancel
 }
 
-module.exports = { cancelView, cancelResultText }
+module.exports = { cancelView, cancelResultText, unconfirmedCancel }

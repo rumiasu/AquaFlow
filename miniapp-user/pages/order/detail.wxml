@@ -137,19 +137,19 @@
       <text class="label">配送地址</text>
       <text class="value" selectable="true">{{order.addressSnapshot || order.addressDetail || '配送地址待核实'}}</text>
     </view>
-    <view class="info-row" wx:if="{{order.deliveryDeadlineText}}">
+    <view class="info-row" wx:if="{{!refreshNotice && (order.status === 1 || order.status === 2) && order.deliveryDeadlineText}}">
       <text class="label">最迟送达</text>
       <text class="value">{{order.deliveryDeadlineText}}</text>
     </view>
-    <view class="info-row" wx:if="{{order.deliveryTimeRequest}}">
+    <view class="info-row" wx:if="{{!refreshNotice && (order.status === 1 || order.status === 2) && order.deliveryTimeRequest}}">
       <text class="label">期望送达</text>
       <text class="value">{{order.deliveryTimeRequest}}</text>
     </view>
-    <view class="info-row" wx:if="{{order.deliveryDeadlineText}}">
+    <view class="info-row" wx:if="{{!refreshNotice && (order.status === 1 || order.status === 2) && order.deliveryDeadlineText}}">
       <text class="label">最迟送达</text>
       <text class="value">{{order.deliveryDeadlineText}}</text>
     </view>
-    <view class="info-row" wx:if="{{order.deliveryTimeRequest}}">
+    <view class="info-row" wx:if="{{!refreshNotice && (order.status === 1 || order.status === 2) && order.deliveryTimeRequest}}">
       <text class="value">实际送达时间以水站安排为准。</text>
     </view>
     <!-- 配送员上报的楼层（v43）：双向可见 —— 客户在订单里也能看到"他报了几层"，

@@ -1,6 +1,6 @@
 'use strict'
 const assert = require('assert')
-const { loadPage, createWx, armWatchdog, ROOT } = require('./harness')
+const { loadPage, createWx, createApp, armWatchdog, ROOT } = require('./harness')
 const fs = require('fs'), path = require('path')
 const { parseWxml, renderElements } = require('./wxml-tree')
 const findNode = (node, predicate) => predicate(node) ? node : (node.children || []).map(child => findNode(child, predicate)).find(Boolean)
@@ -285,12 +285,15 @@ test('票报价失效立即清除现金0结论，网络失败仍保持未知和�
 test('取消确认说明独立押金与取消后果，关闭弹窗不提交，确认仍只提交原单一次', async () => {
   const wx = createWx(), modals = [], calls = []
   wx.showModal = options => modals.push(options)
-  const page = loadPage('miniapp-delivery/pages/coordination/index.js', { wx, stubs: {
-    'api/delivery': { approveCancelRequest: async id => { calls.push(id) } }
+  const app = createApp({ globalData: { isLogin: true, userInfo: { staffId: 1, stationId: 11, role: 'STATION_MANAGER' } } })
+  const page = loadPage('miniapp-delivery/pages/coordination/index.js', { wx, app, stubs: {
+    'api/delivery': { approveCancelRequest: async (id, requestId) => { calls.push([id, requestId]) } }
   } })
   let refreshed = 0
   page.loadAllData = () => { refreshed++ }
-  const event = { currentTarget: { dataset: { id: 91 } } }
+  page._dispatchPageActive = true
+  page.setData({ sectionRead: { approvalCustomer: true }, lists: { ...page.data.lists, approvalCustomer: [{ id: 91, transferPendingRequestId: 42 }] } })
+  const event = { currentTarget: { dataset: { id: 91, requestId: 42, queue: 'approvalCustomer' } } }
   page.onApproveCancel(event)
   assert.match(modals[0].content, /单独购买的押金不自动退还/)
   assert.match(modals[0].content, /按原单规则处理退款/)
@@ -301,7 +304,7 @@ test('取消确认说明独立押金与取消后果，关闭弹窗不提交，�
   assert.deepStrictEqual(calls, []); assert.strictEqual(refreshed, 0)
   page.onApproveCancel(event)
   await modals[1].success({ confirm: true })
-  assert.deepStrictEqual(calls, [91]); assert.strictEqual(refreshed, 1)
+  assert.deepStrictEqual(calls, [[91, 42]]); assert.strictEqual(refreshed, 1)
   assert.ok(wx.__calls.toast.some(o => o.title === '已同意，订单已取消'))
 })
 

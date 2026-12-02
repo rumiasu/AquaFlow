@@ -217,13 +217,13 @@ const requestCancel = (id, data) => {
 }
 
 // 站长同意取消申请：走完整退款链（退水票/支付/押金、回补库存），订单置已取消
-const approveCancelRequest = (id) => {
-  return post(`${API.DELIVERY_ORDERS}/cancel-request/${id}/approve`)
+const approveCancelRequest = (id, requestId) => {
+  return post(`${API.DELIVERY_ORDERS}/cancel-request/${id}/approve`, { requestId })
 }
 
 // 站长驳回取消申请：订单保持原状态，由原配送员继续履约
-const rejectCancelRequest = (id) => {
-  return post(`${API.DELIVERY_ORDERS}/cancel-request/${id}/reject`)
+const rejectCancelRequest = (id, requestId) => {
+  return post(`${API.DELIVERY_ORDERS}/cancel-request/${id}/reject`, { requestId })
 }
 
 // 站长拒单（简化版）

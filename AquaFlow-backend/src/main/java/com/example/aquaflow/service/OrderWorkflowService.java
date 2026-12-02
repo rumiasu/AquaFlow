@@ -73,10 +73,10 @@ public interface OrderWorkflowService {
      * 站长同意取消申请：走 {@code PaymentService.refundOrder} 完整退款链
      * （退水票 → 退支付流水 → 退押金 → 回补库存）并置订单为已取消，申请置 APPROVED。
      */
-    void approveCancelRequest(Long orderId);
+    void approveCancelRequest(Long orderId, Long requestId);
 
     /** 站长驳回取消申请：订单保持原状态继续履约，申请置 REJECTED。 */
-    void rejectCancelRequest(Long orderId);
+    void rejectCancelRequest(Long orderId, Long requestId);
 
     /* ========== 派单 / 外派 / 召回 / 抢单 ========== */
 

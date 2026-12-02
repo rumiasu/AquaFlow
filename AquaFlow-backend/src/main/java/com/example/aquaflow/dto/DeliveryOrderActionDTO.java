@@ -74,6 +74,13 @@ public final class DeliveryOrderActionDTO {
         private String reason;
     }
 
+    @Data
+    public static class CancelDecision {
+        @NotNull(message = "请刷新取消申请后再处理")
+        @Positive(message = "请刷新取消申请后再处理")
+        private Long requestId;
+    }
+
     /** 指定退回决策必须绑定用户在列表/弹窗中看到的那一轮申请。 */
     @Data
     public static class DirectedReturnDecision {

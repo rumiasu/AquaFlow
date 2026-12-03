@@ -146,7 +146,7 @@ test('scoped primary actions, native selection and barrel pictogram remain disti
     assert.equal(active.toLowerCase(), color('var(--spring-link)', customer[mode]).toLowerCase())
     assert(contrast(active, surface, customer[mode]) >= 4.5)
     const toggle = boundColor('miniapp-delivery/pages/settings/index.wxml', n => n.tag === 'switch' && n.attrs.bindchange === 'onToggleReminder', mode)
-    const track = mode === 'dark' ? 'var(--spring-jade)' : '#4b4b4b'
+    const track = mode === 'dark' ? 'var(--spring-jade)' : 'var(--spring-action)'
     assert.equal(toggle.toLowerCase(), color(track, staff[mode]).toLowerCase())
     assert(contrast(toggle, 'var(--spring-card)', staff[mode]) >= 3, mode + ' reminder switch')
     const barrel = boundColor('miniapp-user/pages/barrel/index.wxml', n => n.tag === 'icon' && n.attrs.name === 'barrel' && n.attrs.size === '40rpx', mode)

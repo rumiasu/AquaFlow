@@ -21,7 +21,13 @@ async function main(){
  d.setData({id:930002,canViewAssets:true});d._customerOwner=d.customerContext();d._openReturnRequested=true;d.decorateAssets=x=>x;d.onShowReturnEmpty=()=>opened++
  await d.loadAssets(930002);assert.equal(opened,1);await d.loadAssets(930002);assert.equal(opened,1)
  d._openReturnRequested=true;d._returnHidden=true;await d.loadAssets(930002);assert.equal(opened,1);assert.equal(requests,2)
- const css=fs.readFileSync(root+'/miniapp-delivery/pages/coordination/index.wxss','utf8');assert(css.includes('margin:0 0 8px'));assert(css.includes('height:auto; max-width:100%'))
+ const css=fs.readFileSync(root+'/miniapp-delivery/pages/coordination/index.wxss','utf8')
+ assert(css.includes('margin:0 0 8px'))
+ const imageRule=css.match(/\.v2-empty-image\s*\{([^}]+)\}/)?.[1] || ''
+ assert.match(imageRule,/(?:^|;)\s*max-width\s*:\s*100%\s*(?:;|$)/)
+ const wxml=fs.readFileSync(root+'/miniapp-delivery/pages/coordination/index.wxml','utf8')
+ const images=(wxml.match(/<image\b[^>]*>/g)||[]).filter(tag=>/\bclass="v2-empty-image"/.test(tag))
+ assert(images.length>0 && images.every(tag=>/\bmode="aspectFit"/.test(tag)), 'empty illustrations must fit without cropping')
  console.log('AQUAFLOW_SUITE_OK 8'); console.log('WORKFLOW_ENTRY_REGRESSION_PASS: routes, identity/hide guards, malformed ID, read-before-open, one-shot opening, explicit metric spacing')
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

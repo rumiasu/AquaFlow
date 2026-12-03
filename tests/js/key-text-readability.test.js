@@ -11,6 +11,8 @@ const assert = require('assert')
 const fs = require('fs')
 const path = require('path')
 const { themePalettes, resolveValue, properties } = require('./staff-theme-colors')
+const {parseWxml,renderElements}=require('./wxml-tree')
+const {loadPage,createWx,createApp}=require('./harness')
 
 const ROOT = path.resolve(__dirname, '..', '..')
 function read(rel, stack = []) {
@@ -154,13 +156,18 @@ const userCommon = readSheet('miniapp-user/styles/common.wxss')
 const orderSheet = readSheet('miniapp-user/pages/order/create.wxss')
 const userActions = readSheet('miniapp-user/styles/actions.wxss')
 const assetSheet = readSheet('miniapp-user/components/AssetStationView/index.wxss')
-const managerHomeSheet = readSheet('miniapp-delivery/pages/coordination/index.wxss')
+const receivableSheet = readSheet('miniapp-delivery/pages/station-mgmt/receivables/index.wxss')
 const managerIndexSheet = readSheet('miniapp-delivery/pages/station-mgmt/index.wxss')
 const orderWxml = cleanWxml(read('miniapp-user/pages/order/create.wxml'))
 const assetWxml = cleanWxml(read('miniapp-user/components/AssetStationView/index.wxml'))
-const managerHomeWxml = cleanWxml(read('miniapp-delivery/pages/coordination/index.wxml'))
+const receivableWxml = cleanWxml(read('miniapp-delivery/pages/station-mgmt/receivables/index.wxml'))
 const managerIndexWxml = cleanWxml(read('miniapp-delivery/pages/station-mgmt/index.wxml'))
-const managerJs = read('miniapp-delivery/pages/coordination/index.js')
+const pendingTitle = '.approved-ui.v2-management .pending-card .entry-title'
+const denseTitle = '.approved-ui.v2-management .pending-cards--dense .pending-card .entry-title'
+const pendingValue = '.approved-ui.v2-management .pending-reading .pending-value'
+const pendingUnknown = '.v2-management .pending-unknown .entry-unknown'
+const managerDefaults=loadPage('miniapp-delivery/pages/station-mgmt/index.js',{wx:createWx(),app:createApp()}).data
+const hasNode = (n, cls) => n.className.split(/\s+/).includes(cls)
 
 let passed = 0
 let failed = 0
@@ -281,10 +288,11 @@ test('关键正文/金额/站点名与辅助标签/状态在 320 和 390 宽度�
     [assetWxml, [assetSheet], '.picker-name', 14, '选择器水站名'],
     [assetWxml, [assetSheet], '.picker-message', 14, '水站加载/错误/空态'],
     [assetWxml, [assetSheet], '.picker-retry', 14, '水站列表操作'],
-    [managerHomeWxml, [managerHomeSheet], '.todo-amount', 14, '待办金额'],
-    [managerIndexWxml, [managerIndexSheet], '.pending-value', 14, '待办徽标计数'],
-    [managerIndexWxml, [managerIndexSheet], '.badge-error', 14, '站长徽标加载错误'],
-    [managerIndexWxml, [managerIndexSheet], '.pending-entry .entry-title', 14, 'pending entry title'],
+    [receivableWxml, [receivableSheet], '.receivable-amount', 14, '应收合计'],
+    [managerIndexWxml, [managerIndexSheet], pendingValue, 14, '待办徽标计数'],
+    [managerIndexWxml, [managerIndexSheet], pendingUnknown, 14, '待办未核对提示'],
+    [managerIndexWxml, [managerIndexSheet], pendingTitle, 14, 'pending entry title'],
+    [managerIndexWxml, [managerIndexSheet], denseTitle, 14, 'dense pending entry title'],
   ]
   const paymentCopy = '<text class="popup-desc">送达时向配送员付款，金额以本单明细为准。</text>'
   const depositCopy = '<text class="popup-desc">已有水桶正在配送中，本次需增交桶押金。</text>'
@@ -313,7 +321,7 @@ test('关键正文/金额/站点名与辅助标签/状态在 320 和 390 宽度�
     [assetWxml, [assetSheet], '.scope-tip', '水站筛选说明'],
     [assetWxml, [assetSheet], '.picker-status', '水站状态'],
     [assetWxml, [assetSheet], '.picker-selected', '当前查看状态'],
-    [managerHomeWxml, [managerHomeSheet], '.todo-label', '待办标签'],
+    [receivableWxml, [receivableSheet], '.receivable-label', '应收合计标签'],
     [managerIndexWxml, [managerIndexSheet], '.entry-unknown', '徽标核对状态'],
     [managerIndexWxml, [managerIndexSheet], '.pending-entry .entry-desc', 'pending entry description'],
   ]
@@ -329,8 +337,8 @@ test('提高字号后动态站名、待办标签、金额和计数仍可换行�
     [assetWxml, 'scope-name', '资产站名'],
     [assetWxml, 'picker-name', '选择器站名'],
     [assetWxml, 'picker-message', '水站提示'],
-    [managerHomeWxml, 'todo-label', '四列待办标签'],
-    [managerHomeWxml, 'todo-amount', '四列待办金额'],
+    [managerIndexWxml, 'entry-title', '待办标签'],
+    [receivableWxml, 'receivable-amount', '应收总金额'],
     [managerIndexWxml, 'entry-unknown', '未核对状态']
   ]) assertRenderedClass(wxml, className, label)
 
@@ -338,19 +346,18 @@ test('提高字号后动态站名、待办标签、金额和计数仍可换行�
   assert.strictEqual(getProperty([assetSheet], '.picker-name', 'overflow-wrap'), 'break-word')
   assert.strictEqual(getProperty([assetSheet], '.picker-message', 'white-space'), 'normal')
   assert.ok(['break-word', 'anywhere'].includes(getProperty([assetSheet], '.picker-message', 'overflow-wrap')))
-  assert.strictEqual(getProperty([managerHomeSheet], '.todo-row', 'flex-wrap'), 'wrap')
-  assert.strictEqual(getProperty([managerHomeSheet], '.todo-item', 'min-width'), '0')
-  assert.strictEqual(getProperty([managerHomeSheet], '.todo-label', 'white-space'), 'normal')
-  assert.ok(['break-word', 'anywhere'].includes(getProperty([managerHomeSheet], '.todo-label', 'overflow-wrap')))
-  assert.strictEqual(getProperty([managerHomeSheet], '.todo-amount', 'white-space'), 'normal')
-  assert.ok(['break-word', 'anywhere'].includes(getProperty([managerHomeSheet], '.todo-amount', 'overflow-wrap')))
-  assert.strictEqual(getProperty([managerIndexSheet], '.pending-value', 'height'), 'auto')
-  assert.strictEqual(getProperty([managerIndexSheet], '.entry-unknown', 'white-space'), 'normal')
-  assert.ok(['break-word', 'anywhere'].includes(getProperty([managerIndexSheet], '.entry-unknown', 'overflow-wrap')))
+  for (const selector of [pendingTitle,denseTitle,pendingValue,pendingUnknown]) {
+    assert.strictEqual(getProperty([managerIndexSheet], selector, 'white-space'), 'normal')
+    assert.ok(['break-word','anywhere'].includes(getProperty([managerIndexSheet], selector, 'overflow-wrap')))
+  }
+  assert.equal(getProperty([receivableSheet], '.receivable-amount', 'overflow-wrap'), 'anywhere')
+  assert.match(read('miniapp-delivery/pages/station-mgmt/index.wxss'), /@media\s*\(max-width:\s*400px\)\s*\{\s*\.approved-ui\.v2-management \.pending-cards\.pending-cards--dense\s*\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/)
+  const tree=parseWxml(managerIndexWxml)
+  const empty={...managerDefaults,badgeLoading:false,receivablesBadgeCount:0,businessWaitingBadgeCount:0,barrelReturnBadgeCount:0,assetClaimBadgeCount:0,refundDisputeBadgeCount:0,returnStagesAvailable:false}
+  const render=(patch)=>renderElements(tree,{...empty,...patch},{includeText:true})
+  assert.equal(render({}).filter(n=>hasNode(n,'pending-entry')).length,0)
+  assert.equal(render({receivablesBadgeCount:999999,businessWaitingBadgeCount:1}).filter(n=>hasNode(n,'pending-entry')).length,2)
 
-  // 站长待办现在只把非零项塞进四列卡；别把遗留的零值灰字当可见内容重染。
-  assert.ok(/if\s*\(count\s*<=\s*0\)\s*return/.test(managerJs), 'decorateTodo 必须继续过滤零计数')
-  assert.ok(managerHomeWxml.includes('todo && todo.items.length'), '待办卡应继续随可见条目显隐')
 })
 
 test('报价限制说明在页面暖纸底与半透明提示底合成后达到 4.5:1', () => {
@@ -375,21 +382,20 @@ test('报价限制说明在页面暖纸底与半透明提示底合成后达到 4
   assert.ok(contrast(nightText, nightWarning) >= 4.5, '夜间报价限制说明对比度不足')
 })
 
-test('站长 badgeError 是可重试错误状态，警示底上对比度达标', () => {
-  const error = '<view class="badge-error" wx:if="{{badgeError}}" bindtap="loadBadgeCounts">{{badgeError}}</view>'
-  assert.ok(managerIndexWxml.includes(error), 'badge-error 未显示真实错误文案并保留重试动作')
-  const errorAncestors = viewClassStackAt(managerIndexWxml, error)
-  assert.ok(errorAncestors.includes('container') && errorAncestors.includes('v2-management'),
-    'badge-error 的实际祖先应为当前站长页容器')
-  const pageBackground = resolveColor(getProperty([managerIndexSheet], '.v2-management', 'background'), deliveryTokens).rgb
-  const background = composite(
-    resolveColor(getProperty([managerIndexSheet], '.badge-error', 'background'), deliveryTokens),
-    pageBackground)
-  const foreground = colorPair(
-    [managerIndexSheet], '.badge-error', 'color', deliveryTokens, background)
-  const ratio = contrast(foreground, background)
-  console.log('      badge-error/警示底：' + ratio.toFixed(4) + ':1')
-  assert.ok(ratio >= 4.5, 'badge-error 对实际警示底仅 ' + ratio.toFixed(4) + ':1')
+test('站长待办读取失败有重试，未知状态在日夜外观都可读', () => {
+  const initial={...managerDefaults,badgeLoading:false,badgeError:'合成读取失败',receivablesBadgeCount:null,businessWaitingBadgeCount:0,barrelReturnBadgeCount:0,assetClaimBadgeCount:0,refundDisputeBadgeCount:0,returnStagesAvailable:false}
+  const tree=parseWxml(managerIndexWxml)
+  const render=patch=>renderElements(tree,{...initial,...patch},{includeText:true})
+  const state=render({});assert(state.some(n=>hasNode(n,'entry-unknown')&&n.text==='待处理数量未核对'))
+  const partial=render({businessWaitingBadgeCount:1});assert(partial.some(n=>n.text==='部分待处理数量未核对'));assert(partial.some(n=>hasNode(n,'pending-entry')))
+  assert(state.some(n=>n.tag==='button'&&n.attrs.bindtap==='loadBadgeCounts'))
+  assert(!state.some(n=>n.text==='暂无待处理事项'))
+  assert(render({receivablesBadgeCount:0,badgeError:''}).some(n=>n.text==='暂无待处理事项'))
+  for(const [mode,tokens] of Object.entries(themePalettes('miniapp-delivery'))) {
+    const page=resolveColor('var(--spring-canvas)',tokens).rgb
+    const text=colorPair([managerIndexSheet],'.v2-management .pending-unknown','color',tokens,page)
+    assert.ok(contrast(text,page)>=4.5,mode+' 待办未核对提示对比度不足：'+contrast(text,page).toFixed(2))
+  }
 })
 
 test('费用明细中的新增押金份数在两种外观下达到 4.5:1', () => {

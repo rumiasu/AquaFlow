@@ -6,6 +6,7 @@
 const assert = require('assert')
 const fs = require('fs')
 const path = require('path')
+const {loadPage,createWx,createApp}=require('./harness')
 const { parseWxml, renderElements } = require('./wxml-tree')
 const { themePalettes, resolveValue } = require('./staff-theme-colors')
 const ROOT = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(__dirname, '..', '..')
@@ -255,13 +256,25 @@ test('approved shared palette preserves disabled and decorative semantic roles',
   }
   for (const [rel, selector, name, expected] of [
     ['miniapp-delivery/pages/station-mgmt/customers/index.wxss', '.badge.act-lost', 'background', 'var(--text-secondary)'],
-    ['miniapp-user/pages/order/create.wxss', '.submit-btn.disabled', 'background', 'var(--text-placeholder)'],
     ['miniapp-delivery/pages/order/complete.wxss', '.btn-confirm-busy', 'background', 'var(--text-secondary)'],
     ['miniapp-user/pages/barrel/index.wxss', '.modal-btn.confirm.disabled', 'background', 'var(--bg-gray)'],
     ['miniapp-delivery/pages/station-mgmt/barrel-return/index.wxss', '.primary-button[disabled]', 'color', 'var(--text-secondary)'],
     ['miniapp-delivery/pages/role-select/index.wxss', '.role-arrow', 'color', 'var(--text-placeholder)'],
     ['miniapp-user/pages/order/detail.wxss', '.status-card.status-5', 'border-left', '8rpx solid var(--text-secondary)']
   ]) assert.strictEqual(property(rules(read(rel)), selector, name), expected)
+  const checkout=parseWxml(read('miniapp-user/pages/order/create.wxml'))
+  const defaults=loadPage('miniapp-user/pages/order/create.js',{wx:createWx(),app:createApp()}).data
+  const data={...defaults,loading:false,products:[{}],submitState:'idle'}
+  const action=patch=>renderElements(checkout,{...data,...patch},{includeText:true}).find(n=>n.attrs.bindtap==='onSubmit'&&n.className.split(/\s+/).includes('checkout-submit'))
+  assert(action({blocked:true}).className.split(/\s+/).includes('is-disabled'))
+  assert(!action({blocked:false}).className.split(/\s+/).includes('is-disabled'))
+  const actions=rules(read('miniapp-user/styles/actions.wxss'))
+  for(const palette of Object.values(appearances['miniapp-user'])) {
+    const disabled='.af-action.is-disabled'
+    const foreground=color(property(actions,disabled,'color'),palette)
+    const background=color(property(actions,disabled,'background'),palette)
+    assert(contrast(foreground,background)>=4.5)
+  }
   const sheet = rules(read('miniapp-user/pages/barrel/index.wxss')), palette = palettes['miniapp-user']
   const selector = '.modal-btn.confirm.disabled'
   assert(contrast(color(property(sheet, selector, 'color'), palette), color(property(sheet, selector, 'background'), palette)) >= 4.5)

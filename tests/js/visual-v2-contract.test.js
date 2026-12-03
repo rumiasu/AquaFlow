@@ -24,16 +24,24 @@ test('line Icon keeps explicit semantic color; optional duo fill never overrides
   for(const name of ['ticket','wallet','barrel','bill','location','chat','products','user','truck','chart','notice','settings'])assert(make(name,'duotone').includes('#D8E8F4'),name)
  }
 })
-test('workbench remains reachable from manager home and Mine even without pending items',()=>{
- for(const state of [{todo:null,todoError:'',todoLoading:false},{todo:null,todoError:'synthetic-read-error',todoLoading:false},{todo:{items:[]},todoError:'',todoLoading:false}]){const {page}=cp();page.setData(state);assert.equal(view(ct,page).filter(n=>n.attrs.bindtap==='onGoStationMgmt').length,1)}
+test('workbench is available only from manager Mine',()=>{
+ for(const state of [{todo:null,todoError:'',todoLoading:false},{todo:null,todoError:'synthetic-read-error',todoLoading:false},{todo:{items:[]},todoError:'',todoLoading:false}]){const {page}=cp();page.setData(state);assert.equal(view(ct,page).filter(n=>n.attrs.bindtap==='onGoStationMgmt').length,0)}
  const {page,wx}=fixture(mine+'.js');page.setData({isLogin:true,isManager:true,userInfo:{staffId:7,stationId:3,role:'STATION_MANAGER'},displayImageErrors:{}});assert.equal(view(mineTree,page).filter(n=>n.attrs.bindtap==='onGoStationMgmt').length,1);page.onGoStationMgmt();assert.equal(wx.__calls.nav.filter(n=>n.url==='/pages/station-mgmt/index').length,1)
  page.setData({isManager:false});assert.equal(view(mineTree,page).filter(n=>n.attrs.bindtap==='onGoStationMgmt').length,0);page.onGoStationMgmt();assert.equal(wx.__calls.nav.filter(n=>n.url==='/pages/station-mgmt/index').length,1)
  page.setData({isLogin:false,isManager:true});assert.equal(view(mineTree,page).filter(n=>n.attrs.bindtap==='onGoStationMgmt').length,0)
 })
-test('collapsed todo discloses the original first item and expands all original amounts without summing facts',()=>{
- const {page}=cp(),items=[{key:'overdueReceivable',label:'合成应收',count:2,amountText:'123.45',hasCount:true},{key:'returnRefund',label:'合成退款',count:3,amountText:'0.00',hasCount:true}];page.setData({todo:{items},todoError:'合成未核对'});const before=JSON.stringify(page.data.todo)
- let nodes=view(ct,page);assert.equal(has(nodes,'todo-item').length,0);assert(nodes.some(n=>n.text==='合成应收'));assert(nodes.some(n=>n.text==='合成未核对'));assert(nodes.some(n=>n.attrs.bindtap==='onRetryTodo'))
- page.onToggleV2Todo();nodes=view(ct,page);assert.equal(nodes.filter(n=>n.attrs.bindtap==='onTodoTap').length,2);assert(nodes.some(n=>n.text==='¥123.45'));assert(nodes.some(n=>n.text==='¥0.00'));assert.equal(JSON.stringify(page.data.todo),before)
+test('manager workbench preserves exact pending units and reaches the separately verified receivable amounts',()=>{
+ const {page,wx}=fixture(manage+'.js')
+ page.setData({badgeLoading:false,badgeError:'synthetic-read-error',receivablesBadgeCount:2,businessWaitingBadgeCount:null,barrelReturnBadgeCount:0,assetClaimBadgeCount:0,refundDisputeBadgeCount:0})
+ const nodes=view(mt,page),receivableUrl='/pages/station-mgmt/receivables/index?overdue=1'
+ const overdue=nodes.find(n=>n.attrs['data-url']===receivableUrl)
+ assert(overdue&&overdue.attrs.bindtap==='onNavigate'&&has(nodes,'pending-card').length===1)
+ assert(has(nodes,'pending-value').some(n=>n.text==='2户'||n.text==='2'));assert(has(nodes,'pending-unit').some(n=>n.text==='户'))
+ assert(nodes.some(n=>n.text==='部分待处理数量未核对'));assert(nodes.some(n=>n.attrs.bindtap==='loadBadgeCounts'))
+ page.onNavigate({currentTarget:{dataset:{url:receivableUrl}}});assert(wx.__calls.nav.some(n=>n.url===receivableUrl))
+ const r='miniapp-delivery/pages/station-mgmt/receivables/index', detail=fixture(r+'.js').page
+ detail.setData({overview:{outstandingAmount:'123.45',overdueAmount:'0.00',customerCount:2,overdueCustomerCount:0}})
+ const separate=view(tree(r),detail);assert(has(separate,'receivable-amount').some(n=>n.text==='¥123.45'));assert(has(separate,'receivable-aux').some(n=>n.text==='¥0.00'))
 })
 test('queue selection distinguishes unread counts, loading and confirmed zero',()=>{
  const {page}=cp(),counts=()=>has(view(ct,page),'tab-count').map(n=>n.text)
@@ -42,8 +50,8 @@ test('queue selection distinguishes unread counts, loading and confirmed zero',(
  page.setData({queuesLoading:false,sectionRead:ready,enterpriseApprovalCount:null});assert.deepEqual(counts(),['0','—','0','0'])
  page.setData({enterpriseApprovalCount:0,assetClaimApprovalCount:0});assert(counts().every(text=>text==='0'))
 })
-test('scene and empty illustration failures preserve verified empty text and the workbench entry',()=>{
- const {page}=cp();page.onV2EmptyImageError();const nodes=view(ct,page);assert(!nodes.some(n=>n.attrs.src==='/assets/ui/scene-station-delivery.webp'));assert(!nodes.some(n=>n.attrs.src==='/assets/ui/empty-order.webp'));assert.equal(nodes.filter(n=>n.attrs.bindtap==='onGoStationMgmt').length,1);assert(nodes.some(n=>n.text==='暂无待分配/转单订单'))
+test('scene and empty illustration failures preserve verified empty text and the stock entry',()=>{
+ const {page}=cp();page.onV2EmptyImageError();const nodes=view(ct,page);assert(!nodes.some(n=>n.attrs.src==='/assets/ui/scene-station-delivery.webp'));assert(!nodes.some(n=>n.attrs.src==='/assets/ui/empty-order.webp'));assert.equal(nodes.filter(n=>n.attrs.bindtap==='onGoStationMgmt').length,0);assert.equal(nodes.filter(n=>n.attrs.bindtap==='onGoProducts').length,1);assert(nodes.some(n=>n.text==='暂无待分配/转单订单'))
  page.setData({sectionRead:{},queuesLoading:false});assert(!view(ct,page).some(n=>n.text==='暂无待分配/转单订单'),'unverified read cannot become empty')
 })
 test('twenty original management targets remain reachable after expanding groups; dashboard exists exactly once',()=>{
@@ -51,9 +59,9 @@ test('twenty original management targets remain reachable after expanding groups
  const nodes=view(mt,page),urls=nodes.filter(n=>n.attrs.bindtap==='onNavigate').map(n=>n.attrs['data-url']);assert.equal(new Set(urls).size,21);assert.equal(urls.length,21);assert.equal(urls.filter(u=>u==='/pages/station-mgmt/dashboard/index').length,1)
 })
 test('management unknown badges remain unknown while confirmed all-zero removes pending cards',()=>{
- const {page}=fixture(manage+'.js');assert.equal(has(view(mt,page),'pending-card').length,5);assert.equal(has(view(mt,page),'pending-value').length,0)
+ const {page}=fixture(manage+'.js');page.setData({badgeLoading:false});assert.equal(has(view(mt,page),'pending-card').length,0);assert.equal(has(view(mt,page),'pending-value').length,0);assert(view(mt,page).some(n=>n.text==='待处理数量未核对'));assert(!view(mt,page).some(n=>n.text==='暂无待处理事项'))
  page.setData({receivablesBadgeCount:0,businessWaitingBadgeCount:0,barrelReturnBadgeCount:0,assetClaimBadgeCount:0,refundDisputeBadgeCount:0});assert.equal(has(view(mt,page),'pending-card').length,0)
- page.onV2SceneError();assert(!view(mt,page).some(n=>n.attrs.src==='/assets/ui/scene-station-delivery.webp'))
+ assert(view(mt,page).some(n=>n.text==='暂无待处理事项'));assert(!view(mt,page).some(n=>n.text==='待处理数量未核对'))
 })
 test('completed setup uses name plus check while optional tasks are never labelled unfinished',()=>{
  const template=parseWxml(fs.readFileSync(path.join(ROOT,'miniapp-delivery/templates/setup-module-tasks.wxml'),'utf8'));validateConditionalSiblings(template)

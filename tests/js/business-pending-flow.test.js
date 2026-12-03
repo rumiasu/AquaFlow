@@ -151,7 +151,8 @@ async function main() {
     await page.loadTodo()
     assert.deepStrictEqual(page.data.todo.items.map(({ key, count }) => [key, count]), [['barrelReturn', 2], ['assetClaim', 3]])
     assert(!nodes().some(n => n.className.startsWith('v2-todo') || n.text === '本站待办'))
-    assert(nodes().some(n => n.className === 'workbench-pending-dot'))
+    assert(!nodes().some(n => n.attrs.bindtap === 'onGoStationMgmt' || n.className === 'workbench-pending-dot'))
+    assert.equal(page.data.workbenchPendingDot, true)
     assert(nodes().some(n => n.text === '3 条待核对'))
     assert.equal(nodes().filter(n => n.className === 'tab-count' && n.text === '3').length, 2)
     const urls = ['/pages/station-mgmt/barrel-return/index', '/pages/station-mgmt/asset-claims/index']
@@ -170,10 +171,12 @@ async function main() {
 
     state.res = response(completeSummary({ assetClaim: 3 }))
     await page.loadTodo()
-    assert(nodes().some(n => n.className === 'workbench-pending-dot'), '历史资产认领单独待处理也要亮工作台红点')
+    assert.equal(page.data.workbenchPendingDot, true)
+    assert(!nodes().some(n => n.attrs.bindtap === 'onGoStationMgmt'))
+    assert(nodes().some(n => n.text === '3 条待核对'))
     page.__wx.setStorageSync(reminder.REMINDER_KEY, false)
     await page.loadTodo()
-    assert(!nodes().some(n => n.className === 'workbench-pending-dot'))
+    assert.equal(page.data.workbenchPendingDot, false)
     assert(nodes().some(n => n.text === '3 条待核对'))
     page.__wx.setStorageSync(reminder.REMINDER_KEY, true)
 

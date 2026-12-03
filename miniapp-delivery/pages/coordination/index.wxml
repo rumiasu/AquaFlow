@@ -52,10 +52,6 @@
         <icon name="opsStock" size="20px" color="{{appearance === 'dark' ? '#B9CCE5' : '#4B647E'}}" aria-hidden="true" />
         <text class="manager-shortcut-title">商品库存</text>
       </button>
-      <button class="manager-shortcut" bindtap="onGoStationMgmt" hover-class="af-action--pressed" aria-label="{{workbenchPendingDot ? '进入工作台，有客户资产待办' : '进入工作台'}}">
-        <icon name="opsDesk" size="20px" color="{{appearance === 'dark' ? '#B9CCE5' : '#4B647E'}}" aria-hidden="true" />
-        <view class="workbench-label"><text class="manager-shortcut-title">工作台</text><view wx:if="{{workbenchPendingDot}}" class="workbench-pending-dot" aria-hidden="true" /></view>
-      </button>
     </view>
     <view class="ui-state" wx:if="{{queuesLoading}}"><text class="ui-state-copy">正在核对调度清单…</text></view>
 

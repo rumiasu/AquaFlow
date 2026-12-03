@@ -44,21 +44,19 @@ function fixture(role = 'STATION_MANAGER', stationId = 3, isLogin = true) {
   return { wx, app, calls, highlights, guards, load, home }
 }
 
-test('真实站长首页零待办、读取中和失败时均有一个可点击工作台入口', () => {
+test('站长调度无工作台入口，零待办、读取中和失败仍可去商品库存', () => {
   for (const state of [
     { todo: { items: [] }, todoError: '', todoLoading: false },
     { todo: null, todoError: '', todoLoading: true },
     { todo: null, todoError: '待办未核对', todoLoading: false, loadError: '合成读取失败' }
   ]) {
     const f = fixture(), p = f.home(); p.setData(state)
-    const visible = entries('home', p, 'onGoStationMgmt')
-    assert.equal(visible.length, 1); assert.match(visible[0].attrs['aria-label'], /'进入工作台'\}\}$/)
-    p[visible[0].attrs.bindtap]()
-    assert.equal(f.calls.length, 1); assert.equal(f.calls[0].method, 'navigateTo')
-    assert.equal(f.calls[0].url, '/pages/station-mgmt/index')
+    assert.equal(entries('home', p, 'onGoStationMgmt').length, 0)
     assert.equal(entries('home', p, 'onGoProducts').length, 1)
+    assert.deepEqual(p.data.tabs.map(t => t.key), ['pending', 'approval', 'pool', 'dispatch'])
     p.onGoProducts()
-    assert.equal(f.calls[1].url, '/pages/station-mgmt/products/index')
+    assert.equal(f.calls.length, 1)
+    assert.equal(f.calls[0].url, '/pages/station-mgmt/products/index')
   }
 })
 
@@ -71,45 +69,30 @@ test('配送员、未登录和未建站账号无工作台入口，直接调用�
   }
 })
 
-test('首页教程的六个任务都有真实落点，暂离可接着看，完成后可重看', () => {
+test('待上线水站三步指导不自动弹，三个动作都去状态面板且不替用户开业', () => {
   const f = fixture(), p = f.home(), key = guideStorageKey(f.app.globalData.userInfo)
   f.wx.removeStorageSync(key)
-  p.openStationPanel = () => p.setData({ stationPanelShow: true })
-  p.onShow()
-  assert.equal(p.data.showGuide, true)
-  assert.equal(p.data.guideSteps.length, 6)
-  p.onGuideAction(); assert.equal(p.data.stationPanelShow, true)
-  p.closeStationPanel(); assert.equal(p.data.showGuide, true)
-  p.onGuideNext(); p.onGuideAction()
-  assert.equal(f.calls.at(-1).url, '/pages/station-mgmt/products/index')
-  p.onResumeGuide(); p.onGuideNext(); p.onGuideAction()
-  assert.equal(f.calls.at(-1).url, '/pages/station-mgmt/place-order/index')
-  p.onResumeGuide(); p.onGuideNext()
-  f.wx.pageScrollTo = args => assert.equal(args.selector, '#pending-dispatch-queue')
-  p.onGuideAction(); assert.equal(p.data.activeTab, 'pending')
-  p.onResumeGuide(); assert.equal(p.data.guideStep, 3)
-  p.onGuideNext(); p.onGuideAction()
-  assert.equal(f.calls.at(-1).url, '/pages/station-mgmt/payments/index')
-  p.onResumeGuide(); p.onGuideNext(); p.onGuideAction()
-  assert.equal(f.calls.at(-1).url, '/pages/station-mgmt/barrel-return/index')
-  p.onResumeGuide(); p.onCloseGuide()
-  assert.equal(f.wx.getStorageSync(key).target, 'returns')
-  const restored = f.load('home')
-  restored.loadStationStatus = restored.loadStationPending = restored.loadTodo = restored.loadAllData = () => {}
-  restored.onShow()
-  assert.equal(restored.data.showGuide, false); assert.equal(restored.data.guideContinue, true)
-  restored.onResumeGuide(); assert.equal(restored.data.guideStep, 5)
-  restored.onGuideNext()
-  assert.equal(f.wx.getStorageSync(key), true)
-  restored.onShow(); assert.equal(restored.data.showGuide, false)
-  restored.onOpenGuide(); assert.equal(restored.data.guideStep, 0)
+  let opens = 0; p.openStationPanel = () => { opens++ }
+  p.setData({ stationOperatingStatus: 3 })
+  p.onShow(); assert.equal(p.data.showGuide, false)
+  p.onOpenGuide(); assert.equal(p.data.showGuide, true)
+  assert.deepEqual(p.data.guideSteps.map(step => step.target), ['overview', 'required', 'launch'])
+  for (let i = 0; i < 3; i++) {
+    assert.equal(p.data.guideStep, i); p.onGuideAction()
+    assert.equal(opens, i + 1); assert.equal(p.data.showGuide, false)
+    p.onStationPanelClosed(); assert.equal(p.data.showGuide, true)
+    p.onGuideNext()
+  }
+  assert.equal(f.wx.getStorageSync(key), true); assert.equal(p.data.showGuide, false)
+  assert.equal(p.data.stationOperatingStatus, 3); assert.equal(f.calls.length, 0)
+  p.onOpenGuide(); assert.equal(p.data.guideStep, 0)
 })
 
 test('首页保留旧渲染时换号或离站，点击仍按当前身份拒绝；onShow重新投影', () => {
   for (const change of [f => { f.app.globalData.userInfo.role = 'DELIVERY' }, f => { f.app.globalData.isLogin = false }, f => { f.app.globalData.userInfo.stationId = null }]) {
-    const f = fixture(), p = f.home(); assert.equal(entries('home', p, 'onGoStationMgmt').length, 1)
-    change(f); p.onGoStationMgmt(); assert.equal(f.calls.length, 0)
-    p.onShow(); assert.equal(entries('home', p, 'onGoStationMgmt').length, 0)
+    const f = fixture(), p = f.home(); assert.equal(entries('home', p, 'onGoProducts').length, 1)
+    change(f); p.onGoProducts(); assert.equal(f.calls.length, 0)
+    p.onShow(); assert.equal(entries('home', p, 'onGoProducts').length, 0)
   }
 })
 
@@ -117,7 +100,8 @@ test('首次教程中途退出后重开首页不自动弹，带订单返回时�
   const f = fixture(), first = f.home(), key = guideStorageKey(f.app.globalData.userInfo)
   f.wx.removeStorageSync(key)
   first.onShow()
-  assert.equal(first.data.showGuide, true)
+  assert.equal(first.data.showGuide, false)
+  first.onOpenGuide(); assert.equal(first.data.showGuide, true); first.onCloseGuide()
   const home = f.load('home')
   home.loadStationStatus = home.loadStationPending = home.loadTodo = home.loadAllData = () => {}
   home.onShow()
@@ -132,7 +116,7 @@ test('首次教程中途退出后重开首页不自动弹，带订单返回时�
   assert.equal(home._dispatchFocus.id, intent.id)
   assert.equal(home.data.showGuide, false)
   assert.equal(home.data.guideContinue, true)
-  assert.equal(f.wx.getStorageSync(key).target, 'products')
+  assert.equal(f.wx.getStorageSync(key).target, 'required')
   home.setData({ stationPanelShow: true, showAssignModal: true, currentOrderId: 12 })
   f.app.globalData.orderDispatchIntent = intent
   home.onShow()
@@ -142,9 +126,9 @@ test('首次教程中途退出后重开首页不自动弹，带订单返回时�
   assert.equal(home.data.activeTab, 'pending')
 })
 
-test('从工作台返回首页保留调度页签，并恢复合法首页tab高亮', () => {
+test('从商品库存返回首页保留调度页签，并恢复合法首页tab高亮', () => {
   const f = fixture(), p = f.home(); p.setData({ activeTab: 'approval', approvalTab: 'station' })
-  p.onShow(); p.onGoStationMgmt(); p.onHide(); p.onShow()
+  p.onShow(); p.onGoProducts(); p.onHide(); p.onShow()
   assert.equal(p.data.activeTab, 'approval'); assert.equal(p.data.approvalTab, 'station')
   assert.equal(f.highlights.at(-1), '/pages/coordination/index')
   assert(tabPaths.includes(f.highlights.at(-1)))

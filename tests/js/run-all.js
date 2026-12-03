@@ -15,6 +15,8 @@ const os = require('os')
 const { registryProblems, completion } = require('./suite-registry')
 
 const SUITES = [
+  { file: 'cancel-write-transport.test.js', name: 'order cancellation write transport' },
+  { file: 'cash-cancel-refund-copy.test.js', name: 'cash cancellation refund status and copy' },
   { file: 'add-product-single-form.test.js', name: 'station single-form product creation' },
   { file: 'inventory-promotion-entry.test.js', name: 'inventory promotion entry' },
   { file: 'mixed-promotion-first-paint.test.js', name: 'mixed promotion first paint' },

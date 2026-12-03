@@ -1,5 +1,8 @@
 const a=require('node:assert/strict')
-const {test}=require('node:test')
+const {test: nodeTest, after}=require('node:test')
+let registered=0
+const test=(...args)=>{registered++;return nodeTest(...args)}
+after(()=>console.log('AQUAFLOW_SUITE_OK '+registered))
 const {createWx,createApp}=require('./harness')
 function fixture(){
   const wx=createWx(), app=createApp(), requests=[]

@@ -1,5 +1,8 @@
 const assert=require('node:assert/strict'), fs=require('node:fs'),path=require('node:path')
-const {test}=require('node:test')
+const {test: nodeTest, after}=require('node:test')
+let registered=0
+const test=(...args)=>{registered++;return nodeTest(...args)}
+after(()=>console.log('AQUAFLOW_SUITE_OK '+registered))
 const {ROOT,loadPage,createWx,createApp}=require('./harness')
 const {parseWxml,renderElements}=require('./wxml-tree')
 const paths={

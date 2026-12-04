@@ -210,7 +210,9 @@ class PaidBeforeDispatchIntegrationTest extends AbstractIntegrationTest {
         assertEquals(4,intOf("select remain_quantity from ticket_account where customer_id=? and product_id=?",customer,ticketGoods));
         Api preview=post("/api/payments/quote",cus,"{\"stationId\":"+station+",\"addressId\":"+address+",\"paymentMethod\":3,\"items\":[{\"productId\":"+ticketGoods+",\"quantity\":10}]}");
         assertEquals(0,preview.code(),preview.toString());assertFalse(preview.data().path("ticketPay").path("fullyCovered").asBoolean());
-        assertEquals("INSUFFICIENT",preview.data().path("ticketPay").path("reason").asText());
+        // Legacy non-barrel tickets can be spent when sufficient, but cannot be topped up.
+        assertEquals("UNUSABLE",preview.data().path("ticketPay").path("reason").asText(),preview.toString());
+        assertEquals(4,intOf("select remain_quantity from ticket_account where customer_id=? and product_id=?",customer,ticketGoods));
         assertEquals(0,intOf("select count(*) from order_ticket_hold where state='HELD' and product_id=?",ticketGoods));
 
     }

@@ -35,6 +35,7 @@ class TicketPayPreviewIntegrationTest extends AbstractIntegrationTest {
         assertEquals(2, tp.path("needQty").asInt());
         assertEquals(2, tp.path("coverQty").asInt());
         assertEquals(0, tp.path("shortfallQty").asInt());
+        assertEquals("COVERED", tp.path("reason").asText(), tp.toString());
 
         BigDecimal total = d.path("totalAmount").decimalValue();
         assertEquals(0, new BigDecimal("96.00").compareTo(total), "前置：2 桶合计 36+60=96.00");
@@ -68,6 +69,7 @@ class TicketPayPreviewIntegrationTest extends AbstractIntegrationTest {
         assertEquals(0, tp.path("coverQty").asInt(),
                 "「不够也不拿统一票补差额」且 consumeTicket 要求余额 ≥ 整行数量 → 这一行一张都抵不了");
         assertEquals(3, tp.path("shortfallQty").asInt());
+        assertEquals("INSUFFICIENT", tp.path("reason").asText(), tp.toString());
 
         BigDecimal total = d.path("totalAmount").decimalValue();
         assertEquals(0, total.compareTo(tp.path("payableAmount").decimalValue()),
@@ -129,6 +131,7 @@ class TicketPayPreviewIntegrationTest extends AbstractIntegrationTest {
         String cus = customerToken(customer);
 
         JsonNode tp = quote(cus, station, address, bottle, 2, 3).path("ticketPay");
+        assertEquals("UNUSABLE", tp.path("reason").asText(), tp.toString());
         assertFalse(tp.path("fullyCovered").asBoolean());
         assertEquals(0, tp.path("coverQty").asInt());
         assertTrue(tp.path("title").asText("").contains("不能用票"),
